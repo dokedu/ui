@@ -1,17 +1,31 @@
 {
   "name": "@dokedu/ui",
-  "version": "0.3.1",
-  "private": true,
+  "version": "2.0.0",
+  "description": "Dokedu UI: design tokens and d-* components. A Nuxt layer today (@dokedu/ui/nuxt), more platforms as new entries",
+  "homepage": "https://github.com/dokedu/ui#readme",
+  "bugs": "https://github.com/dokedu/ui/issues",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dokedu/ui.git"
+  },
   "files": [
-    "app",
-    "modules",
-    "nuxt.config.ts"
+    "nuxt",
+    "CHANGELOG.md"
   ],
   "type": "module",
-  "main": "./nuxt.config.ts",
+  "exports": {
+    "./nuxt": "./nuxt/nuxt.config.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "prepublishOnly": "node scripts/check-version.ts && node scripts/check-pack.ts"
+  },
   "dependencies": {
-    "@dokedu/icons": "github:dokedu/icons#v0.3.1",
+    "@dokedu/icons": "^0.3.2",
     "@internationalized/date": "3.12.4",
     "@nuxt/fonts": "1.2.0",
     "@nuxt/kit": "4.6.3",

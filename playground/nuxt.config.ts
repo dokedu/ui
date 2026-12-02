@@ -1,6 +1,6 @@
 // The kitchen: one page per component, in light and dark
 export default defineNuxtConfig({
-  extends: [".."],
+  extends: ["../nuxt"],
   compatibilityDate: "2026-11-01",
   devtools: { enabled: false },
   // Its own build folder, so `mise run typecheck` (nuxt prepare) never rewrites files under a running dev server

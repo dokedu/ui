@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0
+
+- The kit is on npm now. The version jumps from 0.3.1 to 2.0.0 because 0.x and 1.x on npm belong to an old package
+  under the same name. From here on it follows semver: breaking changes bump the major.
+- Breaking: the Nuxt layer moved to its own entry. To migrate:
+  - `package.json`: `"@dokedu/ui": "github:dokedu/ui#v0.3.1"` → `"@dokedu/ui": "^2.0.0"`
+  - `nuxt.config.ts`: `extends: ["@dokedu/ui"]` → `extends: ["@dokedu/ui/nuxt"]`
+- `@dokedu/icons` comes from npm too (`^0.3.2`), with the same icons as 0.3.1. Apps that list it themselves can switch
+  to `"@dokedu/icons": "^0.3.2"`.
+- No component changes.
+
 ## 0.3.1
 
 - Removes the Playwright setup that came in with 0.3.0 (config, tests, `mise run test`). Nothing changes for apps.
