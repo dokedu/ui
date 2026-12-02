@@ -1,0 +1,88 @@
+name: Publish
+
+# Publishes @dokedu/ui to npm when a GitHub Release is published (gh release create v2.x.y). Uses npm trusted
+# publishing (OIDC): no npm token is stored anywhere. The trusted publisher on npmjs.com is bound to this file name and
+# the "npm" environment, so keep both in sync.
+#
+# Two jobs: "verify" installs dependencies and checks format, lint, types and the kitchen build, without any publish
+# rights. "publish" holds the OIDC permission and never installs or runs dependency code: it only checks the version
+# and tarball, then publishes.
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js and pnpm from mise.toml
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          cache: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the version and that it matches the tag
+        run: node scripts/check-version.ts "$GITHUB_REF_NAME"
+
+      - name: Format
+        run: mise run fmt:check
+
+      - name: Lint
+        run: mise run lint
+
+      - name: Typecheck
+        run: mise run typecheck
+
+      - name: Build the kitchen
+        run: mise run build
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.12.1
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Check the version and that it matches the tag
+        run: node scripts/check-version.ts "$GITHUB_REF_NAME"
+
+      - name: Check the tarball holds only git-tracked files
+        run: node scripts/check-pack.ts
+
+      - name: Publish
+        run: npm publish

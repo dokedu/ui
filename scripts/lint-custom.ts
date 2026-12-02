@@ -6,7 +6,7 @@ const root = new URL("..", import.meta.url).pathname
 const skip = new Set(["node_modules", ".nuxt", ".output", ".git", ".data"])
 const allowedNames = new Set(["AGENTS.md", "README.md", "CHANGELOG.md", "LICENSE", "Dockerfile"])
 // Colors live in these files only; components use the semantic utilities
-const tokenFiles = new Set(["app/assets/css/main.css", "app/assets/css/radix-colors.css"])
+const tokenFiles = new Set(["nuxt/app/assets/css/main.css", "nuxt/app/assets/css/radix-colors.css"])
 // The kitchen documents the raw scales, so its scale swatch reads --radix-* by name; app components still can't
 const rawScaleDocs = new Set(["playground/app/components/k-color-scale.vue"])
 const rawColor = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\(/i
@@ -25,7 +25,7 @@ function walk(dir: string) {
       continue
     }
     // Icons come from @dokedu/icons (its d-icon-*, d-chevron-*, d-caret-*); the kit draws none of its own
-    if (/^app\/components\/d-(icon|chevron|caret)\//.test(file)) {
+    if (/^nuxt\/app\/components\/d-(icon|chevron|caret)\//.test(file)) {
       problems.push(`${file}: icons live in @dokedu/icons, add or change them there`)
     }
     if (!/\.(vue|ts|css)$/.test(name) || tokenFiles.has(file) || file.startsWith("scripts/")) continue

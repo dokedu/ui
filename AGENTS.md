@@ -23,28 +23,32 @@ Run everything as a mise task:
 
 ## How apps use it
 
-```jsonc
-// package.json
-"@dokedu/ui": "github:dokedu/ui#v0.1.0"
+```sh
+pnpm add @dokedu/ui
 ```
 
 ```ts
 // nuxt.config.ts
-export default defineNuxtConfig({ extends: ["@dokedu/ui"] })
+export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
 ```
 
+- One package, one entry per platform. The Nuxt layer lives in `nuxt/` and is exported as `@dokedu/ui/nuxt`; there is
+  no root entry. A new platform (`@dokedu/ui/react`, ...) gets its own folder and export next to it.
+
 - The layer adds Tailwind's Vite plugin, `@vueuse/nuxt` and `@nuxt/fonts`. Apps don't add them again.
-- The module (`modules/dokedu-ui.ts`) generates `.nuxt/dokedu-ui.css`: the kit's tokens plus `@source` lines for
+- The module (`nuxt/modules/dokedu-ui.ts`) generates `.nuxt/dokedu-ui.css`: the kit's tokens plus `@source` lines for
   every layer's `app/` folder, and adds it to `css`. An app with its own `@theme` or `@apply` sets
   `dokeduUi: { css: false }` and starts its Tailwind entry with `@import "#dokedu-ui-css";`.
 - Toasts: mount `<d-toast-viewport />` once in the app's `app.vue`, then call `useToast().toast({ title })`.
 - An app's own `d-*` component with the same name replaces the kit's. Use that only as a stopgap and fix the kit.
-- Every version is a GitHub Release (`gh release create v0.2.0`, with short notes); apps install it by its tag. Versions stay on 0.x, never 1.0: breaking changes bump the minor (0.2 → 0.3) and
-  come with a note in `CHANGELOG.md` on how to migrate, everything else bumps the patch.
+- Every version is a GitHub Release (`gh release create v2.1.0`, with short notes), which publishes it to npm. Versions
+  start at 2.0.0 (0.x and 1.x on npm belong to an old, deprecated package) and follow semver: breaking changes bump the
+  major (2 → 3) and come with a note in `CHANGELOG.md` on how to migrate, new features the minor, fixes the patch.
 
 ## Tokens
 
-- Colors: `app/assets/css/radix-colors.css` (Radix scales), mapped to semantic tokens in `app/assets/css/main.css`.
+- Colors: `nuxt/app/assets/css/radix-colors.css` (Radix scales), mapped to semantic tokens in
+  `nuxt/app/assets/css/main.css`.
 - Tailwind's own palette is switched off: there is no `bg-red-500`. Use the semantic utilities:
   - surfaces: `bg-layer-0` (page), `bg-layer-1`, `bg-layer-2` (raised), `bg-layer-3` (selected inside a track); `bg-tint-subtle`, `bg-tint`,
     `bg-tint-strong` for hover and pressed
@@ -65,7 +69,7 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui"] })
 
 ## Components
 
-- One folder per component in `app/components/`: `d-dropdown/index.vue` is `<d-dropdown>`, `d-dropdown/item.vue` is
+- One folder per component in `nuxt/app/components/`: `d-dropdown/index.vue` is `<d-dropdown>`, `d-dropdown/item.vue` is
   `<d-dropdown-item>`.
 - Build on reka-ui wherever it has a primitive (dialog, dropdown, select, combobox, tooltip, popover, tabs, ...).
   Import from `"reka-ui"` explicitly; the kit doesn't register reka-ui components globally.
@@ -78,7 +82,7 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui"] })
   accordion, segmented, number field) declare `modelValue` and a typed `update:modelValue` emit instead: an optional
   `defineModel<T>()` emits `T | undefined`, so `v-model="ref('member')"` wouldn't type-check in apps.
 - Templates are type-checked against each component's props, including attributes that fall through. reka-ui parts
-  only list their own props. `app/types/attributes.d.ts` allows `id`, `role`, `aria-*` and `data-*` everywhere (it
+  only list their own props. `nuxt/app/types/attributes.d.ts` allows `id`, `role`, `aria-*` and `data-*` everywhere (it
   ships with the layer, so apps need no setup). Other native attributes go in as an object (`v-bind="{ alt }"`), and
   so do `data-*` attributes on components, which would otherwise be read as camelCase props. Elements
   that need native attributes typed (`@click` on `d-button`) get plain roots (`v-if` NuxtLink / `v-else` button),
@@ -95,13 +99,13 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui"] })
 - Icons come from [`@dokedu/icons`](https://github.com/dokedu/icons); the kit extends its Nuxt layer
   (`@dokedu/icons/nuxt`), so apps get them through the kit: one component per icon, used as `<d-icon-name>` and sized with `size-*` (`size-4` is the
   native 16px). They're listed on the kitchen's icons page.
-  - The kit draws no icons of its own (lint-enforced). Add or change an icon in `dokedu/icons`, publish a release there,
-    then bump the dependency here.
+  - The kit draws no icons of its own (lint-enforced). Add or change an icon in `dokedu/icons`, publish a release there
+    (it goes to npm), then bump `@dokedu/icons` here.
   - Names are Lucide-style, object first, then modifiers: `file-plus`, `arrow-up-right`, `user-settings`, `eye-off`.
     Some concepts keep our own name: `close` (x), `settings` (cog), `search`, `more-horizontal`, `success`, `error`.
 - Chevrons and menu carets are `d-chevron-*` (`up`, `down`, `left`, `right`, `up-down`, `first`, `last`) and
   `d-caret-*` (`up`, `down`, `left`, `right`) from the same package. Never a `d-icon-chevron-*`.
-- Form controls read `fieldKey` (`app/utils/field.ts`) so `d-field` connects its label, description and error.
+- Form controls read `fieldKey` (`nuxt/app/utils/field.ts`) so `d-field` connects its label, description and error.
 
 ## Kitchen
 
