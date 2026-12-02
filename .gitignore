@@ -1,0 +1,15 @@
+node_modules
+.nuxt
+.output
+.data
+.env*
+!.env.example
+.DS_Store
+*.log
+coverage
+tmp
+.cache
+*.pem
+*.key
+*.heapsnapshot
+.nuxt-dev

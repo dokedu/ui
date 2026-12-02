@@ -1,0 +1,38 @@
+{
+  "name": "@dokedu/ui",
+  "version": "0.3.1",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "app",
+    "modules",
+    "nuxt.config.ts"
+  ],
+  "type": "module",
+  "main": "./nuxt.config.ts",
+  "dependencies": {
+    "@dokedu/icons": "github:dokedu/icons#v0.3.1",
+    "@internationalized/date": "3.12.4",
+    "@nuxt/fonts": "1.2.0",
+    "@nuxt/kit": "4.6.3",
+    "@tailwindcss/vite": "4.3.3",
+    "@vueuse/core": "15.0.0",
+    "@vueuse/nuxt": "15.0.0",
+    "reka-ui": "2.11.0",
+    "tailwindcss": "4.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@vue/content-mapper": "4.0.0-alpha.0",
+    "nuxt": "4.6.3",
+    "oxfmt": "0.75.0",
+    "oxlint": "1.90.0",
+    "typescript": "7.1.0-beta",
+    "vue": "3.5.44",
+    "vue-router": "^5.4.0"
+  },
+  "peerDependencies": {
+    "nuxt": ">=4.6.0",
+    "vue": ">=3.5.0"
+  }
+}
