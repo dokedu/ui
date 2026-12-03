@@ -10,7 +10,13 @@ export default defineNuxtConfig({
     head: {
       title: "Dokedu UI",
       // The Dokedu mark; the SVG switches to white in a dark browser theme
-      link: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
+      link: [
+        {
+          rel: "icon",
+          type: "image/svg+xml",
+          href: `${process.env.NUXT_APP_BASE_URL || "/"}favicon.svg`,
+        },
+      ],
     },
   },
   typescript: {

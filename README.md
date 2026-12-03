@@ -26,6 +26,12 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
 - `AGENTS.md` has the tokens, conventions and how to add a component.
 - `CHANGELOG.md` lists breaking changes and how to migrate.
 
+## Deploy the kitchen
+
+- Atlasflow project `dokedu-ui-site` builds the root `Dockerfile` from `main`.
+- The container serves the kitchen under `/ui/` on port 3000. Local development still uses `/`.
+- `dokedu/website` proxies `https://dokedu.com/ui/` to the project's stable Atlasflow domain.
+
 ## Release
 
 - Versions start at 2.0.0 (0.x and 1.x on npm are an old, deprecated package) and follow semver: breaking changes bump
