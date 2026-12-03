@@ -11,10 +11,11 @@ const workspace = ref("")
 const notify = ref(true)
 const archived = ref(false)
 // The team
+const { baseURL } = useRuntimeConfig().app
 const people = [
-  { name: "Aaron Mahlke", src: "/avatars/aaronmahlke.jpg" },
-  { name: "Tom Härter", src: "/avatars/tomhaerter.jpg" },
-  { name: "Felix Hromadko", src: "/avatars/felixhromadko.jpg" },
+  { name: "Aaron Mahlke", src: `${baseURL}avatars/aaronmahlke.jpg` },
+  { name: "Tom Härter", src: `${baseURL}avatars/tomhaerter.jpg` },
+  { name: "Felix Hromadko", src: `${baseURL}avatars/felixhromadko.jpg` },
 ]
 
 // Every class written out so Tailwind finds it
