@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1
+
+- `d-segmented` and `d-tabs` (pill variant): the selection slides with transforms only, so it stays smooth while the
+  app is busy. It animated its width too, which can't run off the main thread: a busy frame froze the slide mid-way,
+  then it jumped. Same look and timing as before.
+- `useSlidingIndicator` also returns `box` (the selected item's x and width), for indicators drawn in pieces.
+
 ## 2.0.0
 
 - The kit is on npm now. The version jumps from 0.3.1 to 2.0.0 because 0.x and 1.x on npm belong to an old package

@@ -1,6 +1,6 @@
 {
   "name": "@dokedu/ui",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Dokedu UI: design tokens and d-* components. A Nuxt layer today (@dokedu/ui/nuxt), more platforms as new entries",
   "homepage": "https://github.com/dokedu/ui#readme",
   "bugs": "https://github.com/dokedu/ui/issues",

@@ -38,5 +38,6 @@ export function useSlidingIndicator(container: MaybeElementRef, enabled: MaybeRe
   const style = computed(() =>
     box.value ? { width: `${box.value.width}px`, transform: `translateX(${box.value.x}px)` } : { opacity: 0 },
   )
-  return { style, settled }
+  // \`box\` for indicators drawn in pieces (d-pill): the selected item's x and width in the container
+  return { style, settled, box }
 }
