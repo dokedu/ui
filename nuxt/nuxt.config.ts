@@ -10,7 +10,9 @@ export default defineNuxtConfig({
   $meta: { name: "dokedu-ui" },
   // The icons (d-icon-*, d-chevron-*, d-caret-*) come from their own layer, so apps get them through the kit
   extends: ["@dokedu/icons/nuxt"],
-  modules: [fileURLToPath(new URL("./modules/dokedu-ui", import.meta.url)), "@vueuse/nuxt", "@nuxt/fonts"],
+  components: [{ path: fileURLToPath(new URL("../vue/components", import.meta.url)) }],
+  imports: { dirs: ["composables", "utils"].map((dir) => fileURLToPath(new URL(`../vue/${dir}`, import.meta.url))) },
+  modules: [fileURLToPath(new URL("./modules/dokedu-ui", import.meta.url)), "@nuxt/fonts"],
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: { include: ["reka-ui"] },

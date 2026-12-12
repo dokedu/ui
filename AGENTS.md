@@ -1,7 +1,7 @@
 # Dokedu UI
 
 The shared UI kit for Dokedu apps (Dokedu, Atlasflow, Klarbook, Momentso, ...): design tokens and generic `d-*`
-components, shipped as a Nuxt layer.
+components, shipped as Vue components and a Nuxt layer.
 
 - Only generic building blocks belong here (`d-button`, `d-input`, `d-dropdown`, `d-dialog`, ...). Nothing tied to one
   product (mail, billing, admin); that stays in the app.
@@ -35,7 +35,9 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
 - One package, one entry per platform. The Nuxt layer lives in `nuxt/` and is exported as `@dokedu/ui/nuxt`; there is
   no root entry. A new platform (`@dokedu/ui/react`, ...) gets its own folder and export next to it.
 
-- The layer adds Tailwind's Vite plugin, `@vueuse/nuxt` and `@nuxt/fonts`. Apps don't add them again.
+- The layer adds Tailwind's Vite plugin, VueUse core auto-imports and `@nuxt/fonts`.
+- `@dokedu/ui/vue` exports the same components by name. Add each one to `vue/index.ts`. Import dependencies
+  explicitly in `vue/`, using `#/` for local imports. Keep Nuxt APIs in `nuxt/`.
 - The module (`nuxt/modules/dokedu-ui.ts`) generates `.nuxt/dokedu-ui.css`: the kit's tokens plus `@source` lines for
   every layer's `app/` folder, and adds it to `css`. An app with its own `@theme` or `@apply` sets
   `dokeduUi: { css: false }` and starts its Tailwind entry with `@import "#dokedu-ui-css";`.
@@ -47,8 +49,8 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
 
 ## Tokens
 
-- Colors: `nuxt/app/assets/css/radix-colors.css` (Radix scales), mapped to semantic tokens in
-  `nuxt/app/assets/css/main.css`.
+- Colors: `vue/assets/css/radix-colors.css` (Radix scales), mapped to semantic tokens in
+  `vue/assets/css/main.css`.
 - Tailwind's own palette is switched off: there is no `bg-red-500`. Use the semantic utilities:
   - surfaces: `bg-layer-0` (page), `bg-layer-1`, `bg-layer-2` (raised), `bg-layer-3` (selected inside a track); `bg-tint-subtle`, `bg-tint`,
     `bg-tint-strong` for hover and pressed
@@ -69,7 +71,7 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
 
 ## Components
 
-- One folder per component in `nuxt/app/components/`: `d-dropdown/index.vue` is `<d-dropdown>`, `d-dropdown/item.vue` is
+- One folder per component in `vue/components/`: `d-dropdown/index.vue` is `<d-dropdown>`, `d-dropdown/item.vue` is
   `<d-dropdown-item>`.
 - Build on reka-ui wherever it has a primitive (dialog, dropdown, select, combobox, tooltip, popover, tabs, ...).
   Import from `"reka-ui"` explicitly; the kit doesn't register reka-ui components globally.
@@ -82,7 +84,7 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
   accordion, segmented, number field) declare `modelValue` and a typed `update:modelValue` emit instead: an optional
   `defineModel<T>()` emits `T | undefined`, so `v-model="ref('member')"` wouldn't type-check in apps.
 - Templates are type-checked against each component's props, including attributes that fall through. reka-ui parts
-  only list their own props. `nuxt/app/types/attributes.d.ts` allows `id`, `role`, `aria-*` and `data-*` everywhere (it
+  only list their own props. `vue/types/attributes.d.ts` allows `id`, `role`, `aria-*` and `data-*` everywhere (it
   ships with the layer, so apps need no setup). Other native attributes go in as an object (`v-bind="{ alt }"`), and
   so do `data-*` attributes on components, which would otherwise be read as camelCase props. Elements
   that need native attributes typed (`@click` on `d-button`) get plain roots (`v-if` NuxtLink / `v-else` button),
@@ -105,7 +107,7 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
     Some concepts keep our own name: `close` (x), `settings` (cog), `search`, `more-horizontal`, `success`, `error`.
 - Chevrons and menu carets are `d-chevron-*` (`up`, `down`, `left`, `right`, `up-down`, `first`, `last`) and
   `d-caret-*` (`up`, `down`, `left`, `right`) from the same package. Never a `d-icon-chevron-*`.
-- Form controls read `fieldKey` (`nuxt/app/utils/field.ts`) so `d-field` connects its label, description and error.
+- Form controls read `fieldKey` (`vue/utils/field.ts`) so `d-field` connects its label, description and error.
 
 ## Kitchen
 

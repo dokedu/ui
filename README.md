@@ -9,19 +9,41 @@ Design tokens and `d-*` components. Built on Vue, Tailwind CSS and reka-ui, with
 pnpm add @dokedu/ui
 ```
 
-**Nuxt** (a layer):
+### Vue
+
+Import components by name and load the stylesheet once. The package ships Vue 3.5 single-file components.
+
+```vue
+<script setup lang="ts">
+import { DButton, DField, DInput } from "@dokedu/ui/vue"
+import "@dokedu/ui/style.css"
+</script>
+
+<template>
+  <DField label="Name"><DInput /></DField>
+  <DButton type="submit">Save</DButton>
+</template>
+```
+
+- In Vite, use `@vitejs/plugin-vue` and `@tailwindcss/vite` (Tailwind 4). For SSR, set
+  `ssr.noExternal: ["@dokedu/ui", "@dokedu/icons"]` so Vite compiles the `.vue` files.
+- Links use Vue Router when installed. Without a router, pass a URL string to `to`.
+- Set `data-theme="light"` or `data-theme="dark"` on an element to override the system theme.
+
+### Nuxt
 
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
 ```
 
-- One package, one entry per platform (`/nuxt` today). New platforms are added as new entries, so existing imports
-  never change.
+The layer registers the same components, composables and styles automatically. It uses `NuxtLink` for navigation
+and cookies for the theme and sidebar.
 
 ## Work on the kit
 
-- `nuxt/` is the Nuxt layer: `app/` (components, composables, tokens) and `modules/`.
+- `vue/` holds the shared components, composables and tokens. Export new components from `vue/index.ts`.
+- `nuxt/` registers them in Nuxt. `mise run typecheck` checks Vue without Nuxt globals first, then the kitchen.
 - `mise run dev` opens the kitchen (`playground/`) with every component.
 - `AGENTS.md` has the tokens, conventions and how to add a component.
 - `CHANGELOG.md` lists breaking changes and how to migrate.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- Vue apps can import components by name from `@dokedu/ui/vue` and styles from `@dokedu/ui/style.css`.
+- The Nuxt layer still registers VueUse core composables. If you use `@vueuse/nuxt` for other VueUse packages
+  or its DevTools panel, install the module in your app.
+
 ## 2.0.1
 
 - `d-segmented` and `d-tabs` (pill variant): the selection slides with transforms only, so it stays smooth while the

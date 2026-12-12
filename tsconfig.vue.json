@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "module": "preserve",
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "strict": true,
+    "skipLibCheck": true,
+    "types": [],
+    "noEmit": true
+  },
+  "contentMappers": [
+    {
+      "package": "@vue/content-mapper",
+      "extensions": [".vue"],
+      "options": { "target": 3.5, "languageFeatures": false, "fallthroughAttributes": true }
+    }
+  ],
+  "include": ["vue/**/*"]
+}
