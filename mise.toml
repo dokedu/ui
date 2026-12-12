@@ -11,7 +11,10 @@ run = "pnpm exec nuxt dev playground"
 run = "pnpm exec nuxt build playground"
 
 [tasks.typecheck]
-run = "pnpm exec nuxt prepare playground && pnpm exec tsc -b --runExternalCode"
+run = ["mise run typecheck:vue", "pnpm exec nuxt prepare playground && pnpm exec tsc -b --runExternalCode"]
+
+[tasks."typecheck:vue"]
+run = "pnpm exec tsc -p tsconfig.vue.json --runExternalCode"
 
 [tasks.fmt]
 run = "pnpm exec oxfmt"

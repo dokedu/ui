@@ -1,7 +1,7 @@
 {
   "name": "@dokedu/ui",
-  "version": "2.0.1",
-  "description": "Dokedu UI: design tokens and d-* components. A Nuxt layer today (@dokedu/ui/nuxt), more platforms as new entries",
+  "version": "2.1.0",
+  "description": "Dokedu UI: Vue components, design tokens and a Nuxt layer",
   "homepage": "https://github.com/dokedu/ui#readme",
   "bugs": "https://github.com/dokedu/ui/issues",
   "license": "MIT",
@@ -11,10 +11,25 @@
   },
   "files": [
     "nuxt",
+    "vue",
     "CHANGELOG.md"
   ],
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./nuxt/**"
+  ],
+  "imports": {
+    "#icons/*": {
+      "types": "./vue/types/icon.d.ts",
+      "default": "@dokedu/icons/vue/*"
+    },
+    "#/*.vue": "./vue/*.vue",
+    "#/*": "./vue/*.ts"
+  },
   "exports": {
+    "./vue": "./vue/index.ts",
+    "./style.css": "./vue/assets/css/main.css",
     "./nuxt": "./nuxt/nuxt.config.ts",
     "./package.json": "./package.json"
   },
@@ -31,9 +46,9 @@
     "@nuxt/kit": "4.6.3",
     "@tailwindcss/vite": "4.3.3",
     "@vueuse/core": "15.0.0",
-    "@vueuse/nuxt": "15.0.0",
     "reka-ui": "2.11.0",
-    "tailwindcss": "4.3.3"
+    "tailwindcss": "4.3.3",
+    "vue-router": "^5.4.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
@@ -42,11 +57,15 @@
     "oxfmt": "0.75.0",
     "oxlint": "1.90.0",
     "typescript": "7.1.0-beta",
-    "vue": "3.5.44",
-    "vue-router": "^5.4.0"
+    "vue": "3.5.44"
   },
   "peerDependencies": {
     "nuxt": ">=4.6.0",
     "vue": ">=3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "nuxt": {
+      "optional": true
+    }
   }
 }
