@@ -10,6 +10,7 @@ use gpui_kit::{
 };
 
 struct Harness {
+    dialog: bool,
     seats: Entity<InputState>,
     free: Entity<InputState>,
     price: Entity<InputState>,
@@ -24,6 +25,7 @@ struct Harness {
 impl Harness {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self {
+            dialog: false,
             seats: cx.new(|cx| InputState::new(window, cx).default_value("5")),
             free: cx.new(|cx| InputState::new(window, cx).default_value("5")),
             price: cx.new(|cx| InputState::new(window, cx).default_value("12.5")),
@@ -39,6 +41,19 @@ impl Harness {
 
 impl Render for Harness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.dialog {
+            return Screen::new().child(
+                Dialog::new("rename", cx)
+                    .open(true)
+                    .title("Rename")
+                    .on_open_change(cx.listener(|this, open, _, cx| {
+                        this.dialog = *open;
+                        cx.notify();
+                    }))
+                    .child(Input::new(&self.other))
+                    .child(Stack::row().id("modal-blank").h(px(48.)).w_full()),
+            );
+        }
         Screen::new().child(
             Stack::column()
                 .p(Space::S4)
@@ -62,7 +77,8 @@ impl Render for Harness {
                 )))
                 .child(Input::new(&self.locked).disabled(true))
                 .child(Field::new().label("Name").control(Input::new(&self.other)))
-                .child(Textarea::new(&self.notes)),
+                .child(Textarea::new(&self.notes))
+                .child(Stack::row().id("blank").h(px(48.)).w_full()),
         )
     }
 }
@@ -89,6 +105,51 @@ fn turn(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, f: impl FnOn
         window.render_frame(cx);
     })
     .unwrap();
+}
+
+#[gpui_kit::test]
+fn clicking_dialog_space_blurs_input_and_keeps_escape_working(cx: &mut TestAppContext) {
+    let (window, harness) = open(cx);
+    let name = harness.read_with(cx, |h, _| h.other.clone());
+    harness.update(cx, |h, cx| {
+        h.dialog = true;
+        cx.notify();
+    });
+    turn(cx, window, |_, _| {});
+    cx.executor().advance_clock(std::time::Duration::from_millis(250));
+    turn(cx, window, |_, _| {});
+    turn(cx, window, |w, cx| w.click(id("input", name.entity_id()), cx));
+    turn(cx, window, |w, cx| {
+        assert!(name.read(cx).focus_handle(cx).is_focused(w));
+        w.click("modal-blank", cx);
+    });
+    turn(cx, window, |w, cx| {
+        assert!(!name.read(cx).focus_handle(cx).is_focused(w));
+        w.press("escape", cx);
+    });
+    harness.read_with(cx, |h, _| assert!(!h.dialog));
+}
+#[gpui_kit::test]
+fn blank_space_blurs_the_editor_without_swallowing_focus_transfers(cx: &mut TestAppContext) {
+    let (window, harness) = open(cx);
+    let (name, notes) = harness.read_with(cx, |h, _| (h.other.clone(), h.notes.clone()));
+    turn(cx, window, |w, cx| w.click(id("input", name.entity_id()), cx));
+    turn(cx, window, |w, cx| {
+        assert!(name.read(cx).focus_handle(cx).is_focused(w));
+        w.input("test", cx);
+    });
+    turn(cx, window, |w, cx| w.click("blank", cx));
+    turn(cx, window, |w, cx| {
+        assert!(!name.read(cx).focus_handle(cx).is_focused(w), "clicking empty space should blur the input");
+        assert_eq!(name.read(cx).value(), "test");
+        w.click(id("input", name.entity_id()), cx);
+    });
+    turn(cx, window, |w, cx| w.click(id("textarea", notes.entity_id()), cx));
+    turn(cx, window, |w, cx| {
+        assert!(notes.read(cx).focus_handle(cx).is_focused(w));
+        w.click("blank", cx);
+    });
+    turn(cx, window, |w, cx| assert!(!notes.read(cx).focus_handle(cx).is_focused(w)));
 }
 
 #[gpui_kit::test]

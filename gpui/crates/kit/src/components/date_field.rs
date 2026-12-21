@@ -12,7 +12,7 @@ use strata::{Layout, LayoutStyle};
 
 use super::{
     Calendar, FieldControl, Icon, Popover, SideAlign, TimeGranularity,
-    field_frame::{FieldState, field_frame, field_size},
+    field_frame::{FieldState, blur_on_outside, field_frame, field_size},
 };
 
 /// Segmented date, date range, time or combined date-time editor, determined by its state.
@@ -234,6 +234,9 @@ impl RenderOnce for DateField {
             status,
         )
         .child(segments);
+        if let Some(focus) = handles.iter().find(|h| h.is_focused(window)) {
+            root = blur_on_outside(root, focus, window);
+        }
         if let Some(trigger_focus) = trigger_focus {
             let trigger = Button::icon(id("open"), Icon::Calendar, "Open calendar")
                 .variant(Variant::Ghost)

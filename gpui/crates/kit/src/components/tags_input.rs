@@ -28,7 +28,7 @@ use gpui_kit::{
 };
 use strata::{Layout, LayoutStyle, halo};
 
-use crate::components::field_frame::{FieldState, editor_style, field_frame, field_size, small_icon};
+use crate::components::field_frame::{FieldState, blur_on_outside, editor_style, field_frame, field_size, small_icon};
 use crate::theme::colors;
 use crate::tokens::{Radius, Size};
 
@@ -359,6 +359,6 @@ impl RenderOnce for TagsInput {
             Radius::Lg.px(),
             FieldState { active: focused, invalid: self.invalid, disabled },
         );
-        self.layout.apply(field)
+        self.layout.apply(blur_on_outside(field, &input.read(cx).focus_handle(cx), window))
     }
 }

@@ -26,6 +26,24 @@ pub(crate) fn field_size(size: Size) -> Size {
     }
 }
 
+/// A click on blank space has no GPUI focus target. Listen on the entire field
+/// (including its padding, steppers and icons), and leave the click free to
+/// focus the next control. Only the focused field needs an outside listener.
+pub(crate) fn blur_on_outside<E: InteractiveElement>(
+    field: E,
+    focus: &gpui_kit::FocusHandle,
+    window: &gpui_kit::Window,
+) -> E {
+    if !focus.is_focused(window) {
+        return field;
+    }
+    let focus = focus.clone();
+    field.on_mouse_down_out(move |event, window, cx| {
+        if event.button == gpui_kit::MouseButton::Left && focus.is_focused(window) {
+            window.blur(cx);
+        }
+    })
+}
 /// Dresses `el` as a field: fill, shadow, edge, hover and the focus or invalid halo; a disabled field is
 /// dimmed and doesn't take clicks. `group` must be
 /// unique to the field, so hovering one field doesn't light up another.

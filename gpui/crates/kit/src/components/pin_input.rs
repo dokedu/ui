@@ -19,7 +19,7 @@ use strata::{Layout, LayoutStyle};
 
 pub use gpui_kit::base::{OtpEvent as PinInputEvent, OtpState as PinInputState};
 
-use crate::components::field_frame::{FieldState, field_frame, field_size};
+use crate::components::field_frame::{FieldState, blur_on_outside, field_frame, field_size};
 use crate::theme::colors;
 use crate::tokens::{Radius, Size};
 
@@ -207,6 +207,6 @@ impl RenderOnce for PinInput {
                     .text_color(c.fg_strong)
                     .children(cells),
             );
-        self.layout.apply(root)
+        self.layout.apply(blur_on_outside(root, &self.state.read(cx).focus_handle(cx), window))
     }
 }

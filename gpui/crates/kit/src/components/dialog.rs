@@ -214,6 +214,16 @@ pub(crate) fn modal_focus(
         let target = initial.unwrap_or_else(|| handle.clone());
         window.defer(cx, move |window, cx| window.focus(&target, cx));
     }
+    // Clicking blank space can blur an editor without focusing another control.
+    // Keep Escape and Tab routed through the modal without refocusing the editor.
+    if open && !nested && settled && window.focused(cx).is_none() {
+        let target = handle.clone();
+        window.defer(cx, move |window, cx| {
+            if window.focused(cx).is_none() {
+                window.focus(&target, cx);
+            }
+        });
+    }
     if let Some(previous) = restore {
         window.defer(cx, move |window, cx| window.focus(&previous, cx));
     }

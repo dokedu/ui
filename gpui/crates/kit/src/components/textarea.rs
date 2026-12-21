@@ -21,7 +21,7 @@ use strata::{Layout, LayoutStyle};
 
 pub use gpui_kit::base::input::TextareaState;
 
-use crate::components::field_frame::{FieldState, editor_style, field_frame, field_size};
+use crate::components::field_frame::{FieldState, blur_on_outside, editor_style, field_frame, field_size};
 use crate::theme::colors;
 use crate::tokens::{Radius, Size};
 
@@ -167,6 +167,6 @@ impl RenderOnce for Textarea {
             Radius::Lg.px(),
             FieldState { active: focused, invalid: self.invalid, disabled },
         );
-        self.layout.apply(frame)
+        self.layout.apply(blur_on_outside(frame, &self.state.read(cx).focus_handle(cx), window))
     }
 }

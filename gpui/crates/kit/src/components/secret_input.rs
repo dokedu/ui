@@ -15,7 +15,7 @@ use gpui_kit::{
 use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Button, Variant};
-use crate::components::field_frame::{FieldState, editor_style, field_frame, field_size};
+use crate::components::field_frame::{FieldState, blur_on_outside, editor_style, field_frame, field_size};
 use crate::components::icon::Icon;
 use crate::theme::colors;
 use crate::tokens::{Radius, Size};
@@ -148,6 +148,6 @@ impl RenderOnce for SecretInput {
             Radius::Lg.px(),
             FieldState { active: focused, invalid: self.invalid, disabled },
         );
-        self.layout.apply(frame)
+        self.layout.apply(blur_on_outside(frame, &self.state.read(cx).focus_handle(cx), window))
     }
 }
