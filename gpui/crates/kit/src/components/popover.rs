@@ -20,7 +20,7 @@ use std::rc::Rc;
 
 use gpui_kit::{
     Anchor, AnyElement, App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, ParentElement, Pixels,
-    RenderOnce, Styled, Window, base, div, prelude::*, px,
+    RenderOnce, StatefulInteractiveElement as _, Styled, Window, base, div, prelude::*, px,
 };
 use smallvec::SmallVec;
 use strata::{Layout, LayoutStyle};
@@ -28,7 +28,7 @@ use strata::{Layout, LayoutStyle};
 use gpui_kit::base::{ElementExt as _, TestSupportExt as _};
 
 use crate::components::button::Button;
-use crate::components::overlay::{EntryFade, ExitFade, Flip};
+use crate::components::overlay::{COLLISION_PADDING, EntryFade, ExitFade, Flip};
 use crate::theme::colors;
 use crate::tokens::{Material, Radius};
 
@@ -172,9 +172,13 @@ impl RenderOnce for Popover {
         let exit = ExitFade::new(self.id.clone(), self.open, false, window, cx);
         let initial_focus = self.initial_focus;
         let record = flip.clone();
+        let viewport = window.viewport_size();
+        let margin = px(2. * COLLISION_PADDING);
         let panel = move |children: SmallVec<[AnyElement; 2]>| {
             div()
                 .when_some(width, |d, w| d.w(w))
+                .max_w(viewport.width - margin)
+                .max_h(viewport.height - margin)
                 .p(px(12.))
                 .flex()
                 .flex_col()
@@ -215,10 +219,12 @@ impl RenderOnce for Popover {
                     window.defer(cx, move |window, cx| window.focus(&focus, cx));
                 }
                 let opacity = fade.opacity(window, cx);
-                panel(children).id(panel_id).test_support().opacity(opacity).on_prepaint(move |bounds, window, _| {
-                    exit.record(bounds);
-                    flip.settle(preferred, offset, window)
-                })
+                panel(children).id(panel_id).overflow_y_scroll().test_support().opacity(opacity).on_prepaint(
+                    move |bounds, window, _| {
+                        exit.record(bounds);
+                        flip.settle(preferred, offset, window)
+                    },
+                )
             });
         if let Some(open) = self.open {
             popover = popover.open(open);

@@ -16,8 +16,8 @@ pub struct KbdPage;
 impl Render for KbdPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
+            Section::example().child(Kbd::new(["mod", "k"])),
             Section::new("Keys")
-                .description("mod is ⌘ on Apple devices and Ctrl elsewhere.")
                 .child(Kbd::new(["mod", "k"]))
                 .child(Kbd::new(["shift", "alt", "n"]))
                 .child(Kbd::new(["ctrl", "enter"]))

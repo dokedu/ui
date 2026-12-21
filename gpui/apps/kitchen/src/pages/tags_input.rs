@@ -8,11 +8,12 @@ pub const INFO: PageInfo = PageInfo {
     slug: "tags-input",
     title: "Tags input",
     group: Group::Forms,
-    description: "Free-form values as removable chips. Enter or a comma adds a tag, Backspace removes the last one.",
+    description: "Free-form values as removable chips.",
     build: |_, cx| cx.new(|_| TagsInputPage::new()).into(),
 };
 
 pub struct TagsInputPage {
+    example: Vec<SharedString>,
     keywords: Vec<SharedString>,
     small_keywords: Vec<SharedString>,
     limited: Vec<SharedString>,
@@ -24,6 +25,7 @@ impl TagsInputPage {
     fn new() -> Self {
         let pair = || vec![SharedString::from("design"), "planning".into()];
         Self {
+            example: pair(),
             keywords: pair(),
             small_keywords: pair(),
             limited: pair(),
@@ -50,6 +52,13 @@ fn update(
 impl Render for TagsInputPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
+            Section::example().child(
+                TagsInput::new("example")
+                    .tags(self.example.clone())
+                    .placeholder("Add a keyword")
+                    .on_change(update(cx, |p| &mut p.example))
+                    .w(px(320.)),
+            ),
             Section::new("Sizes").column().child(
                 Stack::column()
                     .gap(Space::S3)
@@ -68,7 +77,7 @@ impl Render for TagsInputPage {
                             .on_change(update(cx, |p| &mut p.small_keywords)),
                     ),
             ),
-            Section::new("Limit").description("At most three tags, no duplicates").column().child(
+            Section::new("Limit").column().child(
                 TagsInput::new("limited")
                     .tags(self.limited.clone())
                     .max(3)

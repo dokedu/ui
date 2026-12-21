@@ -115,19 +115,14 @@ impl Material {
     pub fn shadow(self) -> Option<Shadow> {
         match self {
             Material::Base => None,
-            Material::Small => Some(Shadow::X2s),
-            Material::Medium => Some(Shadow::Xs),
-            Material::Large => Some(Shadow::Sm),
-            Material::Tooltip => Some(Shadow::Md),
-            Material::Menu => Some(Shadow::Lg),
-            Material::Modal => Some(Shadow::Xl),
-            Material::Fullscreen => Some(Shadow::X2l),
+            Material::Small | Material::Medium | Material::Large => Some(Shadow::Sm),
+            Material::Tooltip | Material::Menu => Some(Shadow::Lg),
+            Material::Modal | Material::Fullscreen => Some(Shadow::Xl),
         }
     }
 }
 
-/// The raw elevation scale under the materials: each step stacks one more soft layer. Surfaces use a
-/// `Material`; the shadows page shows these on their own.
+/// The three web elevations. Older names map to the nearest supported elevation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Shadow {
     X2s,
@@ -145,13 +140,9 @@ impl Shadow {
     /// The layers as CSS `(y offset, blur)` pairs, largest first, like Dokedu's `--shadow-*`.
     pub(crate) fn layers(self) -> &'static [(f32, f32)] {
         match self {
-            Shadow::X2s => &[(0.5, 1.)],
-            Shadow::Xs => &[(1., 1.), (0.5, 1.)],
-            Shadow::Sm => &[(6., 6.), (3., 3.), (1., 1.)],
-            Shadow::Md => &[(12., 12.), (6., 6.), (3., 3.), (1., 1.)],
-            Shadow::Lg => &[(24., 24.), (12., 12.), (6., 6.), (3., 3.), (1., 1.)],
-            Shadow::Xl => &[(32., 32.), (24., 24.), (12., 12.), (6., 6.), (3., 3.), (1., 1.)],
-            Shadow::X2l => &[(48., 48.), (32., 32.), (24., 24.), (12., 12.), (6., 6.), (3., 3.), (1., 1.)],
+            Shadow::X2s | Shadow::Xs | Shadow::Sm => &[(1., 2.), (0.5, 1.)],
+            Shadow::Md | Shadow::Lg => &[(12., 24.), (4., 8.), (1., 2.)],
+            Shadow::Xl | Shadow::X2l => &[(24., 48.), (8., 16.), (2., 4.)],
         }
     }
 }
@@ -181,6 +172,8 @@ pub enum TextSize {
     Xl,
     X2l,
     X3l,
+    X5l,
+    X6l,
 }
 
 impl TextSize {
@@ -194,6 +187,8 @@ impl TextSize {
             TextSize::Xl => (1.25, 1.75),
             TextSize::X2l => (1.5, 2.0),
             TextSize::X3l => (1.875, 2.25),
+            TextSize::X5l => (3., 3.),
+            TextSize::X6l => (3.75, 3.75),
         }
     }
 

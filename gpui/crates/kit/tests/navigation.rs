@@ -12,6 +12,7 @@ use gpui_kit::{
 struct Harness {
     tab: usize,
     pill_tab: usize,
+    plain_tab: usize,
     segment: usize,
     page: usize,
     link: SharedString,
@@ -80,6 +81,18 @@ impl Render for Harness {
                                 .on_change(cx.listener(|this, ix: &usize, _, cx| {
                                     this.tab = *ix;
                                     this.changes += 1;
+                                    cx.notify();
+                                })),
+                        )
+                        .child(
+                            Tabs::new("plain-tabs")
+                                .variant(TabsVariant::Plain)
+                                .animated(false)
+                                .tab(TabItem::new("One").leading(Icon::Users))
+                                .tab(TabItem::new("Two").trailing("3"))
+                                .selected(self.plain_tab)
+                                .on_change(cx.listener(|this, ix: &usize, _, cx| {
+                                    this.plain_tab = *ix;
                                     cx.notify();
                                 })),
                         )
@@ -192,6 +205,26 @@ fn tabs_select_on_click_and_with_arrow_keys(cx: &mut TestAppContext) {
     })
     .unwrap();
     harness.read_with(cx, |h, _| assert_eq!(h.tab, 3, "disabled tabs ignore clicks"));
+}
+
+#[gpui_kit::test]
+fn plain_tabs_select_without_a_baseline_or_animation(cx: &mut TestAppContext) {
+    let (window, harness) = open(cx);
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        let first = child("plain-tabs", "tab-0");
+        assert_eq!(window.find(first).bounds().size.height, px(32.));
+        window.click(child("plain-tabs", "tab-1"), cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    harness.read_with(cx, |h, _| assert_eq!(h.plain_tab, 1));
+    cx.update_window(window, |_, window, cx| {
+        window.press("left", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    harness.read_with(cx, |h, _| assert_eq!(h.plain_tab, 0));
 }
 
 #[gpui_kit::test]
@@ -316,7 +349,11 @@ fn button_group_buttons_click_and_touch(cx: &mut TestAppContext) {
         window.click("right", cx);
         let left = window.find("left").bounds();
         let center = window.find("center").bounds();
-        assert_eq!(center.origin.x - (left.origin.x + left.size.width), px(1.), "buttons sit 1px apart");
+        assert_eq!(
+            center.origin.x - (left.origin.x + left.size.width),
+            px(-1.),
+            "buttons overlap at their shared divider"
+        );
     })
     .unwrap();
     harness.read_with(cx, |h, _| assert_eq!(h.group_clicks, vec!["center", "right"]));

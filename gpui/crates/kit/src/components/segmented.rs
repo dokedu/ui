@@ -24,6 +24,7 @@ pub struct Segmented {
     id: ElementId,
     items: Vec<SegmentedItem>,
     selected: usize,
+    animated: bool,
     size: Size,
     disabled: bool,
     on_change: Option<ChangeHandler>,
@@ -36,6 +37,7 @@ impl Segmented {
             id: id.into(),
             items: Vec::new(),
             selected: 0,
+            animated: true,
             size: Size::Md,
             disabled: false,
             on_change: None,
@@ -44,6 +46,11 @@ impl Segmented {
     }
     pub fn item(mut self, item: SegmentedItem) -> Self {
         self.items.push(item);
+        self
+    }
+    /// Slide the selection between items. Reduced motion always switches immediately.
+    pub fn animated(mut self, animated: bool) -> Self {
+        self.animated = animated;
         self
     }
     pub fn selected(mut self, index: usize) -> Self {
@@ -77,6 +84,7 @@ impl RenderOnce for Segmented {
         let mut pill = Pill::new(self.id)
             .items(self.items)
             .selected(self.selected)
+            .animated(self.animated)
             .size(self.size)
             .disabled(self.disabled)
             .on_change_rc(self.on_change);

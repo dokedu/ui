@@ -8,7 +8,7 @@
 //!     .tone(Tone::Danger)
 //!     .leading(Icon::Close)
 //!     .title("Payment failed")
-//!     .action(Button::new("update-card", "Update card").size(Size::Sm))
+//!     .action_button(Button::new("update-card", "Update card"))
 //!     .on_dismiss(cx.listener(|this, _, _, cx| { this.show_payment = false; cx.notify() }))
 //! ```
 
@@ -27,6 +27,11 @@ use crate::components::wrapped_text::WrappedText;
 use crate::theme::colors;
 use crate::tokens::{Radius, Size, Tone};
 
+enum Action {
+    Custom(AnyElement),
+    Button(Box<Button>),
+}
+
 type DismissHandler = Rc<dyn Fn(&(), &mut Window, &mut App)>;
 
 #[derive(IntoElement)]
@@ -36,7 +41,7 @@ pub struct Banner {
     leading: Option<Icon>,
     title: Option<SharedString>,
     description: Option<SharedString>,
-    actions: SmallVec<[AnyElement; 2]>,
+    actions: SmallVec<[Action; 2]>,
     on_dismiss: Option<DismissHandler>,
     layout: LayoutStyle,
 }
@@ -73,7 +78,12 @@ impl Banner {
     }
     /// A control at the end, like a small button. Call again for more.
     pub fn action(mut self, action: impl IntoElement) -> Self {
-        self.actions.push(action.into_any_element());
+        self.actions.push(Action::Custom(action.into_any_element()));
+        self
+    }
+    /// A small outline action that inherits the banner's tone.
+    pub fn action_button(mut self, button: Button) -> Self {
+        self.actions.push(Action::Button(Box::new(button)));
         self
     }
     /// Shows a close button that calls `handler`. The app hides the banner.
@@ -131,25 +141,33 @@ impl RenderOnce for Banner {
         }
         let mut body = div().flex().flex_col().flex_1().min_w_0().gap(px(2.)).py(px(1.));
         if let Some(title) = self.title {
-            body = body.child(div().font_weight(FontWeight::MEDIUM).child(title));
+            body = body.child(div().font_weight(FontWeight::MEDIUM).child(WrappedText::new(title)));
         }
         if let Some(description) = self.description {
             body = body.child(div().text_color(muted).child(WrappedText::new(description)));
         }
         root = root.child(body);
-        if !self.actions.is_empty() {
-            root = root.child(div().my(px(-2.)).flex().flex_none().items_center().gap(px(8.)).children(self.actions));
-        }
-        if let Some(handler) = self.on_dismiss {
-            root = root.child(
-                div().my(px(-2.)).mr(px(-4.)).flex_none().child(
+        if !self.actions.is_empty() || self.on_dismiss.is_some() {
+            let mut controls = div().my(px(-4.)).mr(px(-4.)).flex().flex_none().items_center().gap(px(4.));
+            if !self.actions.is_empty() {
+                let actions = self.actions.into_iter().map(|action| match action {
+                    Action::Custom(element) => element,
+                    Action::Button(button) => {
+                        button.tone(self.tone).variant(Variant::Outline).size(Size::Sm).into_any_element()
+                    }
+                });
+                controls = controls.child(div().flex().items_center().gap(px(8.)).children(actions));
+            }
+            if let Some(handler) = self.on_dismiss {
+                controls = controls.child(
                     Button::icon(Self::dismiss_id(self.id), Icon::Close, "Dismiss")
                         .variant(Variant::Ghost)
                         .tone(self.tone)
-                        .size(Size::Inline)
+                        .size(Size::Sm)
                         .on_click(move |_, window, cx| handler(&(), window, cx)),
-                ),
-            );
+                );
+            }
+            root = root.child(controls);
         }
         self.layout.apply(root)
     }

@@ -15,11 +15,13 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::{
-    App, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled, Window, base, div, prelude::*, px,
+    AnyElement, App, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, SharedString, Stateful, StatefulInteractiveElement as _, Styled, Window, base, div, prelude::*,
+    px,
 };
 
 use crate::components::icon::{Icon, icon_svg};
+use crate::components::wrapped_text::label;
 use crate::theme::Colors;
 use crate::tokens::{Material, Radius, Tone};
 
@@ -31,7 +33,9 @@ pub struct MenuItem {
     id: ElementId,
     label: SharedString,
     leading: Option<Icon>,
-    shortcut: Option<SharedString>,
+    trailing: Option<AnyElement>,
+    checked: Option<bool>,
+    keep_open: bool,
     tone: Tone,
     disabled: bool,
     on_select: Option<SelectHandler>,
@@ -43,7 +47,9 @@ impl MenuItem {
             id: id.into(),
             label: label.into(),
             leading: None,
-            shortcut: None,
+            trailing: None,
+            checked: None,
+            keep_open: false,
             tone: Tone::Neutral,
             disabled: false,
             on_select: None,
@@ -54,8 +60,22 @@ impl MenuItem {
         self
     }
     /// A keyboard shortcut hint at the end of the row, like `⌘L`. Only a hint: bind the key yourself.
-    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
-        self.shortcut = Some(shortcut.into());
+    pub fn shortcut(self, shortcut: impl Into<SharedString>) -> Self {
+        self.trailing(div().font_family("Menlo").text_size(px(12.)).child(shortcut.into()))
+    }
+    /// A trailing hint such as a small Kbd.
+    pub fn trailing(mut self, hint: impl IntoElement) -> Self {
+        self.trailing = Some(hint.into_any_element());
+        self
+    }
+    /// Show a checkbox item. Update its value in on_select.
+    pub fn checked(mut self, checked: bool) -> Self {
+        self.checked = Some(checked);
+        self
+    }
+    /// Leave the menu open after selection, e.g. for toggling several columns.
+    pub fn keep_open(mut self) -> Self {
+        self.keep_open = true;
         self
     }
     /// `Danger` for destructive actions; other tones are rarely right in a menu.
@@ -143,7 +163,7 @@ pub(crate) fn typeahead_match(labels: &[(&str, bool)], from: Option<usize>, sear
 }
 
 /// The menu surface: a focused, keyboard-navigable column of entries. Selecting an item runs its handler,
-/// then `dismiss`.
+/// then `dismiss` unless the item requests to stay open.
 ///
 /// Up and Down move between items without wrapping, Home and End jump to the ends, typing jumps to an item
 /// by its label, and the pointer moves the highlight with it, like reka-ui's menus.
@@ -243,7 +263,7 @@ pub(crate) fn menu_panel(
     for entry in entries {
         menu = match entry {
             Entry::Separator => menu.child(div().h(px(1.)).mx(px(-4.)).my(px(4.)).bg(c.tint_strong)),
-            Entry::Label(label) => menu.child(
+            Entry::Label(title) => menu.child(
                 div()
                     .px(px(10.))
                     .pt(px(6.))
@@ -251,7 +271,7 @@ pub(crate) fn menu_panel(
                     .text_size(px(12.))
                     .line_height(px(16.))
                     .text_color(c.fg_weak)
-                    .child(label),
+                    .child(label(title, false)),
             ),
             Entry::Item(item) => {
                 let stop = stops.next().map(|s| s.focus).unwrap_or_else(|| focus.clone());
@@ -272,14 +292,16 @@ fn menu_item(item: MenuItem, own: FocusHandle, menu: FocusHandle, dismiss: Dismi
         Tone::Neutral => c.tint,
         _ => t.subtle_hover,
     };
+    let icon_color = if item.tone == Tone::Neutral { c.fg_subtle } else { text };
     let handler = item.on_select;
     let disabled = item.disabled;
     let hovered_focus = own.clone();
     base::Button::new(item.id)
         .track_focus(&own)
         .min_h(px(32.))
-        .px(px(10.))
-        .py(px(6.))
+        .pl(px(8.))
+        .pr(px(10.))
+        .py(px(4.))
         .gap(px(8.))
         .flex()
         .items_center()
@@ -301,14 +323,15 @@ fn menu_item(item: MenuItem, own: FocusHandle, menu: FocusHandle, dismiss: Dismi
             if let Some(handler) = &handler {
                 handler(window, cx);
             }
-            dismiss(window, cx);
+            if !item.keep_open {
+                dismiss(window, cx);
+            }
         })
-        // Dokedu keeps leading icons subtle, also in a danger item
-        .when_some(item.leading, |b, i| b.child(icon_svg(i.path(), c.fg_subtle)))
-        .child(div().flex_1().min_w_0().truncate().child(item.label))
-        .when_some(item.shortcut, |b, s| {
-            // A keycap hint, in the mono face like Dokedu's `<kbd>`
-            b.child(div().ml_auto().flex_none().font_family("Menlo").text_size(px(12.)).text_color(c.fg_weak).child(s))
+        .when_some(item.leading, |b, i| b.child(icon_svg(i.path(), icon_color)))
+        .child(div().flex_1().min_w_0().truncate().child(label(item.label, true)))
+        .when_some(item.trailing, |b, hint| b.child(div().flex_none().text_color(c.fg_weak).child(hint)))
+        .when_some(item.checked, |b, checked| {
+            b.child(div().flex_none().size(px(16.)).when(checked, |d| d.child(icon_svg(Icon::Check.path(), text))))
         })
 }
 

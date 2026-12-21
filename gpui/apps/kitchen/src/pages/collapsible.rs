@@ -7,7 +7,7 @@ pub const INFO: PageInfo = PageInfo {
     slug: "collapsible",
     title: "Collapsible",
     group: Group::Display,
-    description: "One section that shows and hides. It has no look of its own.",
+    description: "One section that shows and hides.",
     build: |window, cx| {
         cx.new(|cx| CollapsiblePage {
             // `KITCHEN_OPEN=collapsible` starts with the section open, for screenshots
@@ -26,7 +26,7 @@ pub struct CollapsiblePage {
 impl Render for CollapsiblePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
-            Section::new("Basic").child(
+            Section::example().child(
                 Collapsible::new("advanced")
                     .w_full()
                     .max_w(px(448.))
@@ -52,9 +52,13 @@ impl Render for CollapsiblePage {
             ),
             Section::new("Disabled").child(
                 Collapsible::new("disabled")
+                    .w_full()
+                    .max_w(px(448.))
+                    .gap(Space::S2)
                     .disabled(true)
-                    .trigger(Button::new("disabled-trigger", "Can't open"))
-                    .child(Text::new("Hidden")),
+                    .trigger(Button::new("disabled-trigger", "Advanced settings").variant(Variant::Ghost))
+                    .chevron()
+                    .child(Text::new("Custom domain, data retention and audit logs.")),
             ),
         ];
         page(&INFO, sections, window, cx)

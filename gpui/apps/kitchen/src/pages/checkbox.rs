@@ -7,12 +7,14 @@ pub const INFO: PageInfo = PageInfo {
     slug: "checkbox",
     title: "Checkbox",
     group: Group::Forms,
-    description: "Turns one option on or off, often inside a form. Clicking the label toggles it.",
+    description: "Turns one option on or off, often inside a form.",
     build: |_, cx| cx.new(|_| CheckboxPage::default()).into(),
 };
 
 pub struct CheckboxPage {
+    example: bool,
     notify: bool,
+    unchecked: bool,
     slot_label: bool,
     terms: bool,
     email: bool,
@@ -21,7 +23,7 @@ pub struct CheckboxPage {
 
 impl Default for CheckboxPage {
     fn default() -> Self {
-        Self { notify: true, slot_label: true, terms: false, email: true, push: false }
+        Self { example: true, unchecked: false, notify: true, slot_label: true, terms: false, email: true, push: false }
     }
 }
 
@@ -30,8 +32,24 @@ impl Render for CheckboxPage {
         let all = self.email && self.push;
         let some = !all && (self.email || self.push);
         let sections = vec![
+            Section::example().child(
+                Checkbox::new("example").label("Email me about new members").checked(self.example).on_change(
+                    cx.listener(|this, checked: &bool, _, cx| {
+                        this.example = *checked;
+                        cx.notify();
+                    }),
+                ),
+            ),
             Section::new("States")
-                .child(Checkbox::new("state-unchecked").accessibility_label("Unchecked"))
+                .child(
+                    Checkbox::new("state-unchecked")
+                        .accessibility_label("Unchecked")
+                        .checked(self.unchecked)
+                        .on_change(cx.listener(|this, checked: &bool, _, cx| {
+                            this.unchecked = *checked;
+                            cx.notify();
+                        })),
+                )
                 .child(Checkbox::new("state-checked").checked(true).accessibility_label("Checked"))
                 .child(Checkbox::new("state-indeterminate").indeterminate(true).accessibility_label("Indeterminate"))
                 .child(Checkbox::new("state-disabled").disabled(true).accessibility_label("Disabled"))
@@ -87,7 +105,6 @@ impl Render for CheckboxPage {
                     .child(
                         Stack::column()
                             .gap(Space::S2)
-                            .pl(Space::S6)
                             .align(Align::Start)
                             .child(Checkbox::new("parent-email").label("Email").checked(self.email).on_change(
                                 cx.listener(|this, checked: &bool, _, cx| {

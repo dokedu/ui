@@ -1,8 +1,8 @@
 //! A preview card that opens while the pointer rests on a link or name (a person, a team).
 //!
 //! Anchoring and window-edge snapping come from `gpui-base`'s Popup. The kit adds the open and close
-//! delays, keeps the card open while the pointer is over it, and draws the panel. It's for mouse users
-//! only, so never put anything in it that isn't reachable another way.
+//! delays, keeps the card open while the pointer is over it, and draws the panel. Keyboard focus also
+//! previews the card. Keep its content optional.
 //!
 //! It opens by itself on hover; `open(true)` forces it open (pair with `on_open_change` to control it).
 //!
@@ -122,7 +122,9 @@ impl RenderOnce for HoverCard {
         let part = |name: &'static str| ElementId::NamedChild(self.id.clone().into(), name.into());
         let state = window.use_keyed_state(part("hover"), cx, |_, cx| HoverIntent::new(cx));
         state.update(cx, |s, _| s.sync(self.open_delay, self.close_delay, self.on_open_change));
-        let open = self.open.unwrap_or(state.read(cx).open);
+        let focus = state.read(cx).focus.clone();
+        let focused = window.last_input_was_keyboard() && focus.contains_focused(window, cx);
+        let open = self.open.unwrap_or(state.read(cx).open || focused);
         // Pops in and out (a fade; GPUI can't scale)
         let opacity = presence(part("motion"), open, POP_IN, POP_OUT, window, cx);
         // A link's box is an inline box, as in the browser: the text's 16px between ascender and descender,
@@ -132,6 +134,7 @@ impl RenderOnce for HoverCard {
         let trigger =
             div()
                 .id(part("trigger"))
+                .track_focus(&focus)
                 .test_support()
                 .when(inline, |d| d.flex().flex_col().h_full())
                 .on_hover(window.listener_for(&state, |state, hovered: &bool, window, cx| {
@@ -215,11 +218,13 @@ impl RenderOnce for HoverCardLink {
         let c = colors(window, cx);
         // Dokedu's `underline underline-offset-4`: the line sits 4px under the baseline, at the bottom of the
         // 20px line box
-        let link = base::Button::new(self.id)
-            .text_size(px(14.))
-            .line_height(px(20.))
-            .text_color(c.fg_strong)
-            .child(div().h(px(20.)).border_b_1().border_color(c.fg_strong).child(self.label));
+        let link = base::Button::new(self.id).text_size(px(14.)).line_height(px(20.)).text_color(c.fg_strong).child(
+            div()
+                .h(px(20.))
+                .border_b_1()
+                .border_color(c.fg_strong)
+                .child(crate::components::wrapped_text::label(self.label, false)),
+        );
         match self.on_click {
             Some(handler) => link.on_click(move |e, w, cx| handler(e, w, cx)),
             None => link,

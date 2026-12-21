@@ -148,6 +148,10 @@ impl Colors {
             Scheme::Light => light,
             Scheme::Dark => dark,
         };
+        let mut blue = ToneColors::from_scale(&BLUE, WHITE, scheme);
+        if matches!(scheme, Scheme::Dark) {
+            blue.text = BLUE[9].resolve(scheme);
+        }
         Self {
             layer: [
                 pick(gray(2), gray(1)),
@@ -173,16 +177,16 @@ impl Colors {
             primary: gray(12),
             primary_strong: pick(mix_oklch(gray(12), gray(11), 0.35), gray(11)),
             on_primary: gray(1),
-            accent: ToneColors::from_scale(&BLUE, WHITE, scheme),
+            accent: blue.clone(),
             danger: ToneColors::from_scale(&RED, WHITE, scheme),
             success: ToneColors::from_scale(&GREEN, WHITE, scheme),
             warning: ToneColors::from_scale(&AMBER, LightDark::fixed(0x202020ff), scheme),
-            info: ToneColors::from_scale(&BLUE, WHITE, scheme),
+            info: blue,
             purple: ToneColors::from_scale(&PURPLE, WHITE, scheme),
             overlay: hex(0x00000066),
-            shadow_layer: pick(hex(0x0000000f), hex(0x00000059)),
-            shadow_ring: pick(hex(0x00000014), hex(0xffffff1a)),
-            shadow_ring_strong: pick(hex(0x00000029), hex(0xffffff33)),
+            shadow_layer: pick(hex(0x0000000a), hex(0x0000004d)),
+            shadow_ring: pick(gray(4), gray_a(4)),
+            shadow_ring_strong: gray(7),
             border_strong: gray(7),
             neutral_fill: [gray(6), gray(7), gray(8)],
             danger_muted: mix_oklch(RED[10].resolve(scheme), gray(11), 0.4),

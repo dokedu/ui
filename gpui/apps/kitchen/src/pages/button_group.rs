@@ -7,7 +7,7 @@ pub const INFO: PageInfo = PageInfo {
     slug: "button-group",
     title: "Button group",
     group: Group::Actions,
-    description: "Related buttons joined into one row; only the outer corners stay round.",
+    description: "Related buttons joined into one row.",
     build: |_, cx| cx.new(|_| ButtonGroupPage { align: 0 }).into(),
 };
 
@@ -29,13 +29,13 @@ impl Render for ButtonGroupPage {
             );
         }
         let sections = vec![
-            Section::new("Outline").child(alignment),
+            Section::example().child(alignment),
             Section::new("Icons").child(
                 ButtonGroup::new("group-page")
                     .button(Button::icon("group-previous", ChevronDirection::Left, "Previous"))
                     .button(Button::icon("group-next", ChevronDirection::Right, "Next")),
             ),
-            Section::new("Split action").description("A main action with a menu of related ones.").child(
+            Section::new("Split action").child(
                 ButtonGroup::new("group-invite")
                     .button(Button::new("group-invite-main", "Invite").variant(Variant::Solid))
                     .dropdown(
@@ -45,11 +45,11 @@ impl Render for ButtonGroupPage {
                                 .variant(Variant::Solid),
                         )
                         .align_end()
-                        .item(MenuItem::new("group-invite-link", "Copy invite link").leading(Icon::Link))
-                        .item(MenuItem::new("group-invite-email", "Invite by email").leading(Icon::Mail)),
+                        .item(MenuItem::new("group-invite-link", "Copy invite link"))
+                        .item(MenuItem::new("group-invite-email", "Invite by email")),
                     ),
             ),
-            Section::new("Sizes").children(Size::CONTROLS.map(|size| {
+            Section::new("Sizes").children([Size::Md, Size::Sm].map(|size| {
                 ButtonGroup::new(SharedString::from(format!("group-size-{}", size.name())))
                     .button(Button::new(SharedString::from(format!("day-{}", size.name())), "Day").size(size))
                     .button(Button::new(SharedString::from(format!("week-{}", size.name())), "Week").size(size))

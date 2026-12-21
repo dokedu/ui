@@ -7,7 +7,7 @@ pub const INFO: PageInfo = PageInfo {
     slug: "hover-card",
     title: "Hover card",
     group: Group::Overlays,
-    description: "A preview that opens while hovering a link. Mouse only, so keep it optional.",
+    description: "A preview that opens while hovering a link.",
     build: |_, cx| cx.new(|_| HoverCardPage).into(),
 };
 
@@ -28,7 +28,7 @@ impl Render for HoverCardPage {
         );
         let team = if shown { team.open(true) } else { team };
         let sections = vec![
-            Section::new("Team preview").child(
+            Section::example().child(
                 Stack::row()
                     .gap(Space::S1)
                     .wrap()

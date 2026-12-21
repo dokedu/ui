@@ -66,6 +66,12 @@ impl Scale {
         }
     }
 
+    pub fn variable(self, step: u8) -> String {
+        let scale =
+            if self == Self::GrayAlpha { "gray-a".to_owned() } else { format!("{}-", self.name().to_lowercase()) };
+        format!("--radix-{scale}{step}")
+    }
+
     fn steps(self) -> &'static [LightDark; 12] {
         match self {
             Scale::Gray => &GRAY,
@@ -140,6 +146,9 @@ pub enum ColorToken {
     TintSubtleSolid,
     TintSolid,
     TintStrongSolid,
+    TintInverseSubtle,
+    TintInverse,
+    TintInverseStrong,
     TextStrong,
     Text,
     TextSubtle,
@@ -150,6 +159,8 @@ pub enum ColorToken {
     RingSubtle,
     Ring,
     RingStrong,
+    RingFocus,
+    RingFocusSubtle,
     /// The gap between a focus ring and the content surface.
     RingOffset,
     NeutralSubtle,
@@ -173,7 +184,7 @@ enum Kind {
 }
 
 impl ColorToken {
-    fn resolve(self, c: &Colors) -> (Hsla, Kind) {
+    fn resolve(self, c: &Colors, scheme: strata::Scheme) -> (Hsla, Kind) {
         use ColorToken::*;
         match self {
             Layer(layer) => (c.layer[layer as usize], Kind::Fill),
@@ -183,6 +194,18 @@ impl ColorToken {
             TintSubtleSolid => (c.tint_subtle_solid, Kind::Fill),
             TintSolid => (c.tint_solid, Kind::Fill),
             TintStrongSolid => (c.tint_strong_solid, Kind::Fill),
+            TintInverseSubtle | TintInverse | TintInverseStrong => {
+                let ink = match scheme {
+                    strata::Scheme::Light => c.accent.on_solid,
+                    strata::Scheme::Dark => c.overlay,
+                };
+                let alpha = match self {
+                    TintInverseSubtle => 0.05,
+                    TintInverse => 0.10,
+                    _ => 0.15,
+                };
+                (ink.alpha(alpha), Kind::Fill)
+            }
             TextStrong => (c.fg_strong, Kind::Fill),
             Text => (c.fg, Kind::Fill),
             TextSubtle => (c.fg_subtle, Kind::Fill),
@@ -193,6 +216,8 @@ impl ColorToken {
             RingSubtle => (c.ring_subtle, Kind::Ring),
             Ring => (c.ring, Kind::Ring),
             RingStrong => (c.ring_strong, Kind::Ring),
+            RingFocus => (BLUE[8].resolve(scheme), Kind::Ring),
+            RingFocusSubtle => (BLUE_A[4].resolve(scheme), Kind::Ring),
             RingOffset => (c.layer[1], Kind::Fill),
             NeutralSubtle => (c.neutral_fill[0], Kind::Fill),
             Neutral => (c.neutral_fill[1], Kind::Fill),
@@ -238,6 +263,16 @@ impl ColorToken {
 enum Source {
     Token(ColorToken),
     Step(Scale, usize),
+    Edge(MaterialEdge, u8),
+}
+
+/// Edge treatments used by the material previews.
+#[derive(Clone, Copy)]
+pub enum MaterialEdge {
+    Default,
+    Strong,
+    Focus,
+    Danger,
 }
 
 /// A color sample drawn by the kit.
@@ -250,6 +285,10 @@ pub struct Swatch {
 }
 
 impl Swatch {
+    pub fn material_edge(edge: MaterialEdge, halo_width: u8) -> Self {
+        Self { source: Source::Edge(edge, halo_width), copied: false, settling: false, layout: LayoutStyle::default() }
+    }
+
     /// A 20px dot showing a semantic token the way components use it: fills filled, borders as a 2px
     /// border, rings as a 2px ring.
     pub fn token(token: ColorToken) -> Self {
@@ -308,7 +347,7 @@ fn copied_check(id: ElementId, copied: bool, badge: bool, c: &Colors, window: &m
             .justify_center()
             .rounded(Radius::Full.px())
             .bg(c.layer[2])
-            .shadow(c.material_shadows(Material::Small))
+            .shadow(c.material_shadows(Material::Large))
             .child(c.material_edge(Radius::Full.px(), None))
             .child(check)
             .into_any_element()
@@ -318,25 +357,55 @@ fn copied_check(id: ElementId, copied: bool, badge: bool, c: &Colors, window: &m
     div().absolute().inset_0().flex().items_center().justify_center().opacity(shown).child(mark).into_any_element()
 }
 
+fn checker(radius: gpui_kit::Pixels, cell: f32, c: &Colors) -> gpui_kit::Div {
+    div().absolute().inset_0().rounded(radius).bg(gpui_kit::checkerboard(c.tint_strong_solid, cell))
+}
+
 impl RenderOnce for Swatch {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
         let el = match self.source {
+            Source::Edge(edge, width) => {
+                let radius = Radius::Lg.px();
+                let (line, glow) = match edge {
+                    MaterialEdge::Default => (c.shadow_ring, None),
+                    MaterialEdge::Strong => (c.shadow_ring_strong, None),
+                    MaterialEdge::Focus => (c.accent.solid, Some(BLUE_A[4].resolve(scheme(window, cx)))),
+                    MaterialEdge::Danger => (c.danger.ring, Some(c.danger.ring_subtle)),
+                };
+                div()
+                    .relative()
+                    .w(px(64.))
+                    .h(px(32.))
+                    .rounded(radius)
+                    .bg(c.layer[2])
+                    .shadow(c.material_shadows(Material::Large))
+                    .child(c.material_edge(radius, Some(line)))
+                    .when_some(glow.filter(|_| width > 0), |d, color| d.child(halo(radius, 1., width.into(), color)))
+                    .into_any_element()
+            }
             Source::Step(scale, step) => {
                 let color = scale.steps()[step - 1].resolve(scheme(window, cx));
                 let radius = Radius::Md.px();
                 let check_id = ElementId::Name(SharedString::from(format!("swatch-check-{scale:?}-{step}")));
-                // The fill grows 8% and lifts on hover, like Dokedu's `hover:scale-108 hover:shadow-md`
+                // The fill grows 8% and lifts on hover, like Dokedu's `hover:scale-108 hover:shadow-lg`
                 let fill = div()
                     .id(ElementId::Name(SharedString::from(format!("swatch-{scale:?}-{step}"))))
                     .absolute()
                     .inset_0()
                     .rounded(radius)
-                    .bg(color)
-                    .shadow(vec![edge(1., c.ring_subtle.opacity(0.6))])
+                    .when(scale == Scale::GrayAlpha, |d| d.bg(c.layer[2]).child(checker(radius, 4., &c)))
+                    .child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .rounded(radius)
+                            .bg(color)
+                            .shadow(vec![edge(1., c.ring_subtle.opacity(0.6))]),
+                    )
                     .hover(|s| s.top(px(-1.6)).bottom(px(-1.6)).left(px(-1.6)).right(px(-1.6)));
                 let lift =
-                    div().absolute().inset_0().rounded(radius).opacity(0.).shadow(c.shadows(crate::tokens::Shadow::Md));
+                    div().absolute().inset_0().rounded(radius).opacity(0.).shadow(c.shadows(crate::tokens::Shadow::Lg));
                 div()
                     .id(ElementId::Name(SharedString::from(format!("swatch-step-{scale:?}-{step}"))))
                     .group("swatch-step")
@@ -352,11 +421,25 @@ impl RenderOnce for Swatch {
                     .into_any_element()
             }
             Source::Token(token) => {
-                let (color, kind) = token.resolve(&c);
+                let (color, kind) = token.resolve(&c, scheme(window, cx));
                 let radius = Radius::Full.px();
                 let dot = div().size(px(20.)).rounded(radius);
                 let dot = match kind {
-                    Kind::Fill => dot.bg(color).shadow(vec![edge(1., c.ring_subtle)]),
+                    Kind::Fill => dot
+                        .relative()
+                        .when(
+                            matches!(
+                                token,
+                                ColorToken::Tint
+                                    | ColorToken::TintStrong
+                                    | ColorToken::TintSubtle
+                                    | ColorToken::Overlay
+                            ),
+                            |d| d.bg(c.layer[2]).child(checker(radius, 3., &c)),
+                        )
+                        .child(
+                            div().absolute().inset_0().rounded(radius).bg(color).shadow(vec![edge(1., c.ring_subtle)]),
+                        ),
                     Kind::Border => dot.bg(c.layer[1]).shadow(vec![edge(2., color)]),
                     Kind::Ring => dot.relative().bg(c.layer[1]).child(halo(radius, 0., 2., color)),
                 };
@@ -378,7 +461,7 @@ impl RenderOnce for Swatch {
 
 type CopyHandler = Rc<dyn Fn(&u8, &mut Window, &mut App)>;
 
-/// A Radix scale as a strip of its 12 steps, numbered underneath, like Dokedu's colors page. Each step is a
+/// A Radix scale as a strip of its 12 steps, like Dokedu's colors page. Each step is a
 /// button; `on_copy` gets the step number so the app can copy its name, and `copied` shows the check.
 ///
 /// ```ignore
@@ -424,8 +507,7 @@ impl Layout for ScaleStrip {
 }
 
 impl RenderOnce for ScaleStrip {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let steps = (1..=12u8).map(|step| {
             let mut button = Hover::new(Self::step_id(self.scale, step))
                 .hoverable(false)
@@ -445,24 +527,6 @@ impl RenderOnce for ScaleStrip {
             }
             button
         });
-        // Step numbers: 10px mono in the weak text color, with body text's line-height ratio
-        let numbers = (1..=12u8).map(|step| {
-            div()
-                .flex_1()
-                .min_w_0()
-                .text_center()
-                .font_family(crate::components::layout::MONO)
-                .text_size(px(10.))
-                .line_height(px(10. * 20. / 14.))
-                .text_color(c.fg_weak)
-                .child(step.to_string())
-        });
-        let el = div()
-            .flex()
-            .flex_col()
-            .gap(px(4.))
-            .child(div().flex().gap(px(6.)).children(steps))
-            .child(div().flex().gap(px(6.)).children(numbers));
-        self.layout.apply(el)
+        self.layout.apply(div().flex().gap(px(6.)).children(steps))
     }
 }

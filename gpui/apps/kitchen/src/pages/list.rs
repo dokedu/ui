@@ -1,7 +1,7 @@
 use dokedu_ui::prelude::*;
 use gpui_kit::{AppContext as _, Context, IntoElement, ParentElement as _, Render, SharedString, Window};
 
-use crate::scaffold::{Group, PageInfo, Section, page};
+use crate::scaffold::{Group, Navigator, PageInfo, Section, page};
 
 pub const INFO: PageInfo = PageInfo {
     slug: "list",
@@ -37,78 +37,67 @@ fn status_panel(list: List) -> Surface {
 
 impl Render for ListPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let densities =
-            [(ListDensity::Comfortable, "comfortable"), (ListDensity::Compact, "compact"), (ListDensity::Menu, "menu")];
+        let details = |density, name: &'static str| {
+            panel(List::new().density(density).rows(MEMBERS.map(|(n, member, email, role)| {
+                ListRow::new(id(format_args!("{name}-{n}")))
+                    .title(member)
+                    .description(email)
+                    .trailing(Text::new(role).color(Fg::Subtle))
+            })))
+        };
+        let mut sections = vec![Section::example().child(details(ListDensity::Comfortable, "example"))];
+        for (density, name) in
+            [(ListDensity::Comfortable, "Comfortable"), (ListDensity::Compact, "Compact"), (ListDensity::Menu, "Menu")]
+        {
+            sections.push(Section::new(name).child(details(density, name)));
+        }
         let separators =
-            [(ListSeparator::Inset, "inset"), (ListSeparator::Full, "full"), (ListSeparator::None, "none")];
-        let mut sections: Vec<Section> = densities
-            .map(|(density, name)| {
-                Section::new(match density {
-                    ListDensity::Comfortable => "Density: comfortable",
-                    ListDensity::Compact => "Density: compact",
-                    ListDensity::Menu => "Density: menu",
-                })
-                .child(panel(List::new().density(density).rows(MEMBERS.map(
-                    |(n, member, email, role)| {
-                        ListRow::new(id(format_args!("{name}-{n}")))
-                            .title(member)
-                            .description(email)
-                            .trailing(Text::new(role).color(Fg::Subtle))
-                    },
-                ))))
-            })
-            .into_iter()
-            .collect();
+            [(ListSeparator::Inset, "Inset"), (ListSeparator::Full, "Full"), (ListSeparator::None, "None")];
         sections.extend(separators.map(|(separator, name)| {
-            Section::new(match separator {
-                ListSeparator::Inset => "Separator: inset",
-                ListSeparator::Full => "Separator: full",
-                ListSeparator::None => "Separator: none",
-            })
-            .child(panel(
+            Section::new(name).child(panel(
                 List::new().separator(separator).rows(
                     MEMBERS.map(|(n, member, _, _)| ListRow::new(id(format_args!("sep-{name}-{n}"))).title(member)),
                 ),
             ))
         }));
-        sections.push(
-            Section::new("Cells and a row action")
-                .description("The whole row is clickable; the button stays separate.")
-                .child(panel(List::new().rows(MEMBERS.map(|(n, member, email, _)| {
-                    ListRow::new(id(format_args!("action-{n}")))
-                        .title(member)
-                        .description(email)
-                        .selected(self.selected == n)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.selected = n;
-                            cx.notify();
-                        }))
-                        .trailing(
-                            Button::icon(id(format_args!("action-more-{n}")), Icon::MoreHorizontal, "More")
-                                .variant(Variant::Ghost)
-                                .size(Size::Sm),
-                        )
-                })))),
-        );
+        sections.push(Section::new("Cells and a row action").child(panel(List::new().rows(MEMBERS.map(
+            |(n, member, email, _)| {
+                ListRow::new(id(format_args!("action-{n}")))
+                    .title(member)
+                    .description(email)
+                    .selected(self.selected == n)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.selected = n;
+                        cx.notify();
+                    }))
+                    .trailing(
+                        Button::icon(id(format_args!("action-more-{n}")), Icon::MoreHorizontal, "More")
+                            .variant(Variant::Ghost)
+                            .size(Size::Sm),
+                    )
+            },
+        )))));
         sections.push(Section::new("Links as rows").child(panel(List::new().density(ListDensity::Compact).rows(
-            ["Button", "Input", "Dropdown"].map(|page| {
+            [("Button", "button"), ("Input", "input"), ("Dropdown", "dropdown")].map(|(page, slug)| {
                 ListRow::new(id(format_args!("link-{page}")))
                     .title(page)
-                    .on_click(|_, _, _| {})
+                    .on_navigate(move |_, _, cx| {
+                        if let Some(kitchen) = cx.try_global::<Navigator>().map(|n| n.0.clone()) {
+                            _ = kitchen.update(cx, |kitchen, cx| kitchen.go_to(slug, cx));
+                        }
+                    })
                     .trailing(Chevron::new(ChevronDirection::Right).color(Fg::Weak))
             }),
         ))));
         sections.push(
-            Section::new("Empty")
-                .description("A list's status holds an EmptyState, or plain text while rows load.")
-                .child(status_panel(
-                    List::new().status(
-                        EmptyState::new("No open invites")
-                            .icon(Icon::Mail)
-                            .description("People you invite show up here.")
-                            .action(Button::new("list-invite", "Invite people")),
-                    ),
-                )),
+            Section::new("Empty").child(status_panel(
+                List::new().status(
+                    EmptyState::new("No open invites")
+                        .icon(Icon::Mail)
+                        .description("People you invite show up here.")
+                        .action(Button::new("list-invite", "Invite people")),
+                ),
+            )),
         );
         sections.push(
             Section::new("Loading")

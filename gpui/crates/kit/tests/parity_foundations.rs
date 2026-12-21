@@ -21,6 +21,12 @@ impl Render for Harness {
         Screen::new().child(
             Stack::column()
                 .w(px(600.))
+                .child(
+                    Stack::row()
+                        .child(Stack::row().id("normal-width").child(Text::new("Dokedu UI").size(TextSize::X3l)))
+                        .child(Stack::row().id("tight-width").child(Text::new("Dokedu UI").size(TextSize::X3l).tight()))
+                        .child(Stack::row().id("after-width").child(Text::new("Dokedu UI").size(TextSize::X3l))),
+                )
                 .child(Stack::column().id("auto").child(Text::new("Auto")))
                 .child(Stack::column().id("relaxed").child(Text::new("Relaxed").leading(Leading::Relaxed)))
                 .child(
@@ -37,12 +43,14 @@ impl Render for Harness {
                     this.copied_steps.push(*step);
                     cx.notify();
                 })))
-                .child(Stack::row().child(IconTile::new("tile-bell", Glyph::Icon(Icon::Bell)).on_click(cx.listener(
-                    |this, _, _, cx| {
-                        this.tile_clicks += 1;
-                        cx.notify();
-                    },
-                ))))
+                .child(Stack::row().child(
+                    IconTile::new("tile-bell", Glyph::Icon(Icon::Bell)).selected(self.tile_clicks > 0).on_click(
+                        cx.listener(|this, _, _, cx| {
+                            this.tile_clicks += 1;
+                            cx.notify();
+                        }),
+                    ),
+                ))
                 .child(
                     Stack::row()
                         .h(px(40.))
@@ -68,6 +76,19 @@ fn open(cx: &mut TestAppContext) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity
         };
         gpui_kit::open_window(options, cx, |_, cx| cx.new(|_| Harness::default()))
     })
+}
+
+#[gpui_kit::test]
+fn tracking_changes_width_without_mutating_the_cached_line(cx: &mut TestAppContext) {
+    let (window, _) = open(cx);
+    cx.update_window(window, |_, w, cx| {
+        w.render_frame(cx);
+        let width = |id: &'static str| w.find(id).bounds().size.width;
+        assert_eq!(width("normal-width"), width("after-width"));
+        let difference = width("normal-width") - width("tight-width");
+        assert!((difference - px(6.75)).abs() <= px(1.), "{difference:?}");
+    })
+    .unwrap();
 }
 
 #[gpui_kit::test]
@@ -130,6 +151,13 @@ fn icon_tile_is_a_56px_button(cx: &mut TestAppContext) {
     })
     .unwrap();
     harness.read_with(cx, |h, _| assert_eq!(h.tile_clicks, 1));
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(window.find("tile-bell").focused(), Some(true));
+        window.press("enter", cx);
+    })
+    .unwrap();
+    harness.read_with(cx, |h, _| assert_eq!(h.tile_clicks, 2));
 }
 
 #[gpui_kit::test]
@@ -162,8 +190,44 @@ fn glyphs_sort_like_tags_and_filter_by_name() {
 #[test]
 fn materials_stack_on_the_shadow_scale() {
     assert_eq!(Material::Base.shadow(), None, "base is the edge alone");
-    let shadows: Vec<Shadow> = Material::ALL.iter().filter_map(|m| m.shadow()).collect();
-    assert_eq!(shadows, Shadow::ALL.to_vec(), "small through fullscreen use 2xs through 2xl");
+    for material in [Material::Small, Material::Medium, Material::Large] {
+        assert_eq!(material.shadow(), Some(Shadow::Sm));
+    }
+    for material in [Material::Tooltip, Material::Menu] {
+        assert_eq!(material.shadow(), Some(Shadow::Lg));
+    }
+    for material in [Material::Modal, Material::Fullscreen] {
+        assert_eq!(material.shadow(), Some(Shadow::Xl));
+    }
 }
 
 mod support;
+
+#[test]
+fn gallery_uses_public_tags_once_in_dokedu_order() {
+    let icons = GalleryIcon::all();
+    assert_eq!(icons.len(), 2078);
+    assert_eq!(icons.iter().map(|i| i.tag).collect::<std::collections::HashSet<_>>().len(), icons.len());
+    assert_eq!(icons.chunk_by(|a, b| a.category == b.category).count(), 20);
+    assert_eq!(icons[0].tag, "d-icon-alert-circle");
+    assert!(icons.iter().all(|i| i.svg().starts_with("<svg") && i.name != "star-filled"));
+    let down = icons.iter().find(|i| i.tag == "d-caret-down").unwrap();
+    assert_eq!(down.label(), "caret-down");
+    assert_eq!(down.glyph, Glyph::Caret(ChevronDirection::Down));
+    assert_eq!(icons.iter().filter(|i| i.tag.starts_with("d-chevron-")).count(), 7);
+}
+
+#[test]
+fn gallery_search_ranks_names_aliases_and_normalized_keywords() {
+    assert_eq!(GalleryIcon::search("  ARROW   LEFT ")[0].name, "arrow-left");
+    assert_eq!(GalleryIcon::search("square arrow down enter")[0].name, "download");
+    assert!(GalleryIcon::search("magnifying glass").iter().any(|i| i.name == "search"));
+    assert!(GalleryIcon::search("no-such-icon-zzz").is_empty());
+    assert_eq!(GalleryIcon::search("  ").len(), 2078);
+}
+
+#[test]
+fn scale_variables_use_dokedu_names() {
+    assert_eq!(Scale::GrayAlpha.variable(12), "--radix-gray-a12");
+    assert_eq!(Scale::Blue.variable(9), "--radix-blue-9");
+}

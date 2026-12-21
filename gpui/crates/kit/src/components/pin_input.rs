@@ -92,6 +92,8 @@ impl PinInput {
     }
 }
 
+super::field::editor_field_control!(PinInput);
+
 impl Layout for PinInput {
     fn layout_style(&mut self) -> &mut LayoutStyle {
         &mut self.layout

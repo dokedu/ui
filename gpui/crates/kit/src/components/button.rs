@@ -131,6 +131,8 @@ pub struct Button {
     disabled: bool,
     selected: bool,
     spread: bool,
+    centered: bool,
+    placeholder: bool,
     narrow: bool,
     shrink: bool,
     strong: bool,
@@ -167,6 +169,8 @@ impl Button {
             disabled: false,
             selected: false,
             spread: false,
+            centered: false,
+            placeholder: false,
             narrow: false,
             shrink: false,
             strong: false,
@@ -208,8 +212,19 @@ impl Button {
         self
     }
     /// Fills the width, label left-aligned and truncated.
+    pub fn placeholder(mut self) -> Self {
+        self.placeholder = true;
+        self
+    }
     pub fn spread(mut self) -> Self {
+        self.centered = false;
         self.spread = true;
+        self
+    }
+    /// Fills the available width while centering the contents.
+    pub fn spread_center(mut self) -> Self {
+        self.spread = true;
+        self.centered = true;
         self
     }
     /// Same height, less horizontal room.
@@ -240,6 +255,9 @@ impl Button {
     pub(crate) fn strong(mut self) -> Self {
         self.strong = true;
         self
+    }
+    pub(crate) fn is_outline(&self) -> bool {
+        self.variant == Variant::Outline
     }
     /// Squares the corners that touch a neighbour in a `ButtonGroup`.
     pub(crate) fn attached(mut self, attached: Attached) -> Self {
@@ -282,12 +300,13 @@ struct Look {
 
 fn look(c: &Colors, variant: Variant, tone: Tone) -> Look {
     let t = c.tone(tone);
+    let tint = |color: Hsla| over(if tone == Tone::Neutral { c.on_primary.opacity(color.a) } else { color }, t.solid);
     match variant {
         Variant::Solid => Look {
             fill: Some(t.solid),
-            hover: Some(t.solid_strong),
-            active: Some(t.solid_strong),
-            open: Some(t.solid_strong),
+            hover: Some(tint(c.tint)),
+            active: Some(tint(c.tint_strong)),
+            open: None,
             text: t.on_solid,
             text_hover: t.on_solid,
             edge: false,
@@ -298,8 +317,7 @@ fn look(c: &Colors, variant: Variant, tone: Tone) -> Look {
             Look {
                 fill: Some(surface),
                 hover: Some(over(c.tint_subtle, surface)),
-                // Pressing an outline button only insets its surface; the color stays the hover tint
-                active: Some(over(c.tint_subtle, surface)),
+                active: Some(over(c.tint, surface)),
                 // Dokedu's outline button has no open fill: a trigger whose menu is open keeps its surface
                 open: None,
                 text: tone_text,
@@ -398,7 +416,8 @@ impl RenderOnce for Button {
             .text_size(px(14.))
             .line_height(px(20.))
             .text_color(text)
-            .disabled(self.disabled || self.loading);
+            .disabled(self.disabled || self.loading)
+            .when(self.attached != Attached::Alone, |b| b.selected(self.selected));
 
         if let Some((_, label)) = &self.icon_only {
             button = button.accessibility_label(label.clone());
@@ -409,7 +428,16 @@ impl RenderOnce for Button {
             _ => {
                 let b = round(button.h(height), corners).justify_center();
                 if self.icon_only.is_some() {
-                    let width = if self.narrow { height * (2. / 3.) - px(1.) } else { height };
+                    let width = if self.narrow {
+                        match self.size {
+                            Size::Inline => px(18.),
+                            Size::Sm => px(20.),
+                            Size::Md => px(24.),
+                            Size::Lg => px(26.),
+                        }
+                    } else {
+                        height
+                    };
                     b.w(width)
                 } else {
                     let start = if self.leading.is_some() { px(4.) } else { end_padding(self.size, self.narrow) };
@@ -438,7 +466,7 @@ impl RenderOnce for Button {
             if let Some(fill) = fill {
                 surface = surface.bg(fill);
             }
-            if look.edge {
+            if look.edge && self.attached == Attached::Alone {
                 surface = surface
                     .shadow(c.material_shadows(crate::tokens::Material::Small))
                     .child(c.material_edge_corners(corners, None));
@@ -447,18 +475,27 @@ impl RenderOnce for Button {
                 surface = surface.opacity(DISABLED_OPACITY);
             }
             if interactive {
+                let inset = self.attached == Attached::Alone && !cx.reduce_motion();
                 surface = surface
                     .group_hover(group.clone(), move |s| match hover {
                         Some(h) => s.bg(h),
                         None => s,
                     })
                     .group_active(group.clone(), move |s| {
-                        let s = s.top(px(1.)).left(px(1.)).right(px(1.)).bottom(px(1.));
+                        let s = if inset { s.top(px(1.)).left(px(1.)).right(px(1.)).bottom(px(1.)) } else { s };
                         match active {
                             Some(a) => s.bg(a),
                             None => s,
                         }
                     });
+            }
+            if matches!(self.attached, Attached::Middle | Attached::End) {
+                let rule = div().absolute().left_0().w(px(1.));
+                surface = match self.variant {
+                    Variant::Outline => surface.child(rule.top_0().bottom_0().bg(c.shadow_ring)),
+                    Variant::Solid => surface.child(rule.top(px(6.)).bottom(px(6.)).bg(text.opacity(0.25))),
+                    _ => surface,
+                };
             }
             button = button.child(surface);
         }
@@ -509,6 +546,12 @@ impl RenderOnce for Button {
             }
         };
         let size = self.size;
+        let loader_label = if matches!(self.leading, Some(Slot::Loader)) || matches!(self.trailing, Some(Slot::Loader))
+        {
+            self.label.clone()
+        } else {
+            None
+        };
         let slot = |slot: Slot| {
             let content_kind =
                 if matches!(slot, Slot::Avatar(_) | Slot::Keys(_)) { SlotKind::Picture } else { SlotKind::Glyph };
@@ -533,7 +576,11 @@ impl RenderOnce for Button {
                     avatar.in_slot(side, font).into_any_element()
                 }
                 Slot::Keys(labels) => caps(&c, &labels, Size::Sm).into_any_element(),
-                Slot::Loader => spinner(text).into_any_element(),
+                Slot::Loader => super::loader::Loader::new()
+                    .size(Size::Sm)
+                    .label(loader_label.clone().unwrap_or_else(|| "Loading".into()))
+                    .render_colored(text, cx.reduce_motion())
+                    .into_any_element(),
             };
             let el = if self.variant == Variant::Link {
                 div().flex().child(content)
@@ -541,7 +588,15 @@ impl RenderOnce for Button {
                 // A square box the button's height minus 4px a side (inline: the icon itself); the 16px
                 // icon sits centered in it, wider content widens it
                 let side = if size == Size::Inline { px(16.) } else { height - px(8.) };
-                div().h(side).min_w(side).px(px(2.)).flex_none().flex().items_center().justify_center().child(content)
+                div()
+                    .h(side)
+                    .min_w(side)
+                    .px(if matches!(content_kind, SlotKind::Picture) && size != Size::Inline { px(2.) } else { px(0.) })
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(content)
             };
             let faded = self.disabled && matches!(content_kind, SlotKind::Picture);
             el.when(hidden, |d| d.opacity(0.)).when(faded, |d| d.opacity(DISABLED_OPACITY))
@@ -565,8 +620,9 @@ impl RenderOnce for Button {
                     div()
                         .relative()
                         .px(pad)
-                        .when(self.spread, |d| d.flex_1().min_w_0().truncate())
-                        .when(self.shrink, |d| d.min_w_0().truncate())
+                        .when(self.placeholder, |d| d.text_color(c.fg_weak).font_weight(gpui_kit::FontWeight::NORMAL))
+                        .when(self.spread && !self.centered, |d| d.flex_1())
+                        .when(self.shrink || self.spread, |d| d.min_w_0().truncate())
                         .when(hidden, |d| d.opacity(0.))
                         .child(super::wrapped_text::label(label, self.spread || self.shrink)),
                 );
@@ -584,7 +640,7 @@ impl RenderOnce for Button {
             button = button.child(halo_corners(corners, 2., 2., c.ring_strong));
         }
         if self.spread {
-            button = button.w_full().min_w_0().justify_start();
+            button = button.w_full().min_w_0().when(!self.centered, |b| b.justify_start());
         }
         if self.shrink {
             button = button.min_w_0();

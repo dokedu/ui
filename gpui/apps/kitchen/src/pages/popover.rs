@@ -42,7 +42,7 @@ impl Render for PopoverPage {
             }
         };
         let sections = vec![
-            Section::new("Form").child(
+            Section::example().child(
                 Popover::new("invite", Button::new("invite-trigger", "Invite").leading(Icon::Users))
                     .open(self.inviting)
                     .on_open_change(cx.listener(|this, open: &bool, _, cx| {

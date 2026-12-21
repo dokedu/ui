@@ -79,6 +79,7 @@ pub struct Accordion {
     items: Vec<AccordionItem>,
     open: Vec<SharedString>,
     multiple: bool,
+    collapsible: bool,
     disabled: bool,
     on_change: Option<ChangeHandler>,
     layout: LayoutStyle,
@@ -91,6 +92,7 @@ impl Accordion {
             items: Vec::new(),
             open: Vec::new(),
             multiple: false,
+            collapsible: true,
             disabled: false,
             on_change: None,
             layout: LayoutStyle::default(),
@@ -108,6 +110,11 @@ impl Accordion {
     /// Lets any number of sections be open.
     pub fn multiple(mut self) -> Self {
         self.multiple = true;
+        self
+    }
+    /// In single mode, allow closing the current item without opening another (default true).
+    pub fn collapsible(mut self, collapsible: bool) -> Self {
+        self.collapsible = collapsible;
         self
     }
     pub fn disabled(mut self, disabled: bool) -> Self {
@@ -184,7 +191,7 @@ impl RenderOnce for Accordion {
                     }
                 }
             };
-            let handler = self.on_change.clone();
+            let handler = self.on_change.clone().filter(|_| self.multiple || self.collapsible || !open);
 
             let mut trigger = base::AccordionTrigger::new(ElementId::Name(item.value.clone()))
                 .open(open)
@@ -214,10 +221,16 @@ impl RenderOnce for Accordion {
             if let Some(icon) = item.leading {
                 trigger = trigger.child(svg().path(icon.path()).size(ICON_SIZE).flex_none().text_color(c.fg_subtle));
             }
-            trigger = trigger.child(div().flex_1().min_w_0().child(item.title));
+            trigger = trigger
+                .child(div().flex_1().min_w_0().child(crate::components::wrapped_text::WrappedText::new(item.title)));
             if let Some(trailing) = item.trailing {
-                trigger = trigger
-                    .child(div().flex_none().font_weight(FontWeight::NORMAL).text_color(c.fg_subtle).child(trailing));
+                trigger = trigger.child(
+                    div()
+                        .flex_none()
+                        .font_weight(FontWeight::NORMAL)
+                        .text_color(c.fg_subtle)
+                        .child(crate::components::wrapped_text::label(trailing, false)),
+                );
             }
             // The chevron turns over as the section opens
             trigger = trigger.child(

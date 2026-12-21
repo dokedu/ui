@@ -154,7 +154,7 @@ pub enum Glyph {
 }
 
 impl Glyph {
-    /// Every glyph in the kit, sorted by its code like Dokedu's icons page sorts by tag.
+    /// All native glyphs, including private variants, sorted by their Rust code.
     pub fn all() -> Vec<Glyph> {
         static GLYPHS: std::sync::LazyLock<Vec<Glyph>> = std::sync::LazyLock::new(|| {
             use ChevronDirection::*;
@@ -189,11 +189,122 @@ impl Glyph {
 
     fn svg(self) -> (&'static str, Pixels) {
         match self {
-            // Icons draw at 18px on the icons page, like Dokedu's 18px icon grid; chevrons and carets are 16px
-            Glyph::Icon(icon) => (icon.path(), px(18.)),
+            Glyph::Icon(icon) => (icon.path(), ICON_SIZE),
             Glyph::Chevron(d) => (Chevron::path(d), ICON_SIZE),
             Glyph::Caret(d) => (crate::components::caret::Caret::path(d), ICON_SIZE),
         }
+    }
+}
+
+/// A public Dokedu tag and its search metadata. Internal variants such as
+/// Toggle's filled star stay available through Glyph::all().
+#[derive(Clone, Copy, Debug)]
+pub struct GalleryIcon {
+    pub glyph: Glyph,
+    pub tag: &'static str,
+    pub name: &'static str,
+    pub category: &'static str,
+    pub aliases: &'static [&'static str],
+    keywords: &'static [&'static str],
+    order: usize,
+}
+
+impl GalleryIcon {
+    pub fn all() -> &'static [Self] {
+        GALLERY
+    }
+
+    pub fn label(self) -> &'static str {
+        self.tag.strip_prefix("d-icon-").or_else(|| self.tag.strip_prefix("d-")).unwrap_or(self.tag)
+    }
+
+    pub fn svg(self) -> &'static str {
+        let path = self.glyph.svg().0;
+        let ix = EMBEDDED.binary_search_by_key(&path, |(p, _)| *p).expect("embedded gallery icon");
+        std::str::from_utf8(EMBEDDED[ix].1).expect("SVG text")
+    }
+
+    pub fn preview(self) -> impl IntoElement + Layout {
+        GalleryPreview { icon: self, layout: LayoutStyle::default() }
+    }
+
+    /// Empty queries retain group order. Search ties use the web comparator's
+    /// scale-aware order, computed once when syncing the asset snapshot.
+    pub fn search(query: &str) -> Vec<Self> {
+        let q = query.split_whitespace().collect::<Vec<_>>().join("-").to_lowercase();
+        if q.is_empty() {
+            return GALLERY.to_vec();
+        }
+        let mut results: Vec<_> = GALLERY.iter().filter_map(|&icon| Some((icon.rank(&q)?, icon))).collect();
+        results.sort_unstable_by_key(|(score, icon)| (*score, icon.tag.len(), icon.order));
+        results.into_iter().map(|(_, icon)| icon).collect()
+    }
+
+    fn rank(self, q: &str) -> Option<u8> {
+        Some(if self.name == q {
+            0
+        } else if self.aliases.contains(&q) {
+            1
+        } else if self.name.starts_with(q) {
+            2
+        } else if self.name.split('-').any(|word| word.starts_with(q)) {
+            3
+        } else if self.name.contains(q) {
+            4
+        } else if self.aliases.iter().any(|a| a.contains(q)) {
+            5
+        } else if self.keywords.contains(&q) {
+            6
+        } else if self.keywords.iter().any(|k| k.starts_with(q)) {
+            7
+        } else {
+            return None;
+        })
+    }
+}
+
+#[derive(IntoElement)]
+struct GalleryPreview {
+    icon: GalleryIcon,
+    layout: LayoutStyle,
+}
+
+impl Layout for GalleryPreview {
+    fn layout_style(&mut self) -> &mut LayoutStyle {
+        &mut self.layout
+    }
+}
+
+impl RenderOnce for GalleryPreview {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        use crate::tokens::Radius;
+        use gpui_kit::{ParentElement as _, div};
+        let c = colors(window, cx);
+        let path = self.icon.glyph.svg().0;
+        let preview = div()
+            .relative()
+            .size(px(112.))
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(Radius::Lg.px())
+            .bg(c.layer[1])
+            .child(
+                div().absolute().inset_0().rounded(Radius::Lg.px()).bg(gpui_kit::checkerboard(c.tint_subtle_solid, 6.)),
+            )
+            .child(svg().path(path).size(px(64.)).text_color(c.fg_strong))
+            .child(
+                div()
+                    .absolute()
+                    .bottom(px(6.))
+                    .left(px(6.))
+                    .p(px(2.))
+                    .rounded(Radius::Sm.px())
+                    .bg(c.layer[2])
+                    .child(icon_svg(path, c.fg_strong)),
+            );
+        self.layout.apply(preview)
     }
 }
 
@@ -209,6 +320,7 @@ type TileClick = std::rc::Rc<dyn Fn(&gpui_kit::ClickEvent, &mut Window, &mut App
 pub struct IconTile {
     id: gpui_kit::ElementId,
     glyph: Glyph,
+    selected: bool,
     copied: bool,
     settling: bool,
     on_click: Option<TileClick>,
@@ -217,7 +329,19 @@ pub struct IconTile {
 
 impl IconTile {
     pub fn new(id: impl Into<gpui_kit::ElementId>, glyph: Glyph) -> Self {
-        Self { id: id.into(), glyph, copied: false, settling: false, on_click: None, layout: LayoutStyle::default() }
+        Self {
+            id: id.into(),
+            glyph,
+            selected: false,
+            copied: false,
+            settling: false,
+            on_click: None,
+            layout: LayoutStyle::default(),
+        }
+    }
+    pub fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
     }
     pub fn copied(mut self, copied: bool) -> Self {
         self.copied = copied;
@@ -272,7 +396,10 @@ impl RenderOnce for IconTile {
                 .justify_center()
                 .child(svg().path(path).size(side).text_color(c.fg_strong))
         };
-        let mut tile = crate::components::hover::Hover::new(self.id).radius(crate::tokens::Radius::Lg).child(content);
+        let mut tile = crate::components::hover::Hover::new(self.id)
+            .active(self.selected)
+            .radius(crate::tokens::Radius::Lg)
+            .child(content);
         if let Some(handler) = self.on_click {
             tile = tile.on_click(move |e, w, cx| handler(e, w, cx));
         }

@@ -18,8 +18,8 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement, Pixels, RenderOnce, SharedString,
-    StatefulInteractiveElement as _, Styled, Window, base, div, prelude::*, px,
+    AnyElement, App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, StatefulInteractiveElement as _, Styled, Window, base, div, prelude::*, px,
 };
 use smallvec::SmallVec;
 use strata::{Layout, LayoutStyle};
@@ -56,6 +56,14 @@ pub enum DrawerSize {
 impl DrawerSize {
     pub const ALL: [DrawerSize; 3] = [DrawerSize::Sm, DrawerSize::Md, DrawerSize::Lg];
 
+    pub fn label(self) -> &'static str {
+        match self {
+            DrawerSize::Sm => "Small",
+            DrawerSize::Md => "Medium",
+            DrawerSize::Lg => "Large",
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             DrawerSize::Sm => "sm",
@@ -81,7 +89,9 @@ pub struct Drawer {
     id: ElementId,
     base: base::Dialog,
     open: bool,
+    initial_focus: Option<FocusHandle>,
     on_open_change: Option<OpenChange>,
+    flush: bool,
     side: DrawerSide,
     size: DrawerSize,
     title: SharedString,
@@ -99,7 +109,9 @@ impl Drawer {
             id: id.into(),
             base: base::Dialog::new(cx),
             open: false,
+            initial_focus: None,
             on_open_change: None,
+            flush: false,
             side: DrawerSide::Right,
             size: DrawerSize::Md,
             title: SharedString::default(),
@@ -110,6 +122,11 @@ impl Drawer {
             layout: LayoutStyle::default(),
         }
     }
+    /// Focus a control in the panel when it opens.
+    pub fn initial_focus(mut self, focus: FocusHandle) -> Self {
+        self.initial_focus = Some(focus);
+        self
+    }
     pub fn open(mut self, open: bool) -> Self {
         self.open = open;
         self
@@ -119,7 +136,13 @@ impl Drawer {
         self.on_open_change = Some(Rc::new(handler));
         self
     }
+    /// Let the content supply its own padding and scrolling, e.g. a sidebar.
     /// Right by default.
+    /// For edge-to-edge content that supplies its own padding and scrolling.
+    pub fn flush(mut self) -> Self {
+        self.flush = true;
+        self
+    }
     pub fn side(mut self, side: DrawerSide) -> Self {
         self.side = side;
         self
@@ -165,7 +188,7 @@ impl RenderOnce for Drawer {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
         let stacking = modal_stack(&self.id, self.open, window, cx);
-        let handle = modal_focus(&self.id, self.open, stacking.nested, None, window, cx);
+        let handle = modal_focus(&self.id, self.open, stacking.nested, self.initial_focus, window, cx);
         let motion = modal_motion(&self.id, self.open, stacking.nested, SLIDE_IN, SLIDE_OUT, window, cx);
         let viewport = window.viewport_size();
         let radius = Radius::Xl.px();
@@ -192,13 +215,10 @@ impl RenderOnce for Drawer {
             .test_support()
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
             .flex()
             .flex_col()
-            .gap(px(12.))
-            .px(px(20.))
-            .pt(px(20.))
-            .pb(px(20.))
+            .when(!self.flush, |body| body.overflow_y_scroll().gap(px(12.)).p(px(20.)))
+            .when(self.flush, |body| body.overflow_hidden().rounded_b(radius))
             .children(self.children);
 
         let mut panel = base::DialogPopup::new()

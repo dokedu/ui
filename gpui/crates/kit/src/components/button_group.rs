@@ -1,6 +1,5 @@
 //! Joins related buttons into one row, like text alignment, previous/next, or a split action. Only the
-//! outer corners stay round. Buttons sit 1px apart, so the edges of neighbouring outline buttons meet in a
-//! single line.
+//! outer corners stay round. Adjacent members overlap by a pixel and share one edge.
 //!
 //! ```ignore
 //! ButtonGroup::new("alignment")
@@ -16,12 +15,13 @@
 
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Styled, Window,
-    div, px,
+    div, prelude::*, px,
 };
 use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Attached, Button};
 use crate::components::dropdown::Dropdown;
+use crate::tokens::{Material, Radius};
 
 enum Member {
     Button(Box<Button>),
@@ -57,8 +57,9 @@ impl Layout for ButtonGroup {
 }
 
 impl RenderOnce for ButtonGroup {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let last = self.members.len().saturating_sub(1);
+        let mut outline = false;
         let children: Vec<AnyElement> = self
             .members
             .into_iter()
@@ -70,12 +71,32 @@ impl RenderOnce for ButtonGroup {
                     (i, l) if i == l => Attached::End,
                     _ => Attached::Middle,
                 };
-                match member {
-                    Member::Button(b) => (*b).attached(attached).into_any_element(),
-                    Member::Dropdown(d) => (*d).map_trigger(|b| b.attached(attached)).into_any_element(),
-                }
+                let mut join = |b: Button| {
+                    outline |= attached != Attached::Alone && b.is_outline();
+                    b.attached(attached)
+                };
+                let child = match member {
+                    Member::Button(b) => join(*b).into_any_element(),
+                    Member::Dropdown(d) => (*d).map_trigger(join).into_any_element(),
+                };
+                if ix == 0 { child } else { div().flex().flex_none().ml(px(-1.)).child(child).into_any_element() }
             })
             .collect();
-        self.layout.apply(div().id(self.id).flex().flex_none().items_center().gap(px(1.)).children(children))
+        let c = crate::theme::colors(window, cx);
+        let radius = Radius::Lg.px();
+        let group = div()
+            .id(self.id)
+            .relative()
+            .flex()
+            .flex_none()
+            .items_center()
+            .when(outline, |d| {
+                d.rounded(radius)
+                    .bg(c.layer[2])
+                    .shadow(c.material_shadows(Material::Small))
+                    .child(c.material_edge(radius, None))
+            })
+            .children(children);
+        self.layout.apply(group)
     }
 }

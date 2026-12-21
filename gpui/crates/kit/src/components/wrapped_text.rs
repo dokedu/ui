@@ -19,6 +19,7 @@ use smallvec::SmallVec;
 pub(crate) struct WrappedText {
     text: SharedString,
     runs: Option<Vec<TextRun>>,
+    tight: bool,
     state: Rc<RefCell<Option<Shaped>>>,
 }
 
@@ -31,7 +32,11 @@ struct Shaped {
 
 impl WrappedText {
     pub(crate) fn new(text: SharedString) -> Self {
-        Self { text, runs: None, state: Rc::default() }
+        Self { text, tight: false, runs: None, state: Rc::default() }
+    }
+    pub(crate) fn tight(mut self, tight: bool) -> Self {
+        self.tight = tight;
+        self
     }
     /// Styled runs covering the whole text, like `StyledText::with_runs`.
     pub(crate) fn with_runs(mut self, runs: Vec<TextRun>) -> Self {
@@ -71,6 +76,7 @@ impl Element for WrappedText {
         let runs = self.runs.take().unwrap_or_else(|| vec![style.to_run(self.text.len())]);
         let text = self.text.clone();
         let state = self.state.clone();
+        let spacing = self.tight.then_some(font_size * -0.025);
         let wraps = style.white_space == WhiteSpace::Normal;
         let layout_id = window.request_measured_layout(Style::default(), move |known, available, window, _| {
             let wrap = if wraps {
@@ -87,11 +93,20 @@ impl Element for WrappedText {
                 return shaped.size;
             }
             let (broken, broken_runs) = match wrap {
-                Some(width) => break_lines(&text, &runs, font_size, width, window),
+                Some(width) => break_lines(&text, &runs, font_size, width, spacing, window),
                 None => (text.clone(), runs.clone()),
             };
-            let lines =
+            let mut lines =
                 window.text_system().shape_text(broken, font_size, &broken_runs, None, None).unwrap_or_default();
+            if let Some(spacing) = spacing {
+                for line in &mut lines {
+                    let layout = tracked(&line.unwrapped_layout, spacing);
+                    **line = std::sync::Arc::new(gpui_kit::WrappedLineLayout {
+                        unwrapped_layout: std::sync::Arc::new(layout),
+                        ..Default::default()
+                    });
+                }
+            }
             // Fractional, like CSS: GPUI's text rounds its width up, which makes every label up to 1px wider
             let width = lines.iter().map(|line| line.width()).fold(px(0.), Pixels::max);
             // GPUI rounds a measured size up to whole device pixels, so a 22.75px line would always take 23px and
@@ -138,6 +153,42 @@ impl Element for WrappedText {
     }
 }
 
+/// Keep the shaper's kerning and move each glyph cluster as a unit. The original layout
+/// belongs to the window cache and may also be used by normally spaced text.
+fn tracked(source: &gpui_kit::LineLayout, spacing: Pixels) -> gpui_kit::LineLayout {
+    let mut previous = None;
+    let mut offset = px(0.);
+    let runs = source
+        .runs
+        .iter()
+        .map(|run| {
+            let glyphs = run
+                .glyphs
+                .iter()
+                .cloned()
+                .map(|mut glyph| {
+                    if previous != Some(glyph.index) {
+                        if previous.is_some() {
+                            offset += spacing;
+                        }
+                        previous = Some(glyph.index);
+                    }
+                    glyph.position.x += offset;
+                    glyph
+                })
+                .collect();
+            gpui_kit::ShapedRun { font_id: run.font_id, glyphs }
+        })
+        .collect();
+    gpui_kit::LineLayout {
+        runs,
+        font_size: source.font_size,
+        ascent: source.ascent,
+        descent: source.descent,
+        len: source.len,
+        width: if previous.is_some() { (source.width + offset + spacing).max(px(0.)) } else { source.width },
+    }
+}
 /// Where a line may end: the line's text stops at `end`, the next line starts at `resume` (past a space).
 #[derive(Clone, Copy)]
 struct Break {
@@ -151,6 +202,7 @@ fn break_lines(
     runs: &[TextRun],
     font_size: Pixels,
     width: Pixels,
+    spacing: Option<Pixels>,
     window: &mut Window,
 ) -> (SharedString, Vec<TextRun>) {
     let mut breaks: Vec<Break> = Vec::new();
@@ -164,6 +216,8 @@ fn break_lines(
                 &slice_runs(runs, start, end),
                 None,
             );
+            let adjusted = spacing.map(|spacing| tracked(&shaped, spacing));
+            let shaped = adjusted.as_ref().unwrap_or(&shaped);
             // The pen position before each byte, from the kerned glyph positions
             let mut xs: Vec<Option<Pixels>> = vec![None; paragraph.len() + 1];
             for run in &shaped.runs {
@@ -172,8 +226,8 @@ fn break_lines(
                     *slot = Some(slot.map_or(glyph.position.x, |x| x.min(glyph.position.x)));
                 }
             }
-            xs[paragraph.len()] = Some(shaped.width());
-            let mut next = shaped.width();
+            xs[paragraph.len()] = Some(shaped.width);
+            let mut next = shaped.width;
             let xs: Vec<Pixels> = xs
                 .into_iter()
                 .rev()

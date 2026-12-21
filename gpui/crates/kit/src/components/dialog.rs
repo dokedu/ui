@@ -49,6 +49,14 @@ pub enum DialogSize {
 impl DialogSize {
     pub const ALL: [DialogSize; 3] = [DialogSize::Sm, DialogSize::Md, DialogSize::Lg];
 
+    pub fn label(self) -> &'static str {
+        match self {
+            DialogSize::Sm => "Small",
+            DialogSize::Md => "Medium",
+            DialogSize::Lg => "Large",
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             DialogSize::Sm => "sm",
@@ -71,6 +79,7 @@ pub struct Dialog {
     id: ElementId,
     base: base::Dialog,
     open: bool,
+    initial_focus: Option<FocusHandle>,
     on_open_change: Option<OpenChange>,
     size: DialogSize,
     closable: bool,
@@ -89,6 +98,7 @@ impl Dialog {
             id: id.into(),
             base: base::Dialog::new(cx),
             open: false,
+            initial_focus: None,
             on_open_change: None,
             size: DialogSize::Md,
             closable: true,
@@ -99,6 +109,11 @@ impl Dialog {
             footer_leading: None,
             layout: LayoutStyle::default(),
         }
+    }
+    /// Focus a control in the panel when it opens.
+    pub fn initial_focus(mut self, focus: FocusHandle) -> Self {
+        self.initial_focus = Some(focus);
+        self
     }
     pub fn open(mut self, open: bool) -> Self {
         self.open = open;
@@ -343,7 +358,7 @@ impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
         let stacking = modal_stack(&self.id, self.open, window, cx);
-        let handle = modal_focus(&self.id, self.open, stacking.nested, None, window, cx);
+        let handle = modal_focus(&self.id, self.open, stacking.nested, self.initial_focus, window, cx);
         let motion = modal_motion(&self.id, self.open, stacking.nested, POP_IN, POP_OUT, window, cx);
         let viewport = window.viewport_size();
         let radius = Radius::Xl.px();

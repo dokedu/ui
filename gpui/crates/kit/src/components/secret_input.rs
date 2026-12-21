@@ -61,6 +61,8 @@ impl SecretInput {
     }
 }
 
+super::field::editor_field_control!(SecretInput);
+
 impl Layout for SecretInput {
     fn layout_style(&mut self) -> &mut LayoutStyle {
         &mut self.layout

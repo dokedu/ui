@@ -99,6 +99,15 @@ impl FieldControl for Switch {
     fn invalid(self, invalid: bool) -> Self {
         Switch::invalid(self, invalid)
     }
+    fn label_action(&self) -> Option<super::field::LabelAction> {
+        if self.disabled {
+            return None;
+        }
+        let handler = self.on_change.clone()?;
+        let next = !self.checked;
+        let id = ElementId::NamedChild(self.id.clone().into(), "field-label".into());
+        Some((id, Box::new(move |window, cx| handler(&next, window, cx))))
+    }
     fn field_label(mut self, label: SharedString) -> Self {
         if self.accessible_label.is_none() && self.label.is_none() {
             self.accessible_label = Some(label);
@@ -127,7 +136,7 @@ impl RenderOnce for Switch {
         let radius = height / 2.;
 
         // Off: a neutral fill that darkens on hover. On: the primary fill.
-        let (fill, hover) = if checked { (c.primary, c.primary) } else { (c.border, c.ring) };
+        let (fill, hover) = if checked { (c.primary, c.primary) } else { (c.neutral_fill[0], c.neutral_fill[1]) };
         // Disabled parts fade one by one (see `dimmed`), so the thumb stays opaque over the track
         let off = self.disabled;
         let fill = if off { dimmed(&c, fill) } else { fill };
@@ -141,7 +150,10 @@ impl RenderOnce for Switch {
             .size(thumb)
             .rounded_full()
             .bg(thumb_fill)
-            .shadow(vec![drop_shadow(1., 2., faded(c.shadow_layer, off))])
+            .shadow(vec![
+                drop_shadow(0.5, 1., faded(c.shadow_layer, off)),
+                drop_shadow(1., 2., faded(c.shadow_layer, off)),
+            ])
             .when(interactive, |t| {
                 // While pressed the thumb stretches toward where it will go; when on, its right edge stays put
                 t.group_active(group.clone(), move |s| {
@@ -160,7 +172,7 @@ impl RenderOnce for Switch {
             .when(interactive && !checked, |t| t.group_hover(group.clone(), move |s| s.bg(hover)))
             .when(self.size == Size::Sm, |t| t.mt(px(2.)))
             .child(thumb_el)
-            .when(show_ring && !self.invalid, |t| t.child(halo(radius, 2., 2., c.ring_strong)))
+            .when(show_ring && !self.invalid, |t| t.child(halo(radius, 2., 2., c.accent.solid)))
             .when(self.invalid, |t| t.child(halo(radius, 1., 2., faded(c.danger.ring, off))));
 
         let mut root = base::Switch::new(self.id.clone())

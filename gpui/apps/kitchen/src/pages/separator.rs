@@ -16,7 +16,7 @@ pub struct SeparatorPage;
 impl Render for SeparatorPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
-            Section::new("Horizontal").child(
+            Section::example().child(
                 Stack::column()
                     .w_full()
                     .gap(Space::S3)

@@ -224,10 +224,18 @@ impl RenderOnce for Pagination {
                     .child(c.material_edge(Radius::Lg.px(), None));
             }
             if let Some(direction) = chevron {
-                b = b.child(icon_svg(Chevron::path(direction), text));
+                b = b
+                    .accessibility_label(if direction == ChevronDirection::Left {
+                        "Previous page"
+                    } else {
+                        "Next page"
+                    })
+                    .child(icon_svg(Chevron::path(direction), text));
             }
             if let Some(label) = label {
-                b = b.child(label);
+                b = b
+                    .font_features(gpui_kit::FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)])))
+                    .child(super::wrapped_text::label(label.into(), false));
             }
             if show_ring {
                 b = b.child(halo(Radius::Lg.px(), 0., 2., c.ring_strong));
@@ -266,7 +274,7 @@ impl RenderOnce for Pagination {
                     .min_w(height)
                     .text_size(px(14.))
                     .text_color(c.fg_weak)
-                    .child("…")
+                    .child(super::wrapped_text::label("…".into(), false))
                     .into_any_element(),
             });
         }

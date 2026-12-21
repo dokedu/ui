@@ -23,7 +23,7 @@ use gpui_kit::{
 use strata::{Layout, LayoutStyle, halo};
 
 use crate::components::icon::icon_svg;
-use crate::components::pill::{ChangeHandler, Pill, PillItem};
+use crate::components::pill::{ChangeHandler, Indicator, Pill, PillItem};
 use crate::components::roving;
 use crate::theme::colors;
 use crate::tokens::{Radius, Size};
@@ -39,15 +39,18 @@ pub enum TabsVariant {
     Line,
     /// A pill track; the active tab is raised. For a toolbar or card.
     Pill,
+    /// Ghost buttons with a tinted selection and no baseline.
+    Plain,
 }
 
 impl TabsVariant {
-    pub const ALL: [TabsVariant; 2] = [TabsVariant::Line, TabsVariant::Pill];
+    pub const ALL: [TabsVariant; 3] = [TabsVariant::Line, TabsVariant::Pill, TabsVariant::Plain];
 
     pub fn name(self) -> &'static str {
         match self {
             TabsVariant::Line => "line",
             TabsVariant::Pill => "pill",
+            TabsVariant::Plain => "plain",
         }
     }
 }
@@ -57,6 +60,7 @@ pub struct Tabs {
     id: ElementId,
     tabs: Vec<TabItem>,
     selected: usize,
+    animated: bool,
     variant: TabsVariant,
     size: Size,
     on_change: Option<ChangeHandler>,
@@ -69,6 +73,7 @@ impl Tabs {
             id: id.into(),
             tabs: Vec::new(),
             selected: 0,
+            animated: true,
             variant: TabsVariant::Line,
             size: Size::Md,
             on_change: None,
@@ -77,6 +82,11 @@ impl Tabs {
     }
     pub fn tab(mut self, tab: TabItem) -> Self {
         self.tabs.push(tab);
+        self
+    }
+    /// Slide the selection between items. Reduced motion always switches immediately.
+    pub fn animated(mut self, animated: bool) -> Self {
+        self.animated = animated;
         self
     }
     pub fn selected(mut self, index: usize) -> Self {
@@ -114,6 +124,7 @@ impl RenderOnce for Tabs {
             let mut pill = Pill::new(self.id)
                 .items(self.tabs)
                 .selected(self.selected)
+                .animated(self.animated)
                 .size(self.size)
                 .select_on_focus()
                 .on_change_rc(self.on_change);
@@ -134,6 +145,17 @@ impl RenderOnce for Tabs {
             }) as ChangeHandler
         });
         let count = self.tabs.len();
+        let plain = self.variant == TabsVariant::Plain;
+        let indicator = Indicator::new(&self.id, self.animated, self.selected, count, 4., window, cx);
+        let highlight = || {
+            if plain {
+                div().absolute().top_0().h(height).rounded(Radius::Lg.px()).bg(c.tint_strong)
+            } else {
+                div().absolute().bottom(px(-1.5)).h(px(2.)).rounded_full().bg(c.primary)
+            }
+        };
+        let pad = super::button::end_padding(self.size, false);
+        let side = height - px(8.);
 
         let tabs: Vec<AnyElement> = self
             .tabs
@@ -160,46 +182,51 @@ impl RenderOnce for Tabs {
                     .group(group.clone())
                     .relative()
                     .h(height)
-                    .mb(px(4.))
-                    .px(px(8.))
-                    .gap(px(6.))
+                    .when(!plain, |t| t.mb(px(4.)).px(px(8.)).gap(px(6.)))
+                    .when(plain, |t| {
+                        t.pl(if tab.leading.is_some() { px(4.) } else { pad })
+                            .pr(if tab.trailing.is_some() { px(4.) } else { pad })
+                            .gap(if self.size == Size::Sm { px(2.) } else { px(0.) })
+                    })
                     .rounded(Radius::Lg.px())
                     .text_size(px(14.))
                     .line_height(px(20.))
                     .whitespace_nowrap()
                     .text_color(text)
                     .when(disabled, |t| t.opacity(0.4))
-                    .when(!disabled, |t| t.hover(move |s| s.bg(hover_bg).text_color(hover_text)))
+                    .when(!(disabled || plain && selected), |t| t.hover(move |s| s.bg(hover_bg).text_color(hover_text)))
                     .on_click(move |_, window, cx| {
                         click_focus.focus(window, cx);
                         if let Some(handler) = &handler {
                             handler(&ix, window, cx);
                         }
                     });
+                if selected && indicator.bounds.is_none() {
+                    el = el.child(highlight().left_0().right_0().when(!plain, |d| d.bottom(px(-5.5))));
+                }
                 if let Some(icon) = tab.leading {
                     let svg = icon_svg(icon.path(), text);
-                    el = el.child(if disabled {
-                        svg
-                    } else {
-                        svg.group_hover(group, move |s| s.text_color(hover_text))
-                    });
+                    let svg = if disabled { svg } else { svg.group_hover(group, move |s| s.text_color(hover_text)) };
+                    el =
+                        el.child(div().flex().items_center().justify_center().when(plain, |d| d.size(side)).child(svg));
                 }
                 if !tab.icon_only {
-                    el = el.child(super::wrapped_text::label(tab.label, false));
+                    el = el
+                        .child(div().when(plain, |d| d.px(px(2.))).child(super::wrapped_text::label(tab.label, false)));
                 }
                 if let Some(trailing) = tab.trailing {
-                    el = el.child(div().text_color(c.fg_weak).child(super::wrapped_text::label(trailing, false)));
-                }
-                if selected {
-                    // The underline sits on the list's baseline, 5px below the tab (its 4px margin and the 1px border)
                     el = el.child(
-                        div().absolute().left_0().right_0().bottom(px(-5.)).h(px(2.)).rounded_full().bg(c.primary),
+                        div()
+                            .when(!plain, |d| d.text_color(c.fg_weak))
+                            .when(plain, |d| d.min_w(side).flex().justify_center())
+                            .child(super::wrapped_text::label(trailing, false)),
                     );
                 }
+
                 if show_ring {
                     el = el.child(halo(Radius::Lg.px(), 0., 2., c.ring_strong));
                 }
-                el.into_any_element()
+                indicator.measure(ix, el)
             })
             .collect();
 
@@ -212,8 +239,9 @@ impl RenderOnce for Tabs {
             .flex()
             .items_center()
             .gap(px(4.))
-            .border_b_1()
-            .border_color(c.border_subtle)
+            .relative()
+            .when(!plain, |d| d.border_b_1().border_color(c.border_subtle))
+            .when_some(indicator.bounds, |d, (left, width)| d.child(highlight().left(left).w(width)))
             .on_key_down(roving::on_key(handles, enabled, on_change))
             .children(tabs);
         self.layout.apply(list).into_any_element()

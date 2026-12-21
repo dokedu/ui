@@ -16,22 +16,28 @@ pub enum Group {
     Foundations,
     Actions,
     Forms,
+    DateTime,
     Navigation,
     Overlays,
     Feedback,
     Display,
+    Layout,
+    Components,
 }
 
 impl Group {
-    pub const ALL: [Group; 8] = [
+    pub const ALL: [Group; 11] = [
         Group::GettingStarted,
         Group::Foundations,
         Group::Actions,
         Group::Forms,
+        Group::DateTime,
         Group::Navigation,
         Group::Overlays,
         Group::Feedback,
         Group::Display,
+        Group::Layout,
+        Group::Components,
     ];
 
     pub fn title(self) -> &'static str {
@@ -39,6 +45,9 @@ impl Group {
             Group::GettingStarted => "Getting started",
             Group::Foundations => "Foundations",
             Group::Actions => "Actions",
+            Group::DateTime => "Date and time",
+            Group::Layout => "Layout",
+            Group::Components => "Components",
             Group::Forms => "Forms",
             Group::Navigation => "Navigation",
             Group::Overlays => "Overlays",
@@ -72,21 +81,20 @@ fn navigate(slug: &'static str, _: &mut Window, cx: &mut App) {
 /// One labelled example: a title, an optional description, and the example centered in a panel.
 pub struct Section {
     title: &'static str,
-    description: Option<&'static str>,
+
     column: bool,
     plain: bool,
     intro: bool,
+    frame: Option<f32>,
+    action: Option<AnyElement>,
     children: Vec<AnyElement>,
 }
 
 impl Section {
     pub fn new(title: &'static str) -> Self {
-        Self { title, description: None, column: false, plain: false, intro: false, children: Vec::new() }
+        Self { title, column: false, plain: false, intro: false, frame: None, action: None, children: Vec::new() }
     }
-    pub fn description(mut self, description: &'static str) -> Self {
-        self.description = Some(description);
-        self
-    }
+
     /// Untitled content before the first section, like Dokedu's intro paragraphs. Not listed in "On this
     /// page".
     pub fn intro() -> Self {
@@ -104,6 +112,14 @@ impl Section {
         self.plain = true;
         self
     }
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.action = Some(action.into_any_element());
+        self
+    }
+    pub fn frame(mut self, height: f32) -> Self {
+        self.frame = Some(height);
+        self
+    }
     /// Stacks the examples vertically instead of wrapping them in a row.
     pub fn column(mut self) -> Self {
         self.column = true;
@@ -113,17 +129,41 @@ impl Section {
     fn render(self) -> impl IntoElement {
         let mut heading = Stack::column()
             .gap(Space::S0_5)
-            .child(Text::new(self.title).size(TextSize::Lg).weight(Weight::Medium).color(Fg::Strong));
-        if let Some(description) = self.description {
-            heading = heading.child(Text::new(description).color(Fg::Subtle));
-        }
+            .child(Text::new(self.title).tight().size(TextSize::Lg).weight(Weight::Medium).color(Fg::Strong));
+
         if self.intro && self.plain {
             return Stack::column().gap(Space::S3).children(self.children);
         }
         if self.plain {
             return Stack::column().gap(Space::S3).child(heading).children(self.children);
         }
-        let panel = Surface::layer(Layer::L1).outlined().radius(Radius::Xl).p(Space::S8).min_h(px(144.)).gap(Space::S3);
+        let show_heading = !self.intro || self.action.is_some();
+        if let Some(action) = self.action {
+            heading = Stack::row()
+                .align(Align::End)
+                .gap(Space::S4)
+                .child(if self.intro { Stack::column().flex_1() } else { heading.flex_1() })
+                .child(action);
+        }
+        let container = Stack::column().gap(Space::S3).children(show_heading.then_some(heading));
+        if let Some(height) = self.frame {
+            return container.child(
+                Surface::layer(Layer::L0)
+                    .outlined()
+                    .radius(Radius::Xl)
+                    .h(px(height))
+                    .clip()
+                    .row()
+                    .align(Align::Stretch)
+                    .children(self.children),
+            );
+        }
+        let panel = Surface::layer(Layer::L1)
+            .outlined()
+            .radius(Radius::Xl)
+            .p(Space::S8)
+            .min_h(px(if self.intro { 288. } else { 144. }))
+            .gap(Space::S3);
         let panel = panel.row().wrap().align(Align::Center).justify(Justify::Center);
         let panel = if self.column {
             // Dokedu wraps stacked rows in one flex column: the rows share a left edge, the block is centered
@@ -131,7 +171,7 @@ impl Section {
         } else {
             panel.children(self.children)
         };
-        Stack::column().gap(Space::S3).children((!self.intro).then_some(heading)).child(panel)
+        container.child(panel)
     }
 }
 
@@ -148,6 +188,12 @@ pub fn page_scroll(slug: &str, window: &mut Window, cx: &mut App) -> ScrollHandl
         .use_keyed_state(SharedString::from(format!("page-scroll-{slug}")), cx, |_, _| ScrollHandle::new())
         .read(cx)
         .clone()
+}
+
+pub fn article_width(viewport: f32, wide: bool) -> f32 {
+    let nav = if viewport >= 1024. { 240. } else { 0. };
+    let inset = if viewport < 640. { 32. } else { 48. };
+    (viewport - nav - inset).clamp(0., if wide { 1280. } else { 768. })
 }
 
 /// Renders a page: its header, sections, previous/next links, and "On this page".
@@ -174,73 +220,14 @@ pub fn page(info: &PageInfo, sections: Vec<Section>, window: &mut Window, cx: &m
     let (previous, next) = neighbours(info.slug);
     let has_adjacent = previous.is_some() || next.is_some();
 
-    let show_source = window.use_keyed_state(SharedString::from(format!("page-source-{}", info.slug)), cx, |_, _| {
-        // `KITCHEN_SOURCE=1` opens the code panel, for screenshots
-        std::env::var("KITCHEN_SOURCE").is_ok()
-    });
-    let source = crate::pages::source(info.slug);
-    let source_open = *show_source.read(cx);
-
-    let mut title_row = Stack::row().wrap().gap(Space::S3).justify(Justify::Between).child(
-        Text::new(if info.slug == "overview" { "Build with Dokedu UI" } else { info.title })
-            .size(TextSize::X3l)
-            .weight(Weight::Medium)
-            .color(Fg::Strong),
-    );
-    // Dokedu's overview has no source to show
-    if !source.is_empty() && info.slug != "overview" {
-        let toggle = show_source.clone();
-        title_row = title_row.child(
-            Button::new("page-view-code", if source_open { "Hide code" } else { "View code" })
-                .size(Size::Sm)
-                .variant(Variant::Soft)
-                .on_click(move |_, _, cx| {
-                    toggle.update(cx, |open, cx| {
-                        *open = !*open;
-                        cx.notify();
-                    })
-                }),
-        );
-    }
-    // Dokedu: a 12px gap inside the header, 32px below it
-    let mut header = Stack::column()
-        .gap(Space::S3)
-        .mb(Space::S8)
-        .child(Text::new(info.group.title()).size(TextSize::Xs).weight(Weight::Medium).color(Fg::Weak))
-        .child(title_row)
-        .child(Text::new(info.description).leading(Leading::Relaxed).pretty().color(Fg::Subtle).max_w(px(672.)));
-    if source_open {
-        let file = format!("pages/{}.rs", info.slug.replace('-', "_"));
-        header = header.child(
-            Surface::layer(Layer::L0)
-                .outlined()
-                .radius(Radius::Xl)
-                .mt(Space::S5)
-                .child(
-                    Stack::row()
-                        .justify(Justify::Between)
-                        .px(Space::S4)
-                        .py(Space::S2)
-                        .child(Text::new(file).mono().size(TextSize::Xs).color(Fg::Subtle))
-                        .child(
-                            Button::new("page-copy-code", "Copy code").size(Size::Sm).variant(Variant::Ghost).on_click(
-                                move |_, _, cx| {
-                                    cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(source.to_string()))
-                                },
-                            ),
-                        ),
-                )
-                .child(Separator::horizontal())
-                .child(
-                    Stack::column()
-                        .scroll(SharedString::from(format!("page-source-scroll-{}", info.slug)))
-                        .max_h(px(512.))
-                        .p(Space::S4)
-                        .child(Text::new(source).mono().size(TextSize::Xs).color(Fg::Strong)),
-                ),
-        );
-    }
-
+    let header =
+        Stack::column()
+            .gap(Space::S3)
+            .mb(Space::S8)
+            .child(Text::new(info.title).tight().size(TextSize::X3l).weight(Weight::Medium).color(Fg::Strong))
+            .children((!info.description.is_empty()).then(|| {
+                Text::new(info.description).leading(Leading::Relaxed).pretty().color(Fg::Subtle).max_w(px(672.))
+            }));
     let adjacent_link = |page: &'static PageInfo, label: &'static str, end: bool| {
         Hover::new(SharedString::from(format!("page-{}", label.to_lowercase())))
             .radius(Radius::Lg)
@@ -256,8 +243,7 @@ pub fn page(info: &PageInfo, sections: Vec<Section>, window: &mut Window, cx: &m
                     .child(Text::new(page.title).weight(Weight::Medium).color(Fg::Strong)),
             )
     };
-    // Dokedu: 48px above, a top border, 24px padding, two equal columns
-    let mut adjacent = Stack::row().gap(Space::S4).align(Align::Start).pt(Space::S6);
+    let mut adjacent = Stack::row().gap(Space::S4).align(Align::Start);
     adjacent = match previous {
         Some(p) => adjacent.child(Stack::row().flex_1().child(adjacent_link(p, "Previous", false))),
         None => adjacent.child(Stack::row().flex_1()),
@@ -266,34 +252,33 @@ pub fn page(info: &PageInfo, sections: Vec<Section>, window: &mut Window, cx: &m
         Some(n) => adjacent.child(Stack::row().flex_1().child(adjacent_link(n, "Next", true))),
         None => adjacent.child(Stack::row().flex_1()),
     };
-    let adjacent = if has_adjacent {
-        Stack::column().mt(Space::S12).child(Separator::horizontal()).child(adjacent)
-    } else {
-        Stack::column()
-    };
+    let adjacent = if has_adjacent { Stack::column().mt(Space::S12).child(adjacent) } else { Stack::column() };
 
     if article_only() {
         return article_capture(header, sections, adjacent).into_any_element();
     }
 
-    let article = Stack::column()
-        .id(SharedString::from(format!("page-{}", info.slug)))
-        .scroll(SharedString::from(format!("page-{}", info.slug)))
+    let width = f32::from(window.viewport_size().width);
+    let wide = info.slug == "app-shell";
+    let show_toc = !wide && width >= 1536. && !titles.is_empty();
+    let gutter = if width < 640. { Space::S4 } else { Space::S6 };
+    let wrap = |item: AnyElement| {
+        Stack::row().w_full().justify(Justify::Center).flex_shrink_0().child(
+            Stack::column().w_full().max_w(px(article_width(width, wide)) + gutter.px() * 2.).px(gutter).child(item),
+        )
+    };
+    let padding = if width < 640. { Space::S8 } else { Space::S10 };
+    let article = ScrollArea::new(SharedString::from(format!("page-{}", info.slug)))
+        .fade((info.slug != "icons").then_some(Layer::L0))
         .track_scroll(&scroll)
-        .flex_1()
-        .min_w_0()
-        .h_full()
-        .py(Space::S10)
-        // A scroll area clips everything outside it, so the gaps beside the article are padding inside it:
-        // rings and shadows that reach past the content's edge (a ring swatch, a focus ring) stay visible
-        .pl(Space::S8)
-        .pr(if titles.is_empty() { Space::S0 } else { Space::S8 })
-        .child(header)
-        .children(spaced(sections))
-        .child(adjacent);
+        .size_full()
+        .child(wrap(header.into_any_element()).pt(padding))
+        .children(spaced(sections).map(wrap))
+        .child(wrap(adjacent.into_any_element()).pb(padding));
 
-    let titles_empty = titles.is_empty();
     let toc = Stack::column()
+        .scroll("toc")
+        .max_h(window.viewport_size().height - px(144.))
         .w(px(160.))
         .flex_shrink_0()
         .pt(Space::S10)
@@ -319,10 +304,14 @@ pub fn page(info: &PageInfo, sections: Vec<Section>, window: &mut Window, cx: &m
             )),
         ));
 
-    if titles_empty {
-        return Stack::row().size_full().child(article).into_any_element();
-    }
-    Stack::row().size_full().align(Align::Start).child(article).child(toc).into_any_element()
+    Stack::row()
+        .relative()
+        .size_full()
+        .justify(Justify::Center)
+        .align(Align::Start)
+        .child(article)
+        .children(show_toc.then(|| toc.absolute().right(px(24.)).top(px(0.))))
+        .into_any_element()
 }
 
 /// Each section as its own child (so "On this page" can scroll to it), 40px apart like Dokedu's sections.
@@ -338,7 +327,7 @@ pub fn article_only() -> bool {
     std::env::var("KITCHEN_ARTICLE").is_ok()
 }
 
-/// The article column without scrolling, sized like Dokedu's (784px wide, no outer padding).
+/// The article column without scrolling, using the measured Vue article width without outer padding.
 /// The window is sized to the article (`KITCHEN_WIDTH`), so the article fills it.
 /// `KITCHEN_OFFSET=<px>` shifts it up, to capture pages taller than one screenshot in parts.
 fn article_capture(header: impl IntoElement, sections: Vec<Section>, adjacent: impl IntoElement) -> impl IntoElement {

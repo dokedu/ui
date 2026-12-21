@@ -103,7 +103,7 @@ impl RenderOnce for Toggle {
         let height = self.size.height();
         let text = if self.pressed { c.fg_strong } else { c.fg_subtle };
         let hover_text = c.fg_strong;
-        let (hover_fill, active_fill) = (c.tint, c.tint_strong);
+        let (hover_fill, active_fill) = (if self.pressed { c.tint_strong } else { c.tint }, c.tint_strong);
         let interactive = !self.disabled;
 
         let mut toggle = base::Toggle::new(self.id.clone())
@@ -113,7 +113,7 @@ impl RenderOnce for Toggle {
             .group(group.clone())
             .relative()
             .h(height)
-            .gap(px(4.))
+            .gap(if self.size == Size::Sm { px(2.) } else { px(0.) })
             .rounded(radius)
             .text_size(px(14.))
             .line_height(px(20.))
@@ -138,7 +138,9 @@ impl RenderOnce for Toggle {
             toggle = toggle.accessibility_label(label).child(icon(glyph));
         } else {
             if let Some(leading) = self.leading {
-                toggle = toggle.child(icon(leading));
+                toggle = toggle
+                    .pl(px(4.))
+                    .child(div().size(height - px(8.)).flex().items_center().justify_center().child(icon(leading)));
             }
             if let Some(label) = self.label {
                 toggle = toggle.child(div().px(px(2.)).child(super::wrapped_text::label(label, false)));

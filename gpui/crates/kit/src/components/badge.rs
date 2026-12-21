@@ -123,7 +123,7 @@ impl RenderOnce for Badge {
             if let Some(i) = self.leading {
                 el = el.child(svg().path(i.path()).size(font).flex_none().text_color(c.fg_subtle));
             }
-            return self.layout.apply(el.child(self.label));
+            return self.layout.apply(el.child(crate::components::wrapped_text::label(self.label, false)));
         }
         // A CSS border adds to the width; the edge here is drawn inside, so outline badges get its 1px as padding
         let pad = if self.variant == BadgeVariant::Outline { pad + px(1.) } else { pad };
@@ -149,6 +149,6 @@ impl RenderOnce for Badge {
         if let Some(i) = self.leading {
             el = el.child(svg().path(i.path()).size(icon).flex_none().text_color(fg));
         }
-        self.layout.apply(el.child(self.label))
+        self.layout.apply(el.child(crate::components::wrapped_text::label(self.label, false)))
     }
 }

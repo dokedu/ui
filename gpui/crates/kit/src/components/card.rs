@@ -23,6 +23,7 @@ use crate::tokens::{Material, Radius};
 
 #[derive(IntoElement)]
 pub struct Card {
+    header: Option<AnyElement>,
     title: Option<SharedString>,
     description: Option<SharedString>,
     actions: SmallVec<[AnyElement; 2]>,
@@ -35,6 +36,7 @@ pub struct Card {
 impl Card {
     pub fn new() -> Self {
         Self {
+            header: None,
             title: None,
             description: None,
             actions: SmallVec::new(),
@@ -43,6 +45,11 @@ impl Card {
             children: SmallVec::new(),
             layout: LayoutStyle::default(),
         }
+    }
+    /// Replace the title and description while keeping the actions beside them.
+    pub fn header(mut self, header: impl IntoElement) -> Self {
+        self.header = Some(header.into_any_element());
+        self
     }
     pub fn title(mut self, title: impl Into<SharedString>) -> Self {
         self.title = Some(title.into());
@@ -92,7 +99,8 @@ impl RenderOnce for Card {
         let c = colors(window, cx);
         let radius = Radius::Xl.px();
         let line = || div().h(px(1.)).w_full().flex_none().bg(c.border_subtle);
-        let has_header = self.title.is_some() || self.description.is_some() || !self.actions.is_empty();
+        let has_header =
+            self.header.is_some() || self.title.is_some() || self.description.is_some() || !self.actions.is_empty();
 
         let mut card = div()
             .relative()
@@ -101,19 +109,27 @@ impl RenderOnce for Card {
             .min_w_0()
             .rounded(radius)
             .bg(c.layer[2])
-            .shadow(c.material_shadows(Material::Medium))
+            .shadow(c.material_shadows(Material::Large))
             .child(c.material_edge(radius, None));
 
         if has_header {
             let mut heading = div().flex().flex_col().min_w_0().gap(px(2.));
             if let Some(title) = self.title {
-                heading = heading.child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg_strong).child(title));
+                heading = heading.child(
+                    div().font_weight(FontWeight::MEDIUM).text_color(c.fg_strong).child(WrappedText::new(title)),
+                );
             }
             if let Some(description) = self.description {
                 heading = heading.child(div().text_color(c.fg_subtle).child(WrappedText::new(description)));
             }
-            let mut header =
-                div().flex().items_start().justify_between().gap(px(12.)).px(px(16.)).pt(px(16.)).child(heading);
+            let mut header = div()
+                .flex()
+                .items_start()
+                .justify_between()
+                .gap(px(12.))
+                .px(px(16.))
+                .pt(px(16.))
+                .child(self.header.unwrap_or_else(|| heading.into_any_element()));
             if self.flush {
                 header = header.pb(px(12.));
             }

@@ -24,8 +24,12 @@ fn frame(area: ScrollArea) -> Surface {
 
 impl Render for ScrollAreaPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let list =
-            || Stack::column().p(Space::S2).children(members().map(|m| Text::new(m).mx(Space::S2).my(Space::S1)));
+        let list = || {
+            Stack::column()
+                .flex_shrink_0()
+                .p(Space::S2)
+                .children(members().map(|m| Text::new(m).mx(Space::S2).my(Space::S1)))
+        };
         let tile = |m: String| {
             Surface::tint()
                 .radius(Radius::Lg)
@@ -36,30 +40,30 @@ impl Render for ScrollAreaPage {
                 .justify(Justify::Center)
                 .child(Text::new(m))
         };
+        let labels = members().collect::<Vec<_>>();
+        let grid = Stack::column().flex_shrink_0().gap(Space::S2).p(Space::S3).w(px(640.)).children(
+            labels.chunks(4).map(|row| {
+                Stack::row().gap(Space::S2).children(row.iter().map(|member| {
+                    Surface::tint()
+                        .radius(Radius::Lg)
+                        .p(Space::S3)
+                        .w(px(148.))
+                        .flex_shrink_0()
+                        .child(Text::new(member.clone()))
+                }))
+            }),
+        );
         let sections = vec![
+            Section::example().child(frame(ScrollArea::new("default").h(px(192.)).w(px(256.)).child(list()))),
             Section::new("Vertical, type: hover")
-                .child(frame(ScrollArea::new("hover").h(px(192.)).w(px(256.)).child(list()))),
+                .child(frame(ScrollArea::new("hover").on_hover().h(px(192.)).w(px(256.)).child(list()))),
             Section::new("Vertical, type: always")
                 .child(frame(ScrollArea::new("always").always().h(px(192.)).w(px(256.)).child(list()))),
-            Section::new("Horizontal").child(frame(
-                ScrollArea::new("horizontal")
-                    .horizontal()
-                    .w(px(320.))
-                    .child(Stack::row().gap(Space::S2).p(Space::S3).pb(Space::S4).children(members().map(tile))),
-            )),
-            Section::new("Both directions").child(frame(
-                ScrollArea::new("both").both().always().h(px(192.)).w(px(320.)).child(
-                    Stack::column().gap(Space::S2).p(Space::S3).w(px(640.)).children((0..8).map(|row| {
-                        Stack::row().gap(Space::S2).children((1..=4).map(move |col| {
-                            Surface::tint()
-                                .radius(Radius::Lg)
-                                .p(Space::S3)
-                                .flex_1()
-                                .child(Text::new(format!("Member {}", row * 4 + col)))
-                        }))
-                    })),
-                ),
-            )),
+            Section::new("Horizontal").child(frame(ScrollArea::new("horizontal").horizontal().w(px(320.)).child(
+                Stack::row().flex_shrink_0().gap(Space::S2).p(Space::S3).pb(Space::S4).children(members().map(tile)),
+            ))),
+            Section::new("Both directions")
+                .child(frame(ScrollArea::new("both").both().always().h(px(192.)).w(px(320.)).child(grid))),
         ];
         page(&INFO, sections, window, cx)
     }

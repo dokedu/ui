@@ -1,4 +1,4 @@
-//! Generates the `Icon` enum and the embedded asset table from `assets/`.
+//! Generates the `Icon` enum, gallery metadata and embedded asset table from `assets/`.
 //!
 //! The web and native kits share @dokedu/icons. Run mise run gpui:assets to sync.
 use std::{collections::BTreeMap, env, fmt::Write as _, fs, path::Path};
@@ -13,6 +13,38 @@ fn pascal(name: &str) -> String {
             }
         })
         .collect()
+}
+
+#[derive(serde::Deserialize)]
+struct GalleryEntry {
+    tag: String,
+    name: String,
+    category: String,
+    aliases: Vec<String>,
+    keywords: Vec<String>,
+    order: usize,
+}
+
+fn gallery_source(assets: &Path, files: &BTreeMap<String, String>) -> String {
+    let gallery: Vec<GalleryEntry> = serde_json::from_slice(&fs::read(assets.join("gallery.json")).unwrap()).unwrap();
+    let mut catalog = String::from("static GALLERY: &[GalleryIcon] = &[\n");
+    for GalleryEntry { tag, name, category, aliases, keywords, order } in gallery {
+        let name = name.as_str();
+        let glyph = if files.contains_key(name) {
+            format!("Glyph::Icon(Icon::{})", pascal(name))
+        } else if let Some(dir) = name.strip_prefix("chevron-") {
+            format!("Glyph::Chevron(ChevronDirection::{})", pascal(dir))
+        } else {
+            let dir = name.strip_prefix("caret-").unwrap().strip_suffix("-filled").unwrap();
+            format!("Glyph::Caret(ChevronDirection::{})", pascal(dir))
+        };
+        writeln!(
+            catalog,
+            "GalleryIcon {{ glyph: {glyph}, tag: {tag:?}, name: {name:?}, category: {category:?}, aliases: &{aliases:?}, keywords: &{keywords:?}, order: {order} }},",
+        ).unwrap();
+    }
+    catalog.push_str("];\n");
+    catalog
 }
 
 fn main() {
@@ -34,7 +66,7 @@ fn main() {
         internal.insert(name.into(), fs::read_to_string(assets.join(format!("internal/{name}.svg"))).unwrap());
     }
     let icons = files.keys().collect::<Vec<_>>();
-    let mut out = String::new();
+    let mut out = gallery_source(&assets, &files);
 
     writeln!(out, "/// Every icon in the kit. Generated from `assets/icons.json`.").unwrap();
     writeln!(out, "#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]").unwrap();

@@ -16,7 +16,7 @@ pub struct EmptyStatePage;
 impl Render for EmptyStatePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
-            Section::new("Centered").child(
+            Section::example().child(
                 EmptyState::new("No messages")
                     .icon(Icon::Inbox)
                     .description("New messages to this workspace show up here.")

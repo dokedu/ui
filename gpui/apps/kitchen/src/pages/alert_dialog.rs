@@ -7,13 +7,14 @@ pub const INFO: PageInfo = PageInfo {
     slug: "alert-dialog",
     title: "Alert dialog",
     group: Group::Overlays,
-    description: "Confirms a consequential action. Only its buttons or Escape close it; the cancel button gets the focus.",
+    description: "Confirms a consequential action.",
     build: |_, cx| cx.new(|_| AlertDialogPage::new()).into(),
 };
 
 /// Which alert is showing.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Alert {
+    Archive,
     Delete,
     Leave,
     Transfer,
@@ -25,8 +26,9 @@ pub struct AlertDialogPage {
 
 impl AlertDialogPage {
     fn new() -> Self {
-        // `KITCHEN_OPEN=alert-dialog` (or `alert-dialog-body`) starts with an alert showing, for screenshots
+        // Preserve the original destructive screenshot; use alert-dialog-archive for the first example.
         let open = match std::env::var("KITCHEN_OPEN").as_deref() {
+            Ok("alert-dialog-archive") => Some(Alert::Archive),
             Ok("alert-dialog") => Some(Alert::Delete),
             Ok("alert-dialog-body") => Some(Alert::Transfer),
             _ => None,
@@ -74,6 +76,14 @@ impl Render for AlertDialogPage {
             ))
         };
         let sections = vec![
+            Section::example()
+                .child(Button::new("archive-team", "Archive team").on_click(show(Alert::Archive, cx)))
+                .child(
+                    alert("archive-alert", Alert::Archive, cx)
+                        .title("Archive the design team?")
+                        .description("Members keep their files, but the team no longer shows in the workspace.")
+                        .action("Archive"),
+                ),
             Section::new("Destructive")
                 .child(
                     Button::new("delete-workspace", "Delete workspace")

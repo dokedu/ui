@@ -83,6 +83,8 @@ impl Textarea {
     }
 }
 
+super::field::editor_field_control!(Textarea);
+
 impl Layout for Textarea {
     fn layout_style(&mut self) -> &mut LayoutStyle {
         &mut self.layout

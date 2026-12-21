@@ -7,7 +7,7 @@ pub const INFO: PageInfo = PageInfo {
     slug: "context-menu",
     title: "Context menu",
     group: Group::Overlays,
-    description: "A menu of actions on right-click. Items match the dropdown's.",
+    description: "A menu of actions on right-click or long press.",
     build: |_, cx| cx.new(|_| ContextMenuPage).into(),
 };
 
@@ -36,9 +36,8 @@ impl Render for ContextMenuPage {
         // `KITCHEN_OPEN=context-menu` starts with the menu open, for screenshots
         let menu = if std::env::var("KITCHEN_OPEN").as_deref() == Ok("context-menu") { menu.open(true) } else { menu };
         let sections = vec![
-            Section::new("Basic").child(menu),
-            // Dokedu: "The browser's own menu shows instead." A desktop window has no menu of its own to show
-            Section::new("Disabled").description("Right-clicking does nothing.").child(
+            Section::example().child(menu),
+            Section::new("Disabled").child(
                 ContextMenu::new("disabled-menu", area(80., "No menu here", Fg::Weak))
                     .w_full()
                     .disabled(true)

@@ -1,5 +1,6 @@
 pub(crate) mod accordion;
 pub(crate) mod alert_dialog;
+pub(crate) mod artwork;
 pub(crate) mod avatar;
 pub(crate) mod badge;
 pub(crate) mod banner;
@@ -65,6 +66,7 @@ pub(crate) mod wrapped_text;
 
 pub use accordion::{Accordion, AccordionItem};
 pub use alert_dialog::AlertDialog;
+pub use artwork::Artwork;
 pub use avatar::{Avatar, AvatarGroup};
 pub use badge::{Badge, BadgeVariant};
 pub use banner::Banner;
@@ -87,7 +89,7 @@ pub use empty_state::EmptyState;
 pub use field::{Field, FieldControl};
 pub use hover::Hover;
 pub use hover_card::{HoverCard, HoverCardLink};
-pub use icon::{Assets, Chevron, ChevronDirection, Glyph, Icon, IconTile, IconView};
+pub use icon::{Assets, Chevron, ChevronDirection, GalleryIcon, Glyph, Icon, IconTile, IconView};
 pub use icon_square::IconSquare;
 pub use input::{Input, InputEvent, InputState};
 pub use kbd::Kbd;
@@ -110,7 +112,7 @@ pub use select::{Select, SelectOption};
 pub use sidebar::{Sidebar, SidebarGroup, SidebarLink};
 pub use skeleton::Skeleton;
 pub use slider::{Slider, SliderEvent, SliderState, SliderValue};
-pub use swatch::{ColorToken, Scale, ScaleStrip, Swatch, ToneRole, ToneScale};
+pub use swatch::{ColorToken, MaterialEdge, Scale, ScaleStrip, Swatch, ToneRole, ToneScale};
 pub use switch::Switch;
 pub use tabs::{TabItem, Tabs, TabsVariant};
 pub use tags_input::TagsInput;
@@ -119,3 +121,24 @@ pub use toast::{Toast, ToastId, ToastMode, ToastViewport, dismiss_all_toasts, di
 pub use toggle::Toggle;
 pub use tone_icon::{ToneIcon, ToneIconSize, ToneIconVariant};
 pub use tooltip::{Tooltip, TooltipGroup};
+
+pub(crate) mod calendar;
+pub(crate) mod date_field;
+pub(crate) mod dates;
+pub use calendar::Calendar;
+pub use date_field::DateField;
+pub use dates::{Date, DateState, Time, TimeGranularity, ToSpan};
+
+pub(crate) mod code;
+pub(crate) mod command;
+pub(crate) mod table;
+pub use code::Code;
+pub use command::{Command, CommandItem};
+pub use table::{Table, TableColumn, TableRow, TableSelection, TableSelectionBar, TableSort};
+
+pub(crate) mod app_shell;
+pub(crate) mod resize_handle;
+pub(crate) mod settings;
+pub use app_shell::AppShell;
+pub use resize_handle::{ResizeEdge, ResizeHandle};
+pub use settings::{Settings, SettingsGroup, SettingsRow, SettingsSection};

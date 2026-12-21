@@ -20,6 +20,7 @@ use gpui_kit::{
 use strata::{Layout, LayoutStyle, edge, halo};
 
 use crate::components::icon::Icon;
+use crate::components::wrapped_text;
 use crate::theme::{Colors, colors};
 use crate::tokens::{Layer, Radius, Size};
 
@@ -40,6 +41,7 @@ pub(crate) fn initials(name: &str) -> String {
 pub struct Avatar {
     id: Option<ElementId>,
     name: SharedString,
+    fallback_text: Option<SharedString>,
     label: Option<SharedString>,
     src: Option<ImageSource>,
     icon: Option<Icon>,
@@ -64,6 +66,7 @@ impl Avatar {
         Self {
             id: None,
             name: name.into(),
+            fallback_text: None,
             label: None,
             src: None,
             icon: None,
@@ -143,7 +146,12 @@ impl Layout for Avatar {
 fn fallback(c: &Colors, initials: SharedString, icon: Option<Icon>, side: Pixels, text: Pixels) -> AnyElement {
     let content = match icon {
         Some(icon) => svg().path(icon.path()).size(side / 2.).text_color(c.fg_subtle).into_any_element(),
-        None => div().text_size(text).line_height(text).child(initials.clone()).test_text(initials).into_any_element(),
+        None => div()
+            .text_size(text)
+            .line_height(text)
+            .child(wrapped_text::label(initials.clone(), false))
+            .test_text(initials)
+            .into_any_element(),
     };
     // Fills the avatar so it stays centered when an image's fallback stands in for the picture
     div().size_full().flex().items_center().justify_center().child(content).into_any_element()
@@ -154,7 +162,7 @@ impl RenderOnce for Avatar {
         let c = colors(window, cx);
         let (side, text) = self.metrics();
         let radius = self.radius();
-        let initials = SharedString::from(initials(&self.name));
+        let initials = self.fallback_text.unwrap_or_else(|| SharedString::from(initials(&self.name)));
         let label = self.label.clone().unwrap_or_else(|| self.name.clone());
 
         let mut root = div()
@@ -165,7 +173,7 @@ impl RenderOnce for Avatar {
             .justify_center()
             .size(side)
             .rounded(radius)
-            .bg(c.tint_solid)
+            .bg(c.layer[Layer::L2 as usize])
             .text_color(c.fg_subtle)
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap();
@@ -211,7 +219,8 @@ impl RenderOnce for Avatar {
             None => root.child(fallback(&c, initials, self.icon, side, text)),
         };
         // The edge sits over the picture too, so light images keep their outline
-        root = root.child(div().absolute().inset_0().rounded(radius).shadow(vec![edge(1., c.shadow_ring)]));
+        root =
+            root.child(div().absolute().inset_0().rounded(radius).shadow(vec![edge(1., c.shadow_ring.opacity(0.6))]));
         if let Some(layer) = self.cutout {
             root = root.child(halo(radius, 0., 2., c.layer[layer as usize]));
         }
@@ -231,6 +240,7 @@ impl RenderOnce for Avatar {
 /// group (`Layer::L2` unless set).
 #[derive(IntoElement)]
 pub struct AvatarGroup {
+    square: bool,
     size: Size,
     overflow: usize,
     cutout: Layer,
@@ -240,10 +250,22 @@ pub struct AvatarGroup {
 
 impl AvatarGroup {
     pub fn new() -> Self {
-        Self { size: Size::Md, overflow: 0, cutout: Layer::L2, avatars: Vec::new(), layout: LayoutStyle::default() }
+        Self {
+            square: false,
+            size: Size::Md,
+            overflow: 0,
+            cutout: Layer::L2,
+            avatars: Vec::new(),
+            layout: LayoutStyle::default(),
+        }
     }
     pub fn size(mut self, size: Size) -> Self {
         self.size = if size == Size::Inline { Size::Sm } else { size };
+        self
+    }
+    /// Give every avatar, including the overflow count, rounded square corners.
+    pub fn square(mut self) -> Self {
+        self.square = true;
         self
     }
     /// How many people aren't shown, as a "+N" at the end.
@@ -278,48 +300,53 @@ impl Layout for AvatarGroup {
     }
 }
 
-impl RenderOnce for AvatarGroup {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
-        let (overlap, side, text) = match self.size {
-            Size::Lg => (px(10.), px(40.), px(14.)),
-            Size::Md | Size::Inline => (px(8.), px(32.), px(12.)),
-            Size::Sm => (px(6.), px(24.), px(10.)),
-        };
-        let mut row = div().flex().items_center();
-        for (ix, avatar) in self.avatars.into_iter().enumerate() {
-            let mut avatar = avatar.size(self.size);
-            avatar.cutout = Some(self.cutout);
-            let item = div().flex_none().child(avatar);
-            row = row.child(if ix > 0 { item.ml(-overlap) } else { item });
-        }
+impl AvatarGroup {
+    fn items(mut self) -> impl Iterator<Item = Avatar> {
         if self.overflow > 0 {
-            row = row.child(
-                div()
-                    .relative()
-                    .ml(-overlap)
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .size(side)
-                    .rounded(Radius::Full.px())
-                    .bg(c.tint_solid)
-                    .text_color(c.fg_subtle)
-                    .text_size(text)
-                    .line_height(text)
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(format!("+{}", self.overflow))
-                    .child(halo(Radius::Full.px(), 0., 2., c.layer[self.cutout as usize])),
-            );
+            let count = SharedString::from(format!("+{}", self.overflow));
+            let mut more = Avatar::new(count.clone());
+            more.fallback_text = Some(count);
+            self.avatars.push(more);
         }
-        self.layout.apply(row)
+        self.avatars.into_iter().enumerate().map(move |(ix, avatar)| {
+            let mut avatar = avatar.size(self.size);
+            avatar.square |= self.square;
+            avatar.cutout = (ix > 0).then_some(self.cutout);
+            avatar
+        })
+    }
+}
+
+impl RenderOnce for AvatarGroup {
+    fn render(mut self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let layout = std::mem::take(&mut self.layout);
+        let mut row = div().flex().items_center();
+        for avatar in self.items() {
+            let overlap = if avatar.cutout.is_some() { avatar.metrics().0 / 4. } else { px(0.) };
+            row = row.child(div().flex_none().ml(-overlap).child(avatar));
+        }
+        layout.apply(row)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::initials;
+    use super::*;
+
+    #[test]
+    fn square_group_applies_shape_and_size_to_the_count() {
+        for (size, radius) in [(Size::Lg, Radius::Lg), (Size::Md, Radius::Lg), (Size::Sm, Radius::Md)] {
+            let mut items = AvatarGroup::new().square().size(size).child(Avatar::new("Research")).overflow(42).items();
+            let first = items.next().unwrap();
+            let count = items.next().unwrap();
+            assert!(first.cutout.is_none());
+            assert!(count.cutout.is_some());
+            assert_eq!(first.radius(), radius.px());
+            assert_eq!(count.radius(), first.radius());
+            assert_eq!(count.metrics(), first.metrics());
+            assert_eq!(count.fallback_text.as_deref(), Some("+42"));
+        }
+    }
 
     #[test]
     fn initials_come_from_the_first_and_last_word() {

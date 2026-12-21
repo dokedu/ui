@@ -146,7 +146,7 @@ impl RenderOnce for Slider {
         // Disabled parts fade one by one (see `dimmed`), so the thumbs stay opaque over the track
         let off = self.disabled;
         let (track_fill, range_fill) =
-            if off { (dimmed(&c, c.border), dimmed(&c, c.primary)) } else { (c.border, c.primary) };
+            if off { (dimmed(&c, c.neutral_fill[0]), dimmed(&c, c.primary)) } else { (c.neutral_fill[0], c.primary) };
         if let Some(label) = self.accessible_label.clone() {
             root = root.accessibility_label(label);
         }

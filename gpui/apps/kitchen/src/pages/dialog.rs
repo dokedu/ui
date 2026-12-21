@@ -1,6 +1,7 @@
 use dokedu_ui::prelude::*;
 use gpui_kit::{
-    App, AppContext as _, ClickEvent, Context, Entity, IntoElement, ParentElement as _, Render, SharedString, Window,
+    App, AppContext as _, ClickEvent, Context, Entity, Focusable as _, IntoElement, ParentElement as _, Render,
+    SharedString, Window,
 };
 
 use crate::scaffold::{Group, PageInfo, Section, page};
@@ -9,7 +10,7 @@ pub const INFO: PageInfo = PageInfo {
     slug: "dialog",
     title: "Dialog",
     group: Group::Overlays,
-    description: "A modal window for a focused task. Closes on Escape, an outside click or its buttons.",
+    description: "A modal window for a focused task.",
     build: |window, cx| cx.new(|cx| DialogPage::new(window, cx)).into(),
 };
 
@@ -38,6 +39,7 @@ impl DialogPage {
         let open = match wanted.as_str() {
             "dialog" => Some(Open::Form),
             "dialog-sm" => Some(Open::Size(DialogSize::Sm)),
+            "dialog-md" => Some(Open::Size(DialogSize::Md)),
             "dialog-lg" => Some(Open::Size(DialogSize::Lg)),
             "dialog-long" => Some(Open::Terms),
             "dialog-notice" => Some(Open::Notice),
@@ -76,9 +78,10 @@ impl Render for DialogPage {
             }))
         };
         let sections = vec![
-            Section::new("Form").child(Button::new("open-dialog", "Rename team").on_click(show(Open::Form, cx))).child(
+            Section::example().child(Button::new("open-dialog", "Rename team").on_click(show(Open::Form, cx))).child(
                 dialog("rename-dialog".into(), Open::Form, cx)
                     .title("Rename team")
+                    .initial_focus(self.name.focus_handle(cx))
                     .description("Everyone on the team sees the new name.")
                     .child(Field::new().label("Name").control(Input::new(&self.name)))
                     .footer(
@@ -90,13 +93,13 @@ impl Render for DialogPage {
             ),
             Section::new("Sizes")
                 .children(DialogSize::ALL.map(|size| {
-                    Button::new(SharedString::from(format!("size-{}", size.name())), format!("Size {}", size.name()))
+                    Button::new(SharedString::from(format!("size-{}", size.name())), size.label())
                         .on_click(show(Open::Size(size), cx))
                 }))
                 .children(DialogSize::ALL.map(|size| {
                     dialog(SharedString::from(format!("size-{}-dialog", size.name())), Open::Size(size), cx)
                         .size(size)
-                        .title(format!("Size {}", size.name()))
+                        .title(size.label())
                         .child(
                             Text::new("The panel grows up to its size and shrinks on small screens.").color(Fg::Subtle),
                         )
@@ -106,30 +109,25 @@ impl Render for DialogPage {
                                 .on_click(close(cx)),
                         )
                 })),
-            Section::new("Long content")
-                .description("The body scrolls; the footer stays at the bottom.")
-                .child(Button::new("terms", "Terms").on_click(show(Open::Terms, cx)))
-                .child(
-                    dialog("terms-dialog".into(), Open::Terms, cx)
-                        .title("Workspace terms")
-                        .description("Read them before you continue.")
-                        .children((1..=20).map(|n| {
-                            Text::new(format!(
-                                "Section {n}. Members of the organization can create teams, invite people and share \
+            Section::new("Long content").child(Button::new("terms", "Terms").on_click(show(Open::Terms, cx))).child(
+                dialog("terms-dialog".into(), Open::Terms, cx)
+                    .title("Workspace terms")
+                    .description("Read them before you continue.")
+                    .children((1..=20).map(|n| {
+                        Text::new(format!(
+                            "Section {n}. Members of the organization can create teams, invite people and share \
                                  files inside the workspace. Admins decide who can see what."
-                            ))
-                            .color(Fg::Subtle)
-                        }))
-                        .footer_leading(Button::new("terms-download", "Download").variant(Variant::Link))
-                        .footer(
-                            Stack::row()
-                                .gap(Space::S2)
-                                .child(Button::new("terms-decline", "Decline").on_click(close(cx)))
-                                .child(
-                                    Button::new("terms-accept", "Accept").variant(Variant::Solid).on_click(close(cx)),
-                                ),
-                        ),
-                ),
+                        ))
+                        .color(Fg::Subtle)
+                    }))
+                    .footer_leading(Button::new("terms-download", "Download").variant(Variant::Link))
+                    .footer(
+                        Stack::row()
+                            .gap(Space::S2)
+                            .child(Button::new("terms-decline", "Decline").on_click(close(cx)))
+                            .child(Button::new("terms-accept", "Accept").variant(Variant::Solid).on_click(close(cx))),
+                    ),
+            ),
             Section::new("Without close button or footer")
                 .child(Button::new("notice", "Notice").on_click(show(Open::Notice, cx)))
                 .child(
@@ -142,7 +140,6 @@ impl Render for DialogPage {
                         ),
                 ),
             Section::new("Nested")
-                .description("A dialog opened from another steps the first one back.")
                 .child(Button::new("members", "Members").on_click(show(Open::Members, cx)))
                 .child(
                     dialog("members-dialog".into(), Open::Members, cx)

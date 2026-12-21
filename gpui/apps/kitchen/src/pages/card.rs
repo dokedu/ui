@@ -16,7 +16,7 @@ pub struct CardPage;
 impl Render for CardPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
-            Section::new("Body only")
+            Section::example()
                 .child(Card::new().w_full().child(Text::new("The workspace has 12 members across 3 teams."))),
             Section::new("Header, actions and footer").child(
                 Card::new()
@@ -28,14 +28,12 @@ impl Render for CardPage {
                     .footer(Button::new("card-cancel", "Cancel"))
                     .footer(Button::new("card-save", "Save").variant(Variant::Solid)),
             ),
-            Section::new("Flush").description("No body padding, for lists and tables.").child(
-                Card::new().w_full().title("Teams").flush().child(Stack::column().children(
-                    ["Design", "Engineering", "Support"].into_iter().enumerate().flat_map(|(ix, team)| {
-                        let row = Stack::row().px(Space::S4).py(Space::S2_5).child(Text::new(team)).into_any_element();
-                        if ix == 0 { vec![row] } else { vec![Separator::horizontal().subtle().into_any_element(), row] }
-                    }),
-                )),
-            ),
+            Section::new("Flush").child(Card::new().w_full().title("Teams").flush().child(Stack::column().children(
+                ["Design", "Engineering", "Support"].into_iter().enumerate().flat_map(|(ix, team)| {
+                    let row = Stack::row().px(Space::S4).py(Space::S2_5).child(Text::new(team)).into_any_element();
+                    if ix == 0 { vec![row] } else { vec![Separator::horizontal().subtle().into_any_element(), row] }
+                }),
+            ))),
         ];
         page(&INFO, sections, window, cx)
     }

@@ -23,7 +23,9 @@ use gpui_kit::{
 };
 use strata::{Layout, LayoutStyle};
 
-use crate::components::control::{DISABLED_OPACITY, IndicatorState, dimmed, focus_handle, indicator, inline_label};
+use crate::components::control::{
+    DISABLED_OPACITY, IndicatorState, choice_indicator, dimmed, focus_handle, inline_label,
+};
 use crate::components::field::FieldControl;
 use crate::components::icon::Icon;
 use crate::theme::colors;
@@ -139,9 +141,8 @@ impl RenderOnce for Checkbox {
             CheckboxState::Indeterminate => Some(Icon::Minus),
         };
         let radius = px(4.);
-        let box_ = indicator(
+        let box_ = choice_indicator(
             &c,
-            px(16.),
             radius,
             IndicatorState {
                 filled,
@@ -151,8 +152,6 @@ impl RenderOnce for Checkbox {
                 disabled: self.disabled,
             },
         )
-        // Centered on the label's first 20px line
-        .mt(px(2.))
         .when_some(mark, |b, icon| {
             let color = if self.disabled { dimmed(&c, c.on_primary) } else { c.on_primary };
             b.child(svg().path(icon.path()).size(px(12.)).text_color(color))
@@ -165,10 +164,11 @@ impl RenderOnce for Checkbox {
             .group(group)
             .flex()
             .items_start()
+            .min_h(px(20.))
             .gap(px(8.))
             .text_size(px(14.))
             .line_height(px(20.))
-            .text_color(c.fg_strong)
+            .text_color(if self.invalid { c.danger.text } else { c.fg_strong })
             .child(box_);
         if let Some(label) = self.accessible_label.clone().or_else(|| self.label.clone()) {
             root = root.accessibility_label(label);

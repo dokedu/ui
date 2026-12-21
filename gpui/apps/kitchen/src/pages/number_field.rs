@@ -8,11 +8,12 @@ pub const INFO: PageInfo = PageInfo {
     slug: "number-field",
     title: "Number field",
     group: Group::Forms,
-    description: "A number input with steppers. Arrow keys step it; Page Up and Down step by ten.",
+    description: "A number input with steppers.",
     build: |window, cx| cx.new(|cx| NumberFieldPage::new(window, cx)).into(),
 };
 
 pub struct NumberFieldPage {
+    example: Entity<InputState>,
     seats: Entity<InputState>,
     small_seats: Entity<InputState>,
     price: Entity<InputState>,
@@ -29,6 +30,7 @@ impl NumberFieldPage {
             cx.new(|cx| InputState::new(window, cx).default_value(value))
         };
         let page = Self {
+            example: number("5", window, cx),
             seats: number("5", window, cx),
             small_seats: number("5", window, cx),
             price: number("12.5", window, cx),
@@ -38,7 +40,7 @@ impl NumberFieldPage {
             members: number("2", window, cx),
             disabled: number("3", window, cx),
         };
-        focus_on_open(&page.seats.focus_handle(cx), window, cx);
+        focus_on_open(&page.example.focus_handle(cx), window, cx);
         page
     }
 }
@@ -46,6 +48,7 @@ impl NumberFieldPage {
 impl Render for NumberFieldPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
+            Section::example().child(NumberField::new(&self.example).min(1.).max(10.).label("Seats").w(px(160.))),
             Section::new("Sizes").column().child(
                 Stack::column()
                     .gap(Space::S3)

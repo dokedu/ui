@@ -8,11 +8,12 @@ pub const INFO: PageInfo = PageInfo {
     title: "Banner",
     group: Group::Feedback,
     description: "An inline message about the page or section it sits in.",
-    build: |_, cx| cx.new(|_| BannerPage { open: true }).into(),
+    build: |_, cx| cx.new(|_| BannerPage { open: true, trial_open: true }).into(),
 };
 
 pub struct BannerPage {
     open: bool,
+    trial_open: bool,
 }
 
 impl Render for BannerPage {
@@ -24,31 +25,53 @@ impl Render for BannerPage {
             _ => Icon::Info,
         };
         let mut dismiss = Section::new("Actions and dismiss");
-        dismiss = if self.open {
-            dismiss.child(
+        if self.open {
+            dismiss = dismiss.child(
                 Banner::new("payment")
                     .tone(Tone::Danger)
                     .leading(Icon::Close)
                     .title("Payment failed")
                     .description("We couldn't charge the card on file for this organization.")
-                    .action(Button::new("banner-update-card", "Update card").size(Size::Sm))
+                    .action_button(Button::new("banner-update-card", "Update card"))
                     .on_dismiss(cx.listener(|this, _: &(), _, cx| {
                         this.open = false;
                         cx.notify();
                     })),
-            )
-        } else {
-            dismiss.child(Button::new("banner-show", "Show again").on_click(cx.listener(|this, _, _, cx| {
-                this.open = true;
-                cx.notify();
-            })))
-        };
+            );
+        }
+        if self.trial_open {
+            dismiss = dismiss.child(
+                Banner::new("trial")
+                    .tone(Tone::Warning)
+                    .leading(Icon::Warning)
+                    .title("Your trial ends in three days.")
+                    .action_button(Button::new("banner-choose-plan", "Choose a plan"))
+                    .on_dismiss(cx.listener(|this, _: &(), _, cx| {
+                        this.trial_open = false;
+                        cx.notify();
+                    })),
+            );
+        }
+        if !self.open || !self.trial_open {
+            dismiss =
+                dismiss.child(Button::new("banner-show", "Show again").on_click(cx.listener(|this, _, _, cx| {
+                    this.open = true;
+                    this.trial_open = true;
+                    cx.notify();
+                })));
+        }
         let sections = vec![
+            Section::example().child(
+                Banner::new("workspace")
+                    .leading(Icon::Info)
+                    .title("Workspace updated")
+                    .description("The workspace settings were updated for every member."),
+            ),
             Section::new("Tones").children(Tone::ALL.map(|tone| {
                 Banner::new(SharedString::from(format!("tone-{}", tone.name())))
                     .tone(tone)
                     .leading(icon(tone))
-                    .title(format!("Tone: {}", tone.name()))
+                    .title(format!("{tone:?}"))
                     .description("The workspace settings were updated for every member.")
             })),
             Section::new("Title or description only")
@@ -65,7 +88,7 @@ impl Render for BannerPage {
                     Banner::new("without-icon")
                         .tone(Tone::Purple)
                         .title("Without an icon")
-                        .description("Leave .leading() out."),
+                        .description("Leave #leading out."),
                 ),
         ];
         page(&INFO, sections, window, cx)

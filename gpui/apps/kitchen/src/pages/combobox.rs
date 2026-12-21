@@ -8,7 +8,7 @@ pub const INFO: PageInfo = PageInfo {
     slug: "combobox",
     title: "Combobox",
     group: Group::Forms,
-    description: "A select with a search, for long lists. Picks one value or several.",
+    description: "A select with a search, for long lists.",
     build: |_, cx| cx.new(|_| ComboboxPage::new()).into(),
 };
 
@@ -41,6 +41,7 @@ fn countries() -> impl Iterator<Item = SelectOption> {
 }
 
 pub struct ComboboxPage {
+    example: Vec<SharedString>,
     country: Vec<SharedString>,
     small_country: Vec<SharedString>,
     picked: Vec<SharedString>,
@@ -54,6 +55,7 @@ impl ComboboxPage {
     fn new() -> Self {
         let germany = || vec![SharedString::from("germany")];
         Self {
+            example: germany(),
             country: germany(),
             small_country: germany(),
             picked: vec!["denmark".into(), "norway".into()],
@@ -95,24 +97,33 @@ impl Render for ComboboxPage {
 
         let assignee_name =
             self.assignee.first().and_then(|id| PEOPLE.iter().find(|p| p.0 == id.as_ref())).map_or("", |p| p.1);
-        let assignee = Combobox::new("assignee")
-            // `KITCHEN_OPEN=combobox-footer` starts with this menu open, for screenshots
-            .default_open(std::env::var("KITCHEN_OPEN").as_deref() == Ok("combobox-footer"))
-            .trigger(
-                Button::new("assignee-trigger", assignee_name)
-                    .variant(Variant::Ghost)
-                    .leading(Avatar::new(assignee_name))
-                    .trailing(ChevronDirection::Down),
-            )
-            .search_placeholder("Search people…")
-            .options(
-                PEOPLE.iter().map(|(id, name, _)| SelectOption::new(*id, *name).leading_avatar(Avatar::new(*name))),
-            )
-            .action(ComboboxAction::new("Invite people").leading(Icon::Plus))
-            .values(self.assignee.clone())
-            .on_change(update(cx, |p| &mut p.assignee));
+        let assignee =
+            Combobox::new("assignee")
+                // `KITCHEN_OPEN=combobox-footer` starts with this menu open, for screenshots
+                .default_open(std::env::var("KITCHEN_OPEN").as_deref() == Ok("combobox-footer"))
+                .trigger(
+                    Button::new("assignee-trigger", assignee_name)
+                        .variant(Variant::Ghost)
+                        .leading(Avatar::new(assignee_name).size(Size::Sm))
+                        .trailing(ChevronDirection::Down),
+                )
+                .search_placeholder("Search people…")
+                .options(PEOPLE.iter().map(|(id, name, _)| {
+                    SelectOption::new(*id, *name).leading_avatar(Avatar::new(*name).size(Size::Sm))
+                }))
+                .action(ComboboxAction::new("Invite people").leading(Icon::Plus))
+                .values(self.assignee.clone())
+                .on_change(update(cx, |p| &mut p.assignee));
 
         let sections = vec![
+            Section::example().child(
+                Combobox::new("example")
+                    .options(countries())
+                    .placeholder("Choose a country")
+                    .values(self.example.clone())
+                    .on_change(update(cx, |p| &mut p.example))
+                    .w(px(288.)),
+            ),
             Section::new("Sizes").column().child(
                 Stack::column()
                     .gap(Space::S3)
@@ -133,20 +144,16 @@ impl Render for ComboboxPage {
                             .on_change(update(cx, |p| &mut p.small_country)),
                     ),
             ),
-            Section::new("Multiple")
-                .description("Stays open while picking; the trigger lists the choices")
-                .column()
-                .child(
-                    Combobox::new("picked")
-                        .multiple(true)
-                        .options(countries())
-                        .values(self.picked.clone())
-                        .placeholder("Choose countries")
-                        .on_change(update(cx, |p| &mut p.picked))
-                        .w(px(288.)),
-                ),
+            Section::new("Multiple").column().child(
+                Combobox::new("picked")
+                    .multiple(true)
+                    .options(countries())
+                    .values(self.picked.clone())
+                    .placeholder("Choose countries")
+                    .on_change(update(cx, |p| &mut p.picked))
+                    .w(px(288.)),
+            ),
             Section::new("Groups and custom trigger text")
-                .description("Labels and options added in order, trigger text via value_text")
                 .column()
                 .child(people.values(self.members.clone()).on_change(update(cx, |p| &mut p.members)).w(px(288.))),
             Section::new("In a field").column().child(
@@ -180,9 +187,7 @@ impl Render for ComboboxPage {
                         Combobox::new("disabled-country").options(countries()).value(Some("germany")).disabled(true),
                     )),
             ),
-            Section::new("Custom trigger and footer")
-                .description("Your own trigger via trigger; actions in the footer stay while searching")
-                .child(assignee),
+            Section::new("Custom trigger and footer").child(assignee),
         ];
         page(&INFO, sections, window, cx)
     }

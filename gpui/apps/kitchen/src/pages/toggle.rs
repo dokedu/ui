@@ -13,13 +13,14 @@ pub const INFO: PageInfo = PageInfo {
 
 /// Pressed states per size: starred, pinned, icon-only starred.
 pub struct TogglePage {
+    pinned: bool,
     md: [bool; 3],
     sm: [bool; 3],
 }
 
 impl Default for TogglePage {
     fn default() -> Self {
-        Self { md: [true, false, true], sm: [true, false, true] }
+        Self { pinned: false, md: [true, false, true], sm: [true, false, true] }
     }
 }
 
@@ -52,7 +53,7 @@ impl Render for TogglePage {
             .map(|size| {
                 let pressed = if size == Size::Sm { self.sm } else { self.md };
                 let id = |name: &str| SharedString::from(format!("{}-{name}", size.name()));
-                Section::new(if size == Size::Sm { "Size: sm" } else { "Size: md" })
+                Section::new(if size == Size::Sm { "Small" } else { "Medium" })
                     .child(
                         Toggle::new(id("starred"), "Starred")
                             .size(size)
@@ -74,6 +75,15 @@ impl Render for TogglePage {
                     )
             })
             .collect();
+        sections.insert(
+            0,
+            Section::example().child(Toggle::new("pinned", "Pinned").pressed(self.pinned).on_change(cx.listener(
+                |this, value: &bool, _, cx| {
+                    this.pinned = *value;
+                    cx.notify();
+                },
+            ))),
+        );
         sections.push(
             Section::new("States")
                 .child(Toggle::new("state-disabled", "Disabled").disabled(true))

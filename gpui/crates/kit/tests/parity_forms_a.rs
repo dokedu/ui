@@ -53,7 +53,7 @@ impl Render for Harness {
                         .format(NumberFormat::currency("€").locale(NumberLocale::De)),
                 )
                 .child(PinInput::new(&self.invite).input_type(PinInputType::Text))
-                .child(PinInput::new(&self.code))
+                .child(Field::new().label("Code").control(PinInput::new(&self.code)))
                 .child(TagsInput::new("tags").tags(self.tags.clone()).max(4).on_change(cx.listener(
                     |this, tags: &Vec<SharedString>, _, cx| {
                         this.tags = tags.clone();
@@ -61,7 +61,7 @@ impl Render for Harness {
                     },
                 )))
                 .child(Input::new(&self.locked).disabled(true))
-                .child(Input::new(&self.other))
+                .child(Field::new().label("Name").control(Input::new(&self.other)))
                 .child(Textarea::new(&self.notes)),
         )
     }
@@ -91,6 +91,17 @@ fn turn(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, f: impl FnOn
     .unwrap();
 }
 
+#[gpui_kit::test]
+fn field_labels_focus_the_corresponding_editor(cx: &mut TestAppContext) {
+    let (window, harness) = open(cx);
+    let (other, code) = harness.read_with(cx, |h, _| (h.other.clone(), h.code.clone()));
+    turn(cx, window, |window, cx| window.click(id("field-label", other.entity_id()), cx));
+    turn(cx, window, |window, cx| {
+        assert!(other.read(cx).focus_handle(cx).is_focused(window));
+        window.click(id("field-label", code.entity_id()), cx);
+    });
+    turn(cx, window, |window, cx| assert!(code.read(cx).focus_handle(cx).is_focused(window)));
+}
 #[test]
 fn number_formats_follow_intl_conventions() {
     assert_eq!(NumberFormat::currency("€").locale(NumberLocale::De).format(12.5), "12,50\u{a0}€");

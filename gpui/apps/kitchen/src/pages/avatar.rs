@@ -28,9 +28,9 @@ impl Render for AvatarPage {
         let mut sections: Vec<Section> = Size::CONTROLS
             .map(|size| {
                 Section::new(match size {
-                    Size::Lg => "Size: lg",
-                    Size::Md => "Size: md",
-                    _ => "Size: sm",
+                    Size::Lg => "Large",
+                    Size::Md => "Medium",
+                    _ => "Small",
                 })
                 .child(Avatar::new("Ada Lovelace").src(picture("one")).size(size))
                 .child(Avatar::new("Ada Lovelace").size(size))
@@ -40,19 +40,24 @@ impl Render for AvatarPage {
             })
             .into_iter()
             .collect();
-        sections.push(
-            Section::new("Group")
-                .description("Each avatar gets a cutout; on this surface, --avatar-cutout is set to layer-0.")
-                .children(Size::CONTROLS.map(|size| {
-                    AvatarGroup::new()
-                        .size(size)
-                        .overflow(4)
-                        .cutout(Layer::L0)
-                        .child(Avatar::new("Ada Lovelace").src(picture("one")))
-                        .child(Avatar::new("Grace Hopper"))
-                        .child(Avatar::new("Alan Turing").src(picture("two")))
-                })),
-        );
+        sections.insert(0, Section::example().child(Avatar::new("Ada Lovelace").src(picture("one"))));
+        sections.push(Section::new("Group").children(Size::CONTROLS.map(|size| {
+            AvatarGroup::new()
+                .size(size)
+                .overflow(4)
+                .cutout(Layer::L1)
+                .child(Avatar::new("Ada Lovelace").src(picture("one")))
+                .child(Avatar::new("Grace Hopper"))
+                .child(Avatar::new("Alan Turing").src(picture("two")))
+        })));
+        sections.push(Section::new("Square group").children(Size::CONTROLS.map(|size| {
+            AvatarGroup::new()
+                .size(size)
+                .square()
+                .cutout(Layer::L1)
+                .overflow(4)
+                .children(["Design team", "Research", "Support"].map(Avatar::new))
+        })));
         page(&INFO, sections, window, cx)
     }
 }

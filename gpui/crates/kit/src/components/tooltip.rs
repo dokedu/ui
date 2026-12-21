@@ -11,7 +11,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui_kit::{
     AnyElement, App, Bounds, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, RenderOnce,
@@ -22,11 +22,11 @@ use strata::{Layout, LayoutStyle};
 use gpui_kit::base::{ElementExt as _, TestSupportExt as _};
 
 use crate::components::hover_timing::HoverIntent;
+use crate::components::layout::Text;
 use crate::components::overlay::{COLLISION_PADDING, Flip, POP_IN, POP_OUT, presence};
 use crate::components::popover::{Side, SideAlign, anchor};
-use crate::components::wrapped_text::WrappedText;
 use crate::theme::colors;
-use crate::tokens::{Material, Radius};
+use crate::tokens::{Fg, Material, Radius, TextSize};
 
 /// How long the pointer rests on a trigger before its tooltip shows, unless `delay` says otherwise.
 pub const TOOLTIP_DELAY: Duration = Duration::from_millis(300);
@@ -129,7 +129,7 @@ fn panel(
             .text_size(px(12.))
             .line_height(px(16.))
             .text_color(c.fg_strong)
-            .child(div().min_w_0().flex_shrink(1.).child(WrappedText::new(label)))
+            .child(Text::new(label).size(TextSize::Xs).color(Fg::Strong).pretty().min_w_0())
             .when_some(shortcut, |t, s| {
                 t.child(div().flex_none().font_family("Menlo").text_color(c.fg_subtle).child(s))
             }),
@@ -201,6 +201,7 @@ pub struct TooltipGroup {
     side: Side,
     delay: Duration,
     forced: Option<usize>,
+    toolbar: bool,
     arrange: Option<Arrange>,
     layout: LayoutStyle,
 }
@@ -215,9 +216,16 @@ impl TooltipGroup {
             side: Side::Top,
             delay: TOOLTIP_DELAY,
             forced: None,
+            toolbar: false,
             arrange: None,
             layout: LayoutStyle::default(),
         }
+    }
+    /// For small toolbars: track keyboard focus and skip the delay for 300ms after leaving.
+    /// Large grids can retain the cheaper pointer-only behavior.
+    pub fn toolbar(mut self) -> Self {
+        self.toolbar = true;
+        self
     }
     /// Lays the targets out yourself (a grid, a windowed list) instead of in a row. Gets the targets in
     /// order, already wired for the tooltip.
@@ -258,6 +266,7 @@ impl Layout for TooltipGroup {
 #[derive(Default)]
 struct GroupTargets {
     current: Option<usize>,
+    closed_at: Option<Instant>,
     bounds: Vec<Option<Bounds<Pixels>>>,
 }
 
@@ -271,12 +280,24 @@ impl RenderOnce for TooltipGroup {
             .read(cx)
             .clone();
         targets.borrow_mut().bounds.resize(self.items.len(), None);
-        if let Some(forced) = self.forced {
-            targets.borrow_mut().current = Some(forced);
+        let mut focused = None;
+        let mut handles = Vec::new();
+        if self.toolbar {
+            for ix in 0..self.items.len() {
+                let key = ElementId::NamedChild(self.id.clone().into(), format!("focus-{ix}").into());
+                let handle = window.use_keyed_state(key, cx, |_, cx| cx.focus_handle()).read(cx).clone();
+                if window.last_input_was_keyboard() && handle.contains_focused(window, cx) {
+                    focused = Some(ix);
+                }
+                handles.push(handle);
+            }
         }
-        let open = self.forced.is_some() || hover.read(cx).open;
+        let open = self.forced.is_some() || focused.is_some() || hover.read(cx).open;
         let (current, bounds) = {
-            let t = targets.borrow();
+            let mut t = targets.borrow_mut();
+            if let Some(ix) = self.forced.or(focused) {
+                t.current = Some(ix);
+            }
             (t.current, t.current.and_then(|i| t.bounds.get(i).copied().flatten()))
         };
         let label = current.and_then(|i| self.items.get(i)).map(|(_, label)| label.clone());
@@ -289,9 +310,22 @@ impl RenderOnce for TooltipGroup {
         }
         let last_label = last_label.read(cx).clone();
 
-        let mut row = div().id(self.id.clone()).on_hover(
-            window.listener_for(&hover, |state, hovered: &bool, window, cx| state.hover_trigger(*hovered, window, cx)),
-        );
+        let timing = targets.clone();
+        let mut row = div().id(self.id.clone()).on_hover(window.listener_for(
+            &hover,
+            move |state, hovered: &bool, window, cx| {
+                if self.toolbar {
+                    let now = cx.background_executor().now();
+                    let mut group = timing.borrow_mut();
+                    if !*hovered && state.open {
+                        group.closed_at = Some(now);
+                    }
+                    let skip = group.closed_at.is_some_and(|at| now.duration_since(at) < TOOLTIP_DELAY);
+                    state.sync(if skip { Duration::ZERO } else { self.delay }, Duration::ZERO, None);
+                }
+                state.hover_trigger(*hovered, window, cx)
+            },
+        ));
         let wired: Vec<AnyElement> = self
             .items
             .into_iter()
@@ -301,6 +335,7 @@ impl RenderOnce for TooltipGroup {
                 let measure = targets.clone();
                 div()
                     .id(ElementId::NamedChild(self.id.clone().into(), format!("target-{ix}").into()))
+                    .when_some(handles.get(ix), |d, handle| d.track_focus(handle))
                     .on_hover(move |hovered, window, _| {
                         if *hovered && enter.borrow().current != Some(ix) {
                             enter.borrow_mut().current = Some(ix);
@@ -318,7 +353,7 @@ impl RenderOnce for TooltipGroup {
             .collect();
         row = match self.arrange {
             Some(arrange) => row.child(arrange(wired)),
-            None => row.flex().gap(px(8.)).children(wired),
+            None => row.flex().gap(px(if self.toolbar { 12. } else { 8. })).children(wired),
         };
         if let (Some(opacity), Some(bounds)) =
             (opacity, bounds.or_else(|| targets.borrow().bounds.iter().flatten().next().copied()))

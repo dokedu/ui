@@ -210,6 +210,8 @@ impl NumberField {
     }
 }
 
+super::field::editor_field_control!(NumberField);
+
 impl Layout for NumberField {
     fn layout_style(&mut self) -> &mut LayoutStyle {
         &mut self.layout

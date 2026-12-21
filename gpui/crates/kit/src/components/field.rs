@@ -10,29 +10,55 @@
 //!     .control(Input::new(&self.email))
 //! ```
 
-use gpui_kit::{AnyElement, App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled, Window, div, px};
+use gpui_kit::{
+    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString,
+    StatefulInteractiveElement as _, Styled, Window, base::TestSupportExt as _, div, px,
+};
 use strata::{Layout, LayoutStyle};
 
-use crate::components::input::Input;
 use crate::components::wrapped_text::WrappedText;
 use crate::theme::colors;
 use crate::tokens::TextSize;
+
+/// The associated control supplies the label's identity and native activation behavior.
+pub type LabelAction = (ElementId, Box<dyn Fn(&mut Window, &mut App)>);
 
 /// A control a `Field` can wrap: it can show an invalid state and take the field's label as its accessible
 /// name.
 pub trait FieldControl: IntoElement + Sized {
     fn invalid(self, invalid: bool) -> Self;
+    fn label_action(&self) -> Option<LabelAction> {
+        None
+    }
     /// Called with the field's label. Controls without a visible label use it as their accessible name.
     fn field_label(self, _label: SharedString) -> Self {
         self
     }
 }
 
-impl FieldControl for Input {
-    fn invalid(self, invalid: bool) -> Self {
-        Input::invalid(self, invalid)
-    }
+// Editors all own a focusable state entity. Keep the state private to the editor.
+macro_rules! editor_field_control {
+    ($ty:ty) => {
+        impl $crate::components::field::FieldControl for $ty {
+            fn invalid(self, invalid: bool) -> Self {
+                <$ty>::invalid(self, invalid)
+            }
+            fn label_action(&self) -> Option<$crate::components::field::LabelAction> {
+                if self.disabled {
+                    return None;
+                }
+                let state = self.state.clone();
+                Some((
+                    ("field-label", state.entity_id()).into(),
+                    Box::new(move |window, cx| {
+                        state.update(cx, |state, cx| state.focus(window, cx));
+                    }),
+                ))
+            }
+        }
+    };
 }
+pub(crate) use editor_field_control;
 
 type ControlBuilder = Box<dyn FnOnce(bool, Option<SharedString>) -> AnyElement>;
 
@@ -42,12 +68,20 @@ pub struct Field {
     description: Option<SharedString>,
     error: Option<SharedString>,
     control: Option<ControlBuilder>,
+    label_action: Option<LabelAction>,
     layout: LayoutStyle,
 }
 
 impl Field {
     pub fn new() -> Self {
-        Self { label: None, description: None, error: None, control: None, layout: LayoutStyle::default() }
+        Self {
+            label: None,
+            description: None,
+            error: None,
+            control: None,
+            label_action: None,
+            layout: LayoutStyle::default(),
+        }
     }
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
@@ -65,6 +99,7 @@ impl Field {
     }
     /// The control this field describes.
     pub fn control(mut self, control: impl FieldControl + 'static) -> Self {
+        self.label_action = control.label_action();
         self.control = Some(Box::new(move |invalid, label| {
             let control = control.invalid(invalid);
             let control = match label {
@@ -96,9 +131,18 @@ impl RenderOnce for Field {
         if self.label.is_some() || self.description.is_some() {
             let mut heading = div().flex().flex_col().gap(px(2.));
             if let Some(label) = self.label.clone() {
-                heading = heading.child(
-                    TextSize::Sm.apply(div()).w_full().min_w_0().truncate().text_color(c.fg_strong).child(label),
-                );
+                let caption = TextSize::Sm
+                    .apply(div())
+                    .w_full()
+                    .min_w_0()
+                    .truncate()
+                    .text_color(if self.error.is_some() { c.danger.text } else { c.fg_strong })
+                    .child(label);
+                heading = if let Some((id, action)) = self.label_action {
+                    heading.child(caption.id(id).test_support().on_click(move |_, window, cx| action(window, cx)))
+                } else {
+                    heading.child(caption)
+                };
             }
             if let Some(description) = self.description {
                 heading = heading
@@ -129,10 +173,6 @@ macro_rules! invalid_only_field_controls {
 }
 
 invalid_only_field_controls!(
-    crate::components::textarea::Textarea,
-    crate::components::number_field::NumberField,
-    crate::components::pin_input::PinInput,
-    crate::components::secret_input::SecretInput,
     crate::components::tags_input::TagsInput,
     crate::components::select::Select,
     crate::components::combobox::Combobox,

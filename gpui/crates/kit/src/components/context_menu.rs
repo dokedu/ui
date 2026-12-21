@@ -1,4 +1,4 @@
-//! A menu of actions on right-click over an area. Its items are the same `MenuItem`s as a `Dropdown`'s.
+//! A menu of actions on right-click or long press over an area. Its items are the same `MenuItem`s as a `Dropdown`'s.
 //!
 //! The menu opens at the pointer, snapped inside the window, takes focus, and closes on Escape, an outside
 //! click or a selection, handing focus back. Up and Down move between items, Enter or Space selects.
@@ -15,11 +15,12 @@
 //! ```
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui_kit::{
     Anchor, AnyElement, App, Bounds, Context, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
     MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point, Render, RenderOnce, SharedString, Styled as _,
-    Window, anchored, base, deferred, div,
+    Task, Window, anchored, base, deferred, div,
 };
 use strata::{Layout, LayoutStyle};
 
@@ -99,11 +100,13 @@ struct MenuState {
     bounds: Option<Bounds<Pixels>>,
     focus: FocusHandle,
     previous: Option<FocusHandle>,
+    pending: Option<Task<()>>,
     on_open_change: Option<OpenChange>,
 }
 
 impl MenuState {
     fn show(&mut self, position: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        self.pending = None;
         if !self.open {
             self.previous = window.focused(cx);
         }
@@ -152,12 +155,16 @@ impl RenderOnce for ContextMenu {
                     bounds: None,
                     focus: cx.focus_handle(),
                     previous: None,
+                    pending: None,
                     on_open_change: None,
                 }
             });
         let wanted = self.open;
         let focus_now = state.update(cx, |s, _| {
             s.on_open_change = self.on_open_change;
+            if self.disabled {
+                s.pending = None;
+            }
             match wanted {
                 Some(true) if !s.open => s.bounds.map(|bounds| {
                     s.open = true;
@@ -192,13 +199,27 @@ impl RenderOnce for ContextMenu {
                 });
             });
         if !self.disabled {
-            area = area.on_mouse_down(
-                MouseButton::Right,
-                window.listener_for(&state, |state, event: &MouseDownEvent, window, cx| {
-                    cx.stop_propagation();
-                    state.show(event.position, window, cx);
-                }),
-            );
+            area = area
+                .on_mouse_down(
+                    MouseButton::Left,
+                    window.listener_for(&state, |state, event: &MouseDownEvent, window, cx| {
+                        let position = event.position;
+                        state.pending = Some(cx.spawn_in(window, async move |this, cx| {
+                            cx.background_executor().timer(Duration::from_millis(700)).await;
+                            _ = this.update_in(cx, |state, window, cx| state.show(position, window, cx));
+                        }));
+                    }),
+                )
+                .on_mouse_move(window.listener_for(&state, |state, _, _, _| state.pending = None))
+                .on_mouse_up(MouseButton::Left, window.listener_for(&state, |state, _, _, _| state.pending = None))
+                .on_mouse_up_out(MouseButton::Left, window.listener_for(&state, |state, _, _, _| state.pending = None))
+                .on_mouse_down(
+                    MouseButton::Right,
+                    window.listener_for(&state, |state, event: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        state.show(event.position, window, cx);
+                    }),
+                );
         }
         // Pops in and out like Dokedu's menus (a fade; GPUI can't scale)
         let shown =

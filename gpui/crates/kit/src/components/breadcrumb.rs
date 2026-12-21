@@ -34,7 +34,7 @@ use gpui_kit::{
 use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Button, Slot, Variant, end_padding};
-use crate::components::combobox::Combobox;
+use crate::components::combobox::{Combobox, ComboboxAction};
 use crate::components::dropdown::{Dropdown, MenuItem};
 use crate::components::icon::{Chevron, ChevronDirection, Icon, icon_svg};
 use crate::components::listbox::SelectOption;
@@ -116,6 +116,7 @@ impl BreadcrumbItem {
 pub struct BreadcrumbSwitcher {
     item: BreadcrumbItem,
     options: Vec<SelectOption>,
+    actions: Vec<ComboboxAction>,
     value: Option<SharedString>,
     trigger_label: SharedString,
     search_placeholder: Option<SharedString>,
@@ -128,6 +129,7 @@ impl BreadcrumbSwitcher {
         Self {
             item: BreadcrumbItem::new(id, label),
             options: Vec::new(),
+            actions: Vec::new(),
             value: None,
             trigger_label: "Switch".into(),
             search_placeholder: None,
@@ -146,6 +148,10 @@ impl BreadcrumbSwitcher {
     /// Makes the label a link; the list then opens from a chevron button next to it.
     pub fn on_select(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.item = self.item.on_select(handler);
+        self
+    }
+    pub fn action(mut self, action: ComboboxAction) -> Self {
+        self.actions.push(action);
         self
     }
     pub fn option(mut self, option: SelectOption) -> Self {
@@ -540,14 +546,23 @@ fn crumb(item: BreadcrumbItem, size: Size, height: Pixels, squeeze: bool, c: &Co
         .pr(if item.trailing.is_some() { px(4.) } else { pad })
         .gap(if size == Size::Sm { px(2.) } else { px(0.) })
         .when_some(item.leading, |d, slot| d.child(slot_box(slot)))
-        .child(div().px(px(2.)).min_w_0().truncate().child(item.label))
+        .child(div().px(px(2.)).min_w_0().truncate().child(super::wrapped_text::label(item.label, true)))
         .when_some(item.trailing, |d, slot| d.child(slot_box(slot)))
         .test_support()
         .into_any_element()
 }
 
 fn switcher(s: BreadcrumbSwitcher, size: Size, height: Pixels, squeeze: bool, c: &Colors) -> AnyElement {
-    let BreadcrumbSwitcher { item, options, value, trigger_label, search_placeholder, default_open, on_change } = s;
+    let BreadcrumbSwitcher {
+        item,
+        options,
+        actions,
+        value,
+        trigger_label,
+        search_placeholder,
+        default_open,
+        on_change,
+    } = s;
     let id = item.id.clone();
     let mut combobox = Combobox::new(ElementId::NamedChild(id.clone().into(), "list".into()))
         .options(options)
@@ -558,6 +573,9 @@ fn switcher(s: BreadcrumbSwitcher, size: Size, height: Pixels, squeeze: bool, c:
                 handler(value, window, cx);
             }
         });
+    for action in actions {
+        combobox = combobox.action(action);
+    }
     if let Some(placeholder) = search_placeholder {
         combobox = combobox.search_placeholder(placeholder);
     }

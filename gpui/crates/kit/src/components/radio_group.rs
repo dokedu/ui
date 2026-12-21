@@ -11,13 +11,16 @@
 
 use std::rc::Rc;
 
+use super::field_frame::{FieldState, outline_surface};
+use super::wrapped_text::WrappedText;
+use crate::tokens::{Material, Radius};
 use gpui_kit::{
-    App, Axis, ElementId, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
-    RenderOnce, SharedString, Styled, Window, base, div, prelude::*, px,
+    AnyElement, App, Axis, ElementId, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, RenderOnce, SharedString, Styled, Window, base, div, prelude::*, px,
 };
-use strata::{Layout, LayoutStyle};
+use strata::{Layout, LayoutStyle, edge};
 
-use crate::components::control::{DISABLED_OPACITY, IndicatorState, dimmed, indicator, inline_label};
+use crate::components::control::{DISABLED_OPACITY, IndicatorState, choice_indicator, dimmed, inline_label};
 use crate::components::field::FieldControl;
 use crate::theme::colors;
 
@@ -25,6 +28,8 @@ use crate::theme::colors;
 pub struct RadioItem {
     value: SharedString,
     label: SharedString,
+    leading: Option<AnyElement>,
+    description: Option<SharedString>,
     suffix: Option<SharedString>,
     disabled: bool,
 }
@@ -32,7 +37,24 @@ pub struct RadioItem {
 impl RadioItem {
     /// An option with its value and the text shown next to it.
     pub fn new(value: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
-        Self { value: value.into(), label: label.into(), suffix: None, disabled: false }
+        Self {
+            value: value.into(),
+            label: label.into(),
+            suffix: None,
+            leading: None,
+            description: None,
+            disabled: false,
+        }
+    }
+    /// Supporting copy below the title in a card group.
+    pub fn description(mut self, text: impl Into<SharedString>) -> Self {
+        self.description = Some(text.into());
+        self
+    }
+    /// An icon or other adornment ahead of a card title.
+    pub fn leading(mut self, element: impl IntoElement) -> Self {
+        self.leading = Some(element.into_any_element());
+        self
     }
     /// Secondary text after the label, like "(beta)".
     pub fn suffix(mut self, suffix: impl Into<SharedString>) -> Self {
@@ -53,6 +75,8 @@ pub struct RadioGroup {
     items: Vec<RadioItem>,
     value: Option<SharedString>,
     horizontal: bool,
+    cards: bool,
+    joined: bool,
     disabled: bool,
     invalid: bool,
     accessible_label: Option<SharedString>,
@@ -67,6 +91,8 @@ impl RadioGroup {
             items: Vec::new(),
             value: None,
             horizontal: false,
+            cards: false,
+            joined: false,
             disabled: false,
             invalid: false,
             accessible_label: None,
@@ -86,6 +112,17 @@ impl RadioGroup {
     /// Lays the items out in a wrapping row instead of a column.
     pub fn horizontal(mut self) -> Self {
         self.horizontal = true;
+        self
+    }
+    /// Display the options as full-width cards, with equal widths in a row.
+    pub fn cards(mut self) -> Self {
+        self.cards = true;
+        self
+    }
+    /// Join cards into a single framed row or column with dividers.
+    pub fn joined(mut self) -> Self {
+        self.cards = true;
+        self.joined = true;
         self
     }
     /// Disables every item.
@@ -153,7 +190,25 @@ impl RenderOnce for RadioGroup {
         let mut group = base::RadioGroup::new(self.id.clone())
             .axis(if self.horizontal { Axis::Horizontal } else { Axis::Vertical })
             .flex();
-        group = if self.horizontal {
+        // Separate cards collapse to a single column on small screens; a joined row stays together.
+        let card_row = self.horizontal && (self.joined || window.viewport_size().width >= px(640.));
+        group = if self.cards {
+            group = group.w_full();
+            if !card_row {
+                group = group.flex_col();
+            }
+            if self.joined {
+                let radius = Radius::Lg.px();
+                group
+                    .relative()
+                    .rounded(radius)
+                    .bg(c.layer[2])
+                    .shadow(c.material_shadows(Material::Small))
+                    .child(c.material_edge(radius, None))
+            } else {
+                group.gap(if self.horizontal { px(12.) } else { px(8.) })
+            }
+        } else if self.horizontal {
             group.flex_row().flex_wrap().gap_x(px(16.)).gap_y(px(8.))
         } else {
             group.flex_col().gap(px(8.))
@@ -194,21 +249,19 @@ impl RenderOnce for RadioGroup {
             let focus = &handles[ix];
             let show_ring = focus.is_focused(window) && window.last_input_was_keyboard();
             let hover_group = SharedString::from(format!("radio-{}-{ix}", self.id));
-            let dot = indicator(
+            let dot = choice_indicator(
                 &c,
-                px(16.),
                 px(8.),
                 IndicatorState {
                     filled: checked,
-                    focused: show_ring,
+                    focused: show_ring && !self.cards,
                     invalid: self.invalid,
                     hover_group: (!disabled).then(|| hover_group.clone()),
-                    disabled,
+                    disabled: disabled && !self.cards,
                 },
             )
-            .mt(px(2.))
             .when(checked, |d| {
-                d.child(div().size(px(6.)).rounded_full().bg(if disabled {
+                d.child(div().size(px(6.)).rounded_full().bg(if disabled && !self.cards {
                     dimmed(&c, c.layer[2])
                 } else {
                     c.layer[2]
@@ -222,15 +275,71 @@ impl RenderOnce for RadioGroup {
                 .tab_stop(tab_stop == Some(ix))
                 .set_position(ix + 1, count)
                 .accessibility_label(item.label.clone())
-                .group(hover_group)
+                .group(hover_group.clone())
                 .flex()
                 .items_start()
-                .gap(px(8.))
                 .text_size(px(14.))
                 .line_height(px(20.))
-                .text_color(c.fg_strong)
-                .child(dot)
-                .child(inline_label(item.label, item.suffix, &c).when(disabled, |l| l.opacity(DISABLED_OPACITY)));
+                .text_color(if self.invalid && !self.cards { c.danger.text } else { c.fg_strong });
+            if self.cards {
+                let radius = Radius::Lg.px();
+                let surface = if self.joined {
+                    let hover = c.tint_subtle;
+                    let segment = div()
+                        .id("surface")
+                        .absolute()
+                        .inset_0()
+                        .when(ix == 0 && self.horizontal, |s| s.rounded_l(radius))
+                        .when(ix == 0 && !self.horizontal, |s| s.rounded_t(radius))
+                        .when(ix + 1 == count && self.horizontal, |s| s.rounded_r(radius))
+                        .when(ix + 1 == count && !self.horizontal, |s| s.rounded_b(radius))
+                        .when(checked, |s| s.bg(c.tint))
+                        .when(!checked && !disabled, |s| s.group_hover(hover_group.clone(), move |s| s.bg(hover)))
+                        .when(show_ring, |s| {
+                            s.shadow(vec![edge(2., if self.invalid { c.danger.ring } else { c.accent.solid })])
+                        });
+                    if ix > 0 {
+                        radio = radio.border_color(c.border_subtle);
+                        radio = if self.horizontal { radio.border_l_1() } else { radio.border_t_1() };
+                    }
+                    segment
+                } else {
+                    outline_surface(
+                        &c,
+                        hover_group,
+                        FieldState { active: show_ring, invalid: self.invalid, disabled },
+                        checked,
+                    )
+                };
+                let text = div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.))
+                    .child(div().font_weight(FontWeight::MEDIUM).child(WrappedText::new(item.label)))
+                    .when_some(item.description, |d, description| {
+                        d.child(div().text_color(c.fg_subtle).child(WrappedText::new(description)))
+                    });
+                radio = radio
+                    .relative()
+                    .min_w_0()
+                    .p(px(12.))
+                    .gap(px(12.))
+                    .when(card_row, |r| r.flex_1())
+                    .when(disabled, |r| r.opacity(DISABLED_OPACITY))
+                    .child(surface)
+                    .when_some(item.leading, |r, leading| {
+                        r.child(div().flex().flex_none().h(px(20.)).items_center().child(leading))
+                    })
+                    .child(text)
+                    .child(dot);
+            } else {
+                radio = radio
+                    .gap(px(8.))
+                    .child(dot)
+                    .child(inline_label(item.label, item.suffix, &c).when(disabled, |l| l.opacity(DISABLED_OPACITY)));
+            }
             if let Some(handler) = self.on_change.clone() {
                 let value = item.value.clone();
                 radio = radio.on_change(move |_, _, window, cx| handler(&value, window, cx));

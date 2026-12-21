@@ -16,20 +16,21 @@ use gpui_kit::{
     prelude::*,
     px,
 };
-use strata::{Layout, LayoutStyle, halo};
+use strata::{Layout, LayoutStyle};
 
 pub use gpui_kit::base::input::{InputEvent, InputState};
 
-use crate::components::field_frame::{disabled_shield, editor_style};
+use crate::components::field_frame::{FieldState, editor_style, field_frame};
 use crate::components::icon::{Icon, icon_svg};
 use crate::theme::colors;
-use crate::tokens::{Material, Radius, Size};
+use crate::tokens::{Radius, Size};
 
 #[derive(IntoElement)]
 pub struct Input {
     state: Entity<InputState>,
     size: Size,
     leading: Option<Icon>,
+    prefix: Option<gpui_kit::SharedString>,
     trailing: Option<Icon>,
     invalid: bool,
     disabled: bool,
@@ -42,6 +43,7 @@ impl Input {
             state: state.clone(),
             size: Size::Md,
             leading: None,
+            prefix: None,
             trailing: None,
             invalid: false,
             disabled: false,
@@ -61,6 +63,10 @@ impl Input {
         self.leading = Some(icon);
         self
     }
+    pub fn prefix(mut self, text: impl Into<gpui_kit::SharedString>) -> Self {
+        self.prefix = Some(text.into());
+        self
+    }
     pub fn trailing(mut self, icon: Icon) -> Self {
         self.trailing = Some(icon);
         self
@@ -75,6 +81,8 @@ impl Input {
         self
     }
 }
+
+super::field::editor_field_control!(Input);
 
 impl Layout for Input {
     fn layout_style(&mut self) -> &mut LayoutStyle {
@@ -96,13 +104,6 @@ impl RenderOnce for Input {
             }
         });
 
-        let (edge, ring) = if self.invalid {
-            (Some(c.danger.ring), Some(c.danger.ring_subtle))
-        } else if focused && !self.disabled {
-            (Some(c.ring_strong), Some(c.ring_subtle))
-        } else {
-            (None, None)
-        };
         let radius = Radius::Lg.px();
         let (height, gap, pad) = match self.size {
             Size::Sm => (px(28.), px(6.), px(8.)),
@@ -111,7 +112,6 @@ impl RenderOnce for Input {
         let state = self.state.clone();
         let id = self.state.entity_id();
         let group = gpui_kit::SharedString::from(format!("input-{id}"));
-        let hover_edge = c.shadow_ring_strong;
         let interactive = !self.disabled;
 
         let frame = InputBase::new(("input", id))
@@ -124,30 +124,20 @@ impl RenderOnce for Input {
             .items_center()
             .gap(gap)
             .px(pad)
-            .relative()
-            .rounded(Radius::Lg.px())
-            .bg(c.layer[2])
-            .text_color(c.fg_strong)
             .text_size(px(14.))
-            // A dimmed fill would show the shadow GPUI draws beneath it (CSS doesn't), so disabled drops it
-            .when(!self.disabled, |f| f.shadow(c.material_shadows(Material::Small)))
-            .when(self.disabled, |f| f.opacity(0.4))
             .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 if interactive {
                     state.update(cx, |state, cx| state.focus(window, cx));
                 }
             })
-            // The edge strengthens on hover (a group hover, since the edge is its own element), and a
-            // 2px halo sits outside it when focused or invalid
-            .group(group.clone())
-            .child(c.material_edge(radius, edge).id("edge").when(interactive && edge.is_none(), |e| {
-                e.group_hover(group.clone(), move |s| s.border_color(hover_edge))
-            }))
-            .when_some(ring, |f, color| f.child(halo(radius, 1., 2., color)))
+            .when_some(self.prefix, |f, text| {
+                f.child(div().flex_none().text_color(c.fg_subtle).child(super::wrapped_text::label(text, false)))
+            })
             .when_some(self.leading, |f, icon| f.child(icon_svg(icon.path(), c.fg_weak)))
             .child(div().flex_1().min_w_0().child(BaseInput::new(&self.state)))
-            .when_some(self.trailing, |f, icon| f.child(icon_svg(icon.path(), c.fg_weak)))
-            .when(self.disabled, |f| f.child(disabled_shield()));
+            .when_some(self.trailing, |f, icon| f.child(icon_svg(icon.path(), c.fg_weak)));
+        let frame =
+            field_frame(frame, &c, group, radius, FieldState { active: focused, invalid: self.invalid, disabled });
 
         self.layout.apply(frame)
     }

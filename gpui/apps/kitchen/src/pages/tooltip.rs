@@ -9,7 +9,7 @@ pub const INFO: PageInfo = PageInfo {
     slug: "tooltip",
     title: "Tooltip",
     group: Group::Overlays,
-    description: "A short label on hover or keyboard focus. Needs no setup.",
+    description: "A short label on hover or keyboard focus.",
     build: |_, cx| cx.new(|_| TooltipPage { disabled: true }).into(),
 };
 
@@ -26,8 +26,12 @@ impl Render for TooltipPage {
         let force_group =
             |group: TooltipGroup, open: &str| if open == "tooltip-group" { group.open_on(1) } else { group };
         let sections = vec![
+            Section::example().child(force(
+                Tooltip::new("workspace-tip", "Invite people to the workspace")
+                    .trigger(Button::new("workspace-invite", "Invite")),
+                "tooltip-invite",
+            )),
             Section::new("Icon buttons")
-                .description("The trigger still has its own accessible label.")
                 .child(force(
                     Tooltip::new("settings-tip", "Settings")
                         .trigger(Button::icon("settings", Icon::Settings, "Settings").variant(Variant::Ghost)),
@@ -42,6 +46,17 @@ impl Render for TooltipPage {
                         Button::icon("delete", Icon::Trash, "Delete").variant(Variant::Ghost).tone(Tone::Danger),
                     ),
                 ),
+            Section::new("Group").child(
+                TooltipGroup::new("formatting")
+                    .toolbar()
+                    .item(Button::icon("bold", Icon::Bold, "Bold").variant(Variant::Ghost), "Bold")
+                    .item(Button::icon("italic", Icon::Italic, "Italic").variant(Variant::Ghost), "Italic")
+                    .item(Button::icon("underline", Icon::Underline, "Underline").variant(Variant::Ghost), "Underline")
+                    .item(
+                        Button::icon("strike", Icon::Strikethrough, "Strikethrough").variant(Variant::Ghost),
+                        "Strikethrough",
+                    ),
+            ),
             Section::new("Sides").children(Side::ALL.map(|side| {
                 Tooltip::new(SharedString::from(format!("side-{}-tip", side.name())), format!("On the {}", side.name()))
                     .side(side)
@@ -61,7 +76,6 @@ impl Render for TooltipPage {
                     "tooltip-long",
                 )),
             Section::new("One tooltip for many targets")
-                .description("Pass the current target as reference and control open, e.g. for a large grid.")
                 .child(force_group(
                     // Like Dokedu's example, it follows the pointer right away
                     TooltipGroup::new("members-tip")

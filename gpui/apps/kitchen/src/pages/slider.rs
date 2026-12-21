@@ -12,6 +12,7 @@ pub const INFO: PageInfo = PageInfo {
 };
 
 pub struct SliderPage {
+    example: Entity<SliderState>,
     volume: Entity<SliderState>,
     small_volume: Entity<SliderState>,
     range: Entity<SliderState>,
@@ -23,6 +24,7 @@ pub struct SliderPage {
 impl SliderPage {
     fn new(cx: &mut Context<Self>) -> Self {
         Self {
+            example: cx.new(|_| SliderState::new().default_value(40.)),
             volume: cx.new(|_| SliderState::new().default_value(40.)),
             small_volume: cx.new(|_| SliderState::new().default_value(40.)),
             range: cx.new(|_| SliderState::new().step(5.).default_value((20., 80.))),
@@ -36,6 +38,9 @@ impl SliderPage {
 impl Render for SliderPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
+            Section::example().child(
+                Stack::column().w(px(288.)).child(Slider::new("example", &self.example).accessibility_label("Volume")),
+            ),
             Section::new("Sizes").column().child(
                 Stack::column()
                     .gap(Space::S4)

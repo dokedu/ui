@@ -48,6 +48,7 @@ struct Flow {
     align: Option<Align>,
     justify: Justify,
     wrap: bool,
+    clip: bool,
     scroll: bool,
     scroll_handle: Option<gpui_kit::ScrollHandle>,
 }
@@ -93,6 +94,9 @@ impl Flow {
             Justify::End => e.justify_end(),
             Justify::Between => e.justify_between(),
         };
+        if self.clip {
+            e = e.overflow_hidden();
+        }
         if self.wrap {
             e = e.flex_wrap();
         }
@@ -146,6 +150,11 @@ macro_rules! flow_methods {
             self.flow.justify = justify;
             self
         }
+        pub fn clip(mut self) -> Self {
+            self.flow.clip = true;
+            self
+        }
+
         pub fn wrap(mut self) -> Self {
             self.flow.wrap = true;
             self
@@ -275,6 +284,7 @@ pub struct Surface {
 
 #[derive(Clone, Copy)]
 enum SurfaceFill {
+    Tone(crate::tokens::Tone),
     Layer(Layer),
     Material(Material),
     Tint,
@@ -282,6 +292,9 @@ enum SurfaceFill {
 }
 
 impl Surface {
+    pub fn tone(tone: crate::tokens::Tone) -> Self {
+        Self::new(SurfaceFill::Tone(tone), Radius::Lg)
+    }
     pub fn layer(layer: Layer) -> Self {
         Self::new(SurfaceFill::Layer(layer), Radius::None)
     }
@@ -360,6 +373,8 @@ impl RenderOnce for Surface {
         let c = colors(window, cx);
         let el = self.flow.apply(div()).rounded(self.radius.px());
         let el = match self.fill {
+            SurfaceFill::Tone(crate::tokens::Tone::Neutral) => el.bg(c.neutral_fill[1]),
+            SurfaceFill::Tone(tone) => el.bg(c.tone(tone).solid),
             SurfaceFill::Layer(layer) => el.bg(c.layer[layer as usize]),
             SurfaceFill::Tint => el.bg(c.tint),
             SurfaceFill::Clear => el,
@@ -416,6 +431,7 @@ pub struct Text {
     mono: bool,
     tabular: bool,
     pretty: bool,
+    tight: bool,
     layout: LayoutStyle,
 }
 
@@ -436,6 +452,7 @@ impl Text {
             mono: false,
             tabular: false,
             pretty: false,
+            tight: false,
             layout: LayoutStyle::default(),
         }
     }
@@ -480,6 +497,12 @@ impl Text {
     /// One line, cut off with an ellipsis.
     pub fn truncate(mut self) -> Self {
         self.truncate = true;
+        self
+    }
+    /// Tailwind tracking-tight (-0.025em) for wrapping headings. Truncated labels
+    /// retain GPUI's built-in ellipsis and normal tracking.
+    pub fn tight(mut self) -> Self {
+        self.tight = true;
         self
     }
     pub fn mono(mut self) -> Self {
@@ -536,7 +559,7 @@ impl RenderOnce for Text {
             if self.truncate {
                 return self.layout.apply(el).child(content);
             }
-            return self.layout.apply(el).child(WrappedText::new(content));
+            return self.layout.apply(el).child(WrappedText::new(content).tight(self.tight));
         }
         let mut text = content.to_string();
         let font = |family: &str| Font {
@@ -563,7 +586,7 @@ impl RenderOnce for Text {
         if self.truncate {
             return self.layout.apply(el).child(StyledText::new(text).with_runs(runs));
         }
-        self.layout.apply(el).child(WrappedText::new(text.into()).with_runs(runs))
+        self.layout.apply(el).child(WrappedText::new(text.into()).tight(self.tight).with_runs(runs))
     }
 }
 

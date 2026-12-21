@@ -57,9 +57,11 @@ pub struct ListRow {
     title: Option<SharedString>,
     description: Option<SharedString>,
     wrap: bool,
+    indicator: Option<bool>,
     leading: Option<AnyElement>,
     trailing: SmallVec<[AnyElement; 1]>,
     children: SmallVec<[AnyElement; 1]>,
+    link: bool,
     selected: bool,
     disabled: bool,
     on_click: Option<ClickHandler>,
@@ -76,9 +78,11 @@ impl ListRow {
             title: None,
             description: None,
             wrap: false,
+            indicator: None,
             leading: None,
             trailing: SmallVec::new(),
             children: SmallVec::new(),
+            link: false,
             selected: false,
             disabled: false,
             on_click: None,
@@ -99,6 +103,11 @@ impl ListRow {
     /// Lets the title and description wrap instead of truncating.
     pub fn wrap(mut self) -> Self {
         self.wrap = true;
+        self
+    }
+    /// A status dot at the start; false leaves its space for alignment with neighbouring rows.
+    pub fn indicator(mut self, visible: bool) -> Self {
+        self.indicator = Some(visible);
         self
     }
     /// Something before the text, like an avatar or icon.
@@ -122,6 +131,13 @@ impl ListRow {
     }
     /// Makes the whole row clickable: it highlights on hover and takes keyboard focus.
     pub fn on_click(mut self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
+        self.link = false;
+        self.on_click = Some(Rc::new(handler));
+        self
+    }
+    /// A whole-row link, including a decorative trailing chevron. The caller handles navigation.
+    pub fn on_navigate(mut self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
+        self.link = true;
         self.on_click = Some(Rc::new(handler));
         self
     }
@@ -146,16 +162,24 @@ impl RenderOnce for ListRow {
         let menu = self.density == ListDensity::Menu;
         let gap = if menu { px(0.) } else { px(2.) };
 
+        let label = self.title.clone();
         let text = if self.title.is_some() || self.description.is_some() {
             let mut block = div().flex().flex_1().min_w_0();
             block = if menu { block.flex_row().items_baseline().gap(px(8.)) } else { block.flex_col().gap(px(2.)) };
             let truncate = |d: gpui_kit::Div| if self.wrap { d } else { d.truncate() };
             if let Some(title) = self.title {
-                let t = truncate(div().text_color(c.fg_strong).child(title));
+                let t = truncate(
+                    div().text_color(c.fg_strong).child(crate::components::wrapped_text::label(title, !self.wrap)),
+                );
                 block = block.child(if menu { t.flex_none().max_w_full().font_weight(FontWeight::MEDIUM) } else { t });
             }
             if let Some(description) = self.description {
-                block = block.child(truncate(div().min_w_0().text_color(c.fg_subtle).child(description)));
+                block = block.child(truncate(
+                    div()
+                        .min_w_0()
+                        .text_color(c.fg_subtle)
+                        .child(crate::components::wrapped_text::label(description, !self.wrap)),
+                ));
             }
             Some(block)
         } else {
@@ -172,7 +196,13 @@ impl RenderOnce for ListRow {
         let show_ring = interactive && focus.is_focused(window) && window.last_input_was_keyboard();
 
         let mut row = base::Button::new(self.id.clone())
-            .role(gpui_kit::Role::ListItem)
+            .role(if self.link {
+                gpui_kit::Role::Link
+            } else if self.on_click.is_some() {
+                gpui_kit::Role::Button
+            } else {
+                gpui_kit::Role::ListItem
+            })
             .focusable(interactive)
             .tab_stop(interactive)
             .track_focus(&focus)
@@ -186,6 +216,9 @@ impl RenderOnce for ListRow {
             .text_size(px(14.))
             .line_height(px(20.))
             .text_color(c.fg_strong);
+        if let Some(label) = label {
+            row = row.accessibility_label(label);
+        }
         row = match self.density {
             ListDensity::Comfortable => row.gap(px(12.)).px(px(12.)).py(px(12.)),
             ListDensity::Compact => row.gap(px(12.)).px(px(12.)).py(px(4.)).min_h(px(40.)),
@@ -214,6 +247,9 @@ impl RenderOnce for ListRow {
                 div().absolute().left(inset).right(inset).bottom(-(px(1.) + gap) / 2.).h(px(1.)).bg(c.border_subtle),
             );
         }
+        if let Some(show) = self.indicator {
+            row = row.child(div().flex_none().size(px(6.)).rounded_full().when(show, |d| d.bg(c.accent.solid)));
+        }
         if let Some(leading) = self.leading {
             row = row.child(div().flex().flex_none().items_center().child(leading));
         }
@@ -231,7 +267,9 @@ impl RenderOnce for ListRow {
                     .gap(px(8.))
                     .text_color(c.fg_subtle)
                     // Controls here stay separate from the row's own action
-                    .when(interactive, |d| d.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()))
+                    .when(interactive && !self.link, |d| {
+                        d.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    })
                     .children(self.trailing),
             );
         }

@@ -11,14 +11,14 @@ use std::rc::Rc;
 
 use gpui_kit::{
     App, ClickEvent, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString,
-    Styled, Window, base, div, px,
+    Styled, Window, base, div, prelude::*, px, rems,
 };
 use strata::{Layout, LayoutStyle, halo};
 
 use crate::components::icon::{Icon, icon_svg};
-use crate::components::wrapped_text::WrappedText;
+
 use crate::theme::colors;
-use crate::tokens::{Radius, TextSize};
+use crate::tokens::{Fg, Radius, TextSize};
 
 type ClickHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
@@ -28,6 +28,10 @@ pub struct Link {
     label: SharedString,
     size: TextSize,
     quiet: bool,
+    plain: Option<Fg>,
+    mono: bool,
+    truncate: bool,
+    unlinked: bool,
     current: bool,
     leading: Option<Icon>,
     trailing: Option<Icon>,
@@ -42,6 +46,10 @@ impl Link {
             label: label.into(),
             size: TextSize::Sm,
             quiet: false,
+            plain: None,
+            mono: false,
+            truncate: false,
+            unlinked: false,
             current: false,
             leading: None,
             trailing: None,
@@ -52,6 +60,29 @@ impl Link {
     pub fn size(mut self, size: TextSize) -> Self {
         self.size = size;
         self
+    }
+    /// Underline on hover while keeping the supplied foreground.
+    pub fn plain(mut self, fg: Fg) -> Self {
+        self.plain = Some(fg);
+        self
+    }
+    pub fn mono(mut self) -> Self {
+        self.mono = true;
+        self
+    }
+    pub fn truncate(mut self) -> Self {
+        self.truncate = true;
+        self
+    }
+    /// Static text with the same slots, outside the focus order.
+    pub fn unlinked(mut self) -> Self {
+        self.unlinked = true;
+        self
+    }
+    /// Open an external URL using the system browser.
+    pub fn href(self, url: impl Into<SharedString>) -> Self {
+        let url = url.into();
+        self.on_click(move |_, _, cx| cx.open_url(&url))
     }
     /// Secondary text that brightens on hover, without an underline.
     pub fn quiet(mut self) -> Self {
@@ -86,12 +117,35 @@ impl Layout for Link {
 impl RenderOnce for Link {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
-        let (text, hover) = if self.quiet {
+        let (text, hover) = if let Some(fg) = self.plain {
+            let text = super::layout::fg_color(&c, fg);
+            (text, text)
+        } else if self.quiet {
             (if self.current { c.fg_strong } else { c.fg_subtle }, c.fg_strong)
         } else {
             (c.accent.text, c.accent.text_strong)
         };
         let group = SharedString::from(format!("link-{}", self.id));
+        let icon_size = rems(self.size.metrics().0);
+        let label = div()
+            .min_w_0()
+            .when(self.mono, |d| d.font_family(super::layout::MONO))
+            .when(self.truncate, |d| d.truncate())
+            .child(super::wrapped_text::label(self.label, self.truncate));
+        if self.unlinked {
+            let icon = |i: Icon| icon_svg(i.path(), text).size(icon_size);
+            let row = self
+                .size
+                .apply(div())
+                .flex()
+                .items_center()
+                .gap(px(4.))
+                .text_color(text)
+                .children(self.leading.map(icon))
+                .child(label)
+                .children(self.trailing.map(icon));
+            return self.layout.apply(row).into_any_element();
+        }
         let focus = window
             .use_keyed_state(ElementId::NamedChild(self.id.clone().into(), "focus".into()), cx, |_, cx| {
                 cx.focus_handle()
@@ -118,18 +172,19 @@ impl RenderOnce for Link {
         if let Some(handler) = self.on_click {
             link = link.on_click(move |e, w, cx| handler(e, w, cx));
         }
-        let icon = |i: Icon| icon_svg(i.path(), text).group_hover(group.clone(), move |s| s.text_color(hover));
+        let icon =
+            |i: Icon| icon_svg(i.path(), text).size(icon_size).group_hover(group.clone(), move |s| s.text_color(hover));
         if let Some(i) = self.leading {
             link = link.child(icon(i));
         }
         // The label can wrap when the link is given a width (a table of contents entry)
-        link = link.child(div().min_w_0().child(WrappedText::new(self.label)));
+        link = link.child(label);
         if let Some(i) = self.trailing {
             link = link.child(icon(i));
         }
         if show_ring {
             link = link.child(halo(Radius::Sm.px(), 1., 2., c.accent.ring));
         }
-        self.layout.apply(link)
+        self.layout.apply(link).into_any_element()
     }
 }

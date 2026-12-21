@@ -18,6 +18,8 @@ struct Harness {
     confirmed: usize,
     alert_changes: Vec<bool>,
     drawer_open: bool,
+    flush: bool,
+    role: bool,
     dialog_open: bool,
     card_changes: Vec<bool>,
 }
@@ -37,6 +39,19 @@ impl Render for Harness {
             this.card_changes.push(*open);
             cx.notify();
         });
+        let owner = cx.entity().downgrade();
+        let drawer = Drawer::new("drawer", cx)
+            .open(self.drawer_open)
+            .on_open_change(cx.listener(|this, open: &bool, _, cx| {
+                this.drawer_open = *open;
+                cx.notify();
+            }))
+            .title("Team settings");
+        let drawer = if self.flush {
+            drawer.flush().side(DrawerSide::Left).size(DrawerSize::Sm).child(Sidebar::new("drawer-nav").w_full())
+        } else {
+            drawer.child(Button::new("drawer-inside", "Inside"))
+        };
         Screen::new()
             .child(
                 Stack::column()
@@ -93,16 +108,7 @@ impl Render for Harness {
                         this.drawer_open = true;
                         cx.notify();
                     })))
-                    .child(
-                        Drawer::new("drawer", cx)
-                            .open(self.drawer_open)
-                            .on_open_change(cx.listener(|this, open: &bool, _, cx| {
-                                this.drawer_open = *open;
-                                cx.notify();
-                            }))
-                            .title("Team settings")
-                            .child(Button::new("drawer-inside", "Inside")),
-                    )
+                    .child(drawer)
                     .child(Button::new("open-dialog", "Dialog").on_click(cx.listener(|this, _, _, cx| {
                         this.dialog_open = true;
                         cx.notify();
@@ -115,6 +121,24 @@ impl Render for Harness {
                                 cx.notify();
                             }))
                             .title("Rename"),
+                    )
+                    .child(
+                        Dropdown::new("columns", Button::new("columns-trigger", "Columns"))
+                            .item(MenuItem::new("name", "Name").checked(true).disabled(true))
+                            .item(MenuItem::new("role", "Role").checked(self.role).keep_open().on_select(
+                                move |_, cx| {
+                                    _ = owner.update(cx, |this, cx| {
+                                        this.role = !this.role;
+                                        cx.notify();
+                                    });
+                                },
+                            )),
+                    )
+                    .child(
+                        TooltipGroup::new("format")
+                            .toolbar()
+                            .item(Button::new("bold", "Bold"), "Bold")
+                            .item(Button::new("italic", "Italic"), "Italic"),
                     )
                     .child(Button::new("show-toast", "Toast").on_click(|_, _, cx| {
                         toast(Toast::success("Changes saved"), cx);
@@ -374,6 +398,85 @@ fn drawer_sits_at_the_right_edge_and_closes_on_escape(cx: &mut TestAppContext) {
     })
     .unwrap();
     harness.read_with(cx, |h, _| assert!(!h.drawer_open));
+}
+
+#[gpui_kit::test]
+fn flush_drawer_gives_the_sidebar_the_whole_body(cx: &mut TestAppContext) {
+    let (window, harness) = open(cx);
+    harness.update(cx, |h, cx| {
+        h.flush = true;
+        h.drawer_open = true;
+        cx.notify();
+    });
+    cx.update_window(window, |_, window, cx| window.render_frame(cx)).unwrap();
+    wait(cx, 300);
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        let body = window.find(part("drawer", "body")).bounds();
+        assert_eq!(body.origin.x, px(12.));
+        assert_eq!(body.size.width, px(384.));
+        assert_eq!(window.find("drawer-nav").bounds(), body);
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
+fn checkbox_items_toggle_without_dismissing_the_menu(cx: &mut TestAppContext) {
+    let (window, harness) = open(cx);
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        window.click("columns-trigger", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    cx.update_window(window, |_, window, cx| {
+        window.press("down", cx);
+        window.render_frame(cx);
+        assert_eq!(window.find("role").focused(), Some(true));
+    })
+    .unwrap();
+    cx.update_window(window, |_, window, cx| window.press("enter", cx)).unwrap();
+    harness.read_with(cx, |h, _| assert!(h.role));
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        window.click("role", cx);
+        window.render_frame(cx);
+        assert!(window.try_find("role").is_some());
+    })
+    .unwrap();
+    harness.read_with(cx, |h, _| assert!(!h.role));
+}
+
+#[gpui_kit::test]
+fn toolbar_tooltips_skip_the_delay_on_quick_reentry(cx: &mut TestAppContext) {
+    let (window, _) = open(cx);
+    let tip = ElementId::NamedChild(Arc::new(part("format", "panel")), "tooltip".into());
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        window.hover("bold", cx);
+        window.render_frame(cx);
+        assert!(window.try_find(tip.clone()).is_none());
+    })
+    .unwrap();
+    wait(cx, 350);
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find(tip.clone()).is_some());
+        window.hover("elsewhere", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    wait(cx, 120);
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find(tip.clone()).is_none());
+        window.hover("italic", cx);
+        window.render_frame(cx);
+        window.render_frame(cx);
+        let target = window.find("italic").bounds();
+        assert!((window.find(tip).bounds().center().x - target.center().x).abs() < px(1.));
+    })
+    .unwrap();
 }
 
 #[gpui_kit::test]

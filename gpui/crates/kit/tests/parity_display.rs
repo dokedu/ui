@@ -18,6 +18,8 @@ struct Harness {
     plain_open: bool,
     chevron_open: bool,
     disabled_requests: usize,
+    navigations: usize,
+    single_changes: Vec<Vec<SharedString>>,
 }
 
 impl Render for Harness {
@@ -76,7 +78,25 @@ impl Render for Harness {
                         .id("broken")
                         .src(std::path::PathBuf::from("/nonexistent/strata-avatar-missing.png")),
                 )
-                .child(Avatar::new("Ada Lovelace").id("plain-avatar")),
+                .child(Avatar::new("Ada Lovelace").id("plain-avatar"))
+                .child(
+                    Accordion::new("required")
+                        .open(["first"])
+                        .collapsible(false)
+                        .on_change(
+                            cx.listener(|this, open: &Vec<SharedString>, _, _| this.single_changes.push(open.clone())),
+                        )
+                        .item(AccordionItem::new("first", "First").child(Text::new("One")))
+                        .item(AccordionItem::new("second", "Second").child(Text::new("Two"))),
+                )
+                .child(
+                    List::new().row(
+                        ListRow::new("page-link")
+                            .title("Button")
+                            .on_navigate(cx.listener(|this, _, _, _| this.navigations += 1))
+                            .trailing(Chevron::new(ChevronDirection::Right)),
+                    ),
+                ),
         )
     }
 }
@@ -242,3 +262,34 @@ fn arrow_keys_move_between_enabled_accordion_triggers(cx: &mut TestAppContext) {
 }
 
 mod support;
+
+#[gpui_kit::test]
+fn required_accordion_only_requests_a_different_item(cx: &mut TestAppContext) {
+    let (window, harness) = open(cx, true);
+    for id in ["first", "second"] {
+        cx.update_window(window, |_, window, cx| {
+            window.render_frame(cx);
+            window.click(id, cx);
+        })
+        .unwrap();
+    }
+    harness.read_with(cx, |h, _| assert_eq!(h.single_changes, vec![vec![SharedString::from("second")]]));
+}
+
+#[gpui_kit::test]
+fn list_link_activates_from_the_chevron_and_keyboard(cx: &mut TestAppContext) {
+    let (window, harness) = open(cx, true);
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        let width = window.find("page-link").bounds().size.width;
+        window.click_at("page-link", point(width - px(20.), px(22.)), cx);
+    })
+    .unwrap();
+    harness.read_with(cx, |h, _| assert_eq!(h.navigations, 1));
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        window.press("enter", cx);
+    })
+    .unwrap();
+    harness.read_with(cx, |h, _| assert_eq!(h.navigations, 2));
+}

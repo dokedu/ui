@@ -15,29 +15,20 @@ pub struct BadgePage;
 
 impl Render for BadgePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let variants = [
-            (BadgeVariant::Soft, "Variant: soft"),
-            (BadgeVariant::Solid, "Variant: solid"),
-            (BadgeVariant::Outline, "Variant: outline"),
-        ];
+        let variants =
+            [(BadgeVariant::Soft, "Soft"), (BadgeVariant::Solid, "Solid"), (BadgeVariant::Outline, "Outline")];
         let mut sections: Vec<Section> = variants
             .map(|(variant, title)| {
                 Section::new(title).children(Tone::ALL.map(|tone| Badge::new(tone.name()).variant(variant).tone(tone)))
             })
             .into_iter()
             .collect();
-        sections.push(
-            Section::new("Sizes")
-                .child(Badge::new("Medium"))
-                .child(Badge::new("Small").size(Size::Sm))
-                .child(Badge::new("12").tone(Tone::Info).variant(BadgeVariant::Solid))
-                .child(Badge::new("12").tone(Tone::Info).variant(BadgeVariant::Solid).size(Size::Sm)),
-        );
+        sections.insert(0, Section::example().child(Badge::new("Team")));
         sections.push(
             Section::new("With an icon")
                 .child(Badge::new("Active").tone(Tone::Success).leading(Icon::Check))
                 .child(Badge::new("Expiring").tone(Tone::Warning).variant(BadgeVariant::Outline).leading(Icon::Warning))
-                .child(Badge::new("Team").size(Size::Sm).leading(Icon::Users)),
+                .child(Badge::new("Team").leading(Icon::Users)),
         );
         page(&INFO, sections, window, cx)
     }

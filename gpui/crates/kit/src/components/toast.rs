@@ -431,6 +431,7 @@ impl RenderOnce for ToastViewport {
             };
             let parts = Parts {
                 focus: toast_focus.get(&id).cloned(),
+                reduced: cx.reduce_motion(),
                 bumps: bumps.get(&id).copied().unwrap_or(0),
                 swipe: swipe.filter(|s| s.id == id),
                 width,
@@ -489,6 +490,7 @@ struct Parts {
     focus: Option<FocusHandle>,
     /// Repeats so far; each one pulses the toast.
     bumps: u32,
+    reduced: bool,
     swipe: Option<Swipe>,
     width: Pixels,
 }
@@ -570,7 +572,7 @@ fn render_toast(
                 .flex()
                 .flex_col()
                 .gap(px(2.))
-                .child(div().text_color(c.fg_strong).child(t.title))
+                .child(div().text_color(c.fg_strong).child(WrappedText::new(t.title)))
                 .when_some(t.description, |d, desc| {
                     d.child(div().text_color(c.fg_subtle).child(WrappedText::new(desc)))
                 }),
@@ -582,7 +584,7 @@ fn render_toast(
         .rounded(radius)
         .bg(c.layer[2])
         .relative()
-        .shadow(c.material_shadows(Material::Large))
+        .shadow(c.material_shadows(Material::Menu))
         .child(c.material_edge(radius, None))
         .text_size(px(14.))
         .line_height(px(20.))
@@ -601,7 +603,7 @@ fn render_toast(
     // then back). GPUI can't scale, so the surface grows by the same amount around its content.
     let width = parts.width;
     let panel = div().child(panel);
-    let panel = if parts.bumps > 0 {
+    let panel = if parts.bumps > 0 && !parts.reduced {
         panel
             .with_animation(
                 ElementId::NamedChild(ElementId::Integer(id).into(), format!("bump-{}", parts.bumps).into()),
@@ -639,14 +641,20 @@ fn render_toast(
         shell = shell.track_focus(&focus.clone().tab_stop(true));
     }
 
+    if parts.reduced {
+        return shell.into_any_element();
+    }
+
     // Pops in when it arrives and out when it closes (a fade; GPUI can't scale)
     let (key, from, to, duration, easing) = match status {
         base::ToastTransitionStatus::Ending => ("out", 1., 0., POP_OUT, ease_in()),
         _ => ("in", 0., 1., POP_IN, ease_out()),
     };
-    shell.with_animation(
-        ElementId::NamedChild(ElementId::Integer(id).into(), key.into()),
-        Animation::new(duration),
-        move |el, delta| el.opacity(from + (to - from) * easing.sample(delta)),
-    )
+    shell
+        .with_animation(
+            ElementId::NamedChild(ElementId::Integer(id).into(), key.into()),
+            Animation::new(duration),
+            move |el, delta| el.opacity(from + (to - from) * easing.sample(delta)),
+        )
+        .into_any_element()
 }

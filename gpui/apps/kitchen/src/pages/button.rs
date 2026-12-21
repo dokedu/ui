@@ -7,11 +7,13 @@ pub const INFO: PageInfo = PageInfo {
     slug: "button",
     title: "Button",
     group: Group::Actions,
-    description: "Actions and links. Outline is the default; solid is for the one main action.",
+    description: "Actions and links.",
     build: |_, cx| cx.new(|_| ButtonPage).into(),
 };
 
 pub struct ButtonPage;
+
+const SIZES: [(Size, &str); 3] = [(Size::Md, "Medium"), (Size::Sm, "Small"), (Size::Inline, "Inline")];
 
 fn id(parts: impl std::fmt::Display) -> SharedString {
     SharedString::from(parts.to_string())
@@ -22,12 +24,12 @@ impl Render for ButtonPage {
         let mut sections: Vec<Section> = Tone::ALL
             .map(|tone| {
                 Section::new(match tone {
-                    Tone::Neutral => "Tone: neutral",
-                    Tone::Danger => "Tone: danger",
-                    Tone::Success => "Tone: success",
-                    Tone::Warning => "Tone: warning",
-                    Tone::Info => "Tone: info",
-                    Tone::Purple => "Tone: purple",
+                    Tone::Neutral => "Neutral",
+                    Tone::Danger => "Danger",
+                    Tone::Success => "Success",
+                    Tone::Warning => "Warning",
+                    Tone::Info => "Info",
+                    Tone::Purple => "Purple",
                 })
                 .children(Variant::ALL.map(|variant| {
                     Button::new(id(format_args!("{}-{}", tone.name(), variant.name())), variant.name())
@@ -38,90 +40,60 @@ impl Render for ButtonPage {
             .into_iter()
             .collect();
 
-        sections.push(Section::new("Sizes").children(Size::ALL.map(|size| {
-            Button::new(id(format_args!("size-{}", size.name())), format!("Size {}", size.name())).size(size)
-        })));
+        sections.insert(0, Section::example().child(Button::new("invite", "Invite people")));
+        sections.push(Section::new("Sizes").children(
+            SIZES.map(|(size, label)| Button::new(id(format_args!("size-{}", size.name())), label).size(size)),
+        ));
         sections.push(
             Section::new("Icons")
-                .description("Icon-only buttons are square and need an aria-label.")
                 .child(Button::new("icons-new", "New").variant(Variant::Solid).leading(Icon::Plus))
                 .child(Button::new("icons-options", "Options").trailing(ChevronDirection::Down))
-                .children(Size::ALL.map(|size| {
+                .children(SIZES.map(|(size, _)| {
                     Button::icon(id(format_args!("icons-gear-{}", size.name())), Icon::Settings, "Settings")
                         .variant(Variant::Ghost)
                         .size(size)
                 })),
         );
-        sections.push(
-            Section::new("Leading and trailing")
-                .description("Slots are a square box with even padding around it: icons sit centered, avatars fill it.")
-                .column()
-                .children(Size::ALL.map(|size| {
-                    Stack::row()
-                        .gap(Space::S2)
-                        .child(
-                            Button::new(id(format_args!("lt-new-{}", size.name())), "New")
-                                .size(size)
-                                .leading(Icon::Plus),
-                        )
-                        .child(
-                            Button::new(id(format_args!("lt-options-{}", size.name())), "Options")
-                                .size(size)
-                                .trailing(ChevronDirection::Down),
-                        )
-                        .child(
-                            Button::new(id(format_args!("lt-ada-{}", size.name())), "Ada Lovelace")
-                                .size(size)
-                                .variant(Variant::Ghost)
-                                .leading(Avatar::new("Ada Lovelace")),
-                        )
-                        .child(
-                            Button::new(id(format_args!("lt-acme-{}", size.name())), "Acme")
-                                .size(size)
-                                .variant(Variant::Ghost)
-                                .leading(Avatar::new("Acme").square())
-                                .trailing(ChevronDirection::UpDown),
-                        )
-                })),
-        );
-        sections.push(
-            Section::new("Narrow")
-                .description("Same height, less horizontal room. Normal, then narrow, per size.")
-                .column()
-                .children(Size::ALL.map(|size| {
-                    Stack::row()
-                        .gap(Space::S2)
-                        .child(
-                            Button::icon(
-                                id(format_args!("narrow-i-{}", size.name())),
-                                ChevronDirection::UpDown,
-                                "More",
-                            )
-                            .size(size),
-                        )
-                        .child(
-                            Button::icon(
-                                id(format_args!("narrow-in-{}", size.name())),
-                                ChevronDirection::UpDown,
-                                "More",
-                            )
-                            .size(size)
-                            .narrow(),
-                        )
-                        .child(
-                            Button::new(id(format_args!("narrow-t-{}", size.name())), format!("Size {}", size.name()))
-                                .size(size),
-                        )
-                        .child(
-                            Button::new(id(format_args!("narrow-tn-{}", size.name())), format!("Size {}", size.name()))
-                                .size(size)
-                                .narrow(),
-                        )
-                })),
-        );
+        sections.push(Section::new("Leading and trailing").column().children(SIZES.map(|(size, _)| {
+            Stack::row()
+                .gap(Space::S2)
+                .child(Button::new(id(format_args!("lt-new-{}", size.name())), "New").size(size).leading(Icon::Plus))
+                .child(
+                    Button::new(id(format_args!("lt-options-{}", size.name())), "Options")
+                        .size(size)
+                        .trailing(ChevronDirection::Down),
+                )
+                .child(
+                    Button::new(id(format_args!("lt-ada-{}", size.name())), "Ada Lovelace")
+                        .size(size)
+                        .variant(Variant::Ghost)
+                        .leading(Avatar::new("Ada Lovelace")),
+                )
+                .child(
+                    Button::new(id(format_args!("lt-acme-{}", size.name())), "Acme")
+                        .size(size)
+                        .variant(Variant::Ghost)
+                        .leading(Avatar::new("Acme").square())
+                        .trailing(ChevronDirection::UpDown),
+                )
+        })));
+        sections.push(Section::new("Narrow").column().children(SIZES.map(|(size, label)| {
+            Stack::row()
+                .gap(Space::S2)
+                .child(
+                    Button::icon(id(format_args!("narrow-i-{}", size.name())), ChevronDirection::UpDown, "More")
+                        .size(size),
+                )
+                .child(
+                    Button::icon(id(format_args!("narrow-in-{}", size.name())), ChevronDirection::UpDown, "More")
+                        .size(size)
+                        .narrow(),
+                )
+                .child(Button::new(id(format_args!("narrow-t-{}", size.name())), label).size(size))
+                .child(Button::new(id(format_args!("narrow-tn-{}", size.name())), label).size(size).narrow())
+        })));
         sections.push(
             Section::new("Loading")
-                .description("Keeps its width; the loader sits over the hidden content.")
                 .children(Variant::ALL.map(|variant| {
                     Button::new(id(format_args!("loading-{}", variant.name())), "Save changes")
                         .variant(variant)
@@ -133,10 +105,13 @@ impl Render for ButtonPage {
             Section::new("States")
                 .child(Button::new("state-disabled", "Disabled").disabled(true))
                 .child(Button::new("state-disabled-solid", "Disabled").variant(Variant::Solid).disabled(true))
-                .child(Button::new("state-link", "As a link").href("https://dokedu.org"))
+                .child(Button::new("state-link", "As a link").on_click(super::link::navigate("overview")))
                 .child(
                     Stack::column().w(px(256.)).child(Button::new("state-spread", "Spread to the full width").spread()),
-                ),
+                )
+                .child(Stack::column().w(px(256.)).child(
+                    Button::new("state-centered", "Spread and centered").variant(Variant::Solid).spread_center(),
+                )),
         );
         page(&INFO, sections, window, cx)
     }

@@ -56,6 +56,14 @@ impl Render for Harness {
                     },
                 )))
                 .child(Switch::new("switch-off").label("Off").disabled(true).on_change(count_disabled(cx)))
+                .child(Field::new().label("Public profile").w(px(288.)).control(
+                    Switch::new("field-switch").checked(self.switch_on).on_change(cx.listener(
+                        |this, on: &bool, _, cx| {
+                            this.switch_on = *on;
+                            cx.notify();
+                        },
+                    )),
+                ))
                 .child(Toggle::new("toggle", "Pin").pressed(self.pressed).on_change(cx.listener(
                     |this, pressed: &bool, _, cx| {
                         this.pressed = *pressed;
@@ -66,6 +74,20 @@ impl Render for Harness {
                 .child(
                     RadioGroup::new("roles")
                         .item(RadioItem::new("member", "Member"))
+                        .item(RadioItem::new("admin", "Admin"))
+                        .item(RadioItem::new("owner", "Owner").disabled(true))
+                        .value(self.role.clone())
+                        .on_change(cx.listener(|this, value: &SharedString, _, cx| {
+                            this.role = value.clone();
+                            cx.notify();
+                        })),
+                )
+                .child(
+                    RadioGroup::new("cards")
+                        .joined()
+                        .horizontal()
+                        .w(px(600.))
+                        .item(RadioItem::new("member", "Member").leading(Icon::User).description("Read only"))
                         .item(RadioItem::new("admin", "Admin"))
                         .item(RadioItem::new("owner", "Owner").disabled(true))
                         .value(self.role.clone())
@@ -165,6 +187,16 @@ fn checkbox_toggles_with_space_once_focused(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn switch_field_label_toggles_the_control(cx: &mut TestAppContext) {
+    let (window, harness) = open(cx);
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        window.click(child("field-switch", "field-label"), cx);
+    })
+    .unwrap();
+    harness.read_with(cx, |h, _| assert!(h.switch_on));
+}
+#[gpui_kit::test]
 fn switch_and_toggle_flip_on_click(cx: &mut TestAppContext) {
     let (window, harness) = open(cx);
     cx.update_window(window, |_, window, cx| {
@@ -236,6 +268,33 @@ fn radio_selects_on_click_and_arrows_skip_disabled_items(cx: &mut TestAppContext
     harness.read_with(cx, |h, _| assert_eq!(h.role, "admin", "Up wraps back past the disabled item"));
 }
 
+#[gpui_kit::test]
+fn joined_radio_cards_share_edges_and_skip_disabled_options(cx: &mut TestAppContext) {
+    let (window, harness) = open(cx);
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        let first = window.find(child("cards", "member")).bounds();
+        let second = window.find(child("cards", "admin")).bounds();
+        assert_eq!(first.right(), second.left());
+        assert_eq!(first.size.height, second.size.height);
+        assert!(first.size.height >= px(66.));
+        window.click(child("cards", "owner"), cx);
+    })
+    .unwrap();
+    harness.read_with(cx, |h, _| assert_eq!(h.role, "member"));
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        window.click(child("cards", "admin"), cx);
+    })
+    .unwrap();
+    harness.read_with(cx, |h, _| assert_eq!(h.role, "admin"));
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        window.press("right", cx);
+    })
+    .unwrap();
+    harness.read_with(cx, |h, _| assert_eq!(h.role, "member"));
+}
 #[gpui_kit::test]
 fn slider_thumb_moves_with_the_keyboard(cx: &mut TestAppContext) {
     let (window, harness) = open(cx);

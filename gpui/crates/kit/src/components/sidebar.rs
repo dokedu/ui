@@ -20,7 +20,7 @@ use std::rc::Rc;
 
 use gpui_kit::{
     AnyElement, App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
-    SharedString, StatefulInteractiveElement as _, Styled, Window, base, div, prelude::*, px,
+    SharedString, Styled, Window, base, div, prelude::*, px,
 };
 use strata::{Layout, LayoutStyle, halo};
 
@@ -35,6 +35,7 @@ pub struct SidebarLink {
     key: SharedString,
     label: SharedString,
     leading: Option<Icon>,
+    decoration: Option<AnyElement>,
     trailing: Option<Icon>,
     count: Option<usize>,
     indicator: bool,
@@ -49,6 +50,7 @@ impl SidebarLink {
             key: key.into(),
             label: label.into(),
             leading: None,
+            decoration: None,
             trailing: None,
             count: None,
             indicator: false,
@@ -57,6 +59,10 @@ impl SidebarLink {
     }
     pub fn leading(mut self, icon: Icon) -> Self {
         self.leading = Some(icon);
+        self
+    }
+    pub fn decoration(mut self, element: impl IntoElement) -> Self {
+        self.decoration = Some(element.into_any_element());
         self
     }
     /// A quiet icon at the end, instead of a count.
@@ -120,9 +126,12 @@ impl SidebarGroup {
 #[derive(IntoElement)]
 pub struct Sidebar {
     id: ElementId,
+    pub(super) reserve_toggle: bool,
+    pub(super) inset: bool,
+    standalone: bool,
     bordered: bool,
     radius: Radius,
-    selected: Option<SharedString>,
+    pub(super) selected: Option<SharedString>,
     on_select: Option<SelectHandler>,
     header: Vec<AnyElement>,
     groups: Vec<SidebarGroup>,
@@ -135,6 +144,9 @@ impl Sidebar {
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
+            reserve_toggle: false,
+            inset: true,
+            standalone: false,
             bordered: false,
             radius: Radius::None,
             selected: None,
@@ -145,6 +157,29 @@ impl Sidebar {
             footer_links: Vec::new(),
             layout: LayoutStyle::default(),
         }
+    }
+    /// A compact workspace trigger with a searchable menu. Supply options and callbacks on the combobox.
+    pub fn workspace(
+        id: impl Into<ElementId>,
+        value: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+    ) -> super::Combobox {
+        let id = id.into();
+        let label = label.into();
+        super::Combobox::new(id.clone()).value(Some(value)).search_placeholder("Search workspaces…").trigger(
+            super::Button::new(ElementId::NamedChild(id.into(), "trigger".into()), label.clone())
+                .leading(super::Avatar::new(label).square().size(crate::Size::Sm))
+                .trailing(ChevronDirection::UpDown)
+                .variant(super::Variant::Ghost)
+                .narrow()
+                .min_w_0(),
+        )
+    }
+    /// Renders the groups at their natural height on the enclosing surface.
+    pub fn standalone_group(mut self) -> Self {
+        self.inset = false;
+        self.standalone = true;
+        self
     }
     /// A 1px line on the right, against the page next to it.
     pub fn bordered(mut self) -> Self {
@@ -279,8 +314,12 @@ fn link_row(
         }
         row = row.child(slot);
     }
-    row = row.child(div().relative().flex_1().min_w_0().px(px(4.)).truncate().child(link.label));
-    if let Some(icon) = link.trailing {
+    row = row.child(
+        div().relative().flex_1().min_w_0().px(px(4.)).truncate().child(super::wrapped_text::label(link.label, true)),
+    );
+    if let Some(el) = link.decoration {
+        row = row.child(div().relative().flex_none().px(px(4.)).child(el));
+    } else if let Some(icon) = link.trailing {
         row = row.child(
             div().relative().flex().flex_none().items_center().px(px(4.)).child(icon_svg(icon.path(), c.fg_weak)),
         );
@@ -312,7 +351,7 @@ fn label_row(label: SharedString, c: &Colors) -> gpui_kit::Div {
         .px(px(10.))
         .text_size(px(14.))
         .text_color(c.fg_subtle)
-        .child(label)
+        .child(super::wrapped_text::label(label, true))
 }
 
 impl RenderOnce for Sidebar {
@@ -322,28 +361,33 @@ impl RenderOnce for Sidebar {
             .id(self.id.clone())
             .flex()
             .flex_col()
-            .h_full()
+            .when(!self.standalone, |d| d.h_full())
             .w(px(256.))
             .flex_none()
             .rounded(self.radius.px())
-            .bg(c.layer[0])
+            .when(!self.standalone, |d| d.bg(c.layer[0]))
             .text_color(c.fg_strong);
         if self.bordered {
             nav = nav.border_r_1().border_color(c.border_subtle);
         }
         if !self.header.is_empty() {
-            nav = nav.child(div().flex().flex_col().flex_none().gap(px(4.)).p(px(8.)).children(self.header));
+            nav = nav.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .flex_none()
+                    .h(px(48.))
+                    .mt(px(if self.inset { 6. } else { 0. }))
+                    .gap(px(4.))
+                    .pl(px(8.))
+                    .pr(px(if self.reserve_toggle { 44. } else { 8. }))
+                    .children(self.header),
+            );
         }
 
-        let mut content = div()
-            .id(ElementId::NamedChild(self.id.clone().into(), "content".into()))
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll();
+        let mut content = div().flex().flex_none().flex_col();
         for group in self.groups {
-            let mut g = div().flex().flex_col().min_w_0().gap(px(1.)).p(px(8.));
+            let mut g = div().flex_none().flex().flex_col().min_w_0().gap(px(1.)).p(px(8.));
             let open = if group.collapsible {
                 let state = window.use_keyed_state(
                     SharedString::from(format!("sidebar-group-open-{}", group.id)),
@@ -381,7 +425,7 @@ impl RenderOnce for Sidebar {
                                 cx.notify();
                             })
                         })
-                        .child(div().min_w_0().truncate().child(label))
+                        .child(div().min_w_0().truncate().child(super::wrapped_text::label(label, true)))
                         .child(Chevron::new(if open { ChevronDirection::Down } else { ChevronDirection::Right }))
                         .when(show_ring, |b| b.child(halo(Radius::Lg.px(), 0., 2., c.ring_strong))),
                 );
@@ -399,7 +443,12 @@ impl RenderOnce for Sidebar {
             }
             content = content.child(g);
         }
-        nav = nav.child(content);
+        nav = if self.standalone {
+            nav.child(content)
+        } else {
+            let id = ElementId::NamedChild(self.id.into(), "content".into());
+            nav.child(super::ScrollArea::new(id).flex_1().child(content))
+        };
 
         if !self.footer.is_empty() || !self.footer_links.is_empty() {
             let mut footer = div().flex().flex_col().flex_none().gap(px(1.)).p(px(8.)).children(self.footer);

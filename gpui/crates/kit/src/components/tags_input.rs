@@ -101,9 +101,9 @@ impl TagsInput {
         self.placeholder = Some(placeholder.into());
         self
     }
-    /// The most tags allowed; typing more does nothing.
+    /// The most tags allowed. Zero removes the limit.
     pub fn max(mut self, max: usize) -> Self {
-        self.max = Some(max);
+        self.max = (max > 0).then_some(max);
         self
     }
     /// Allows the same tag twice. Off by default.
@@ -147,6 +147,13 @@ impl RenderOnce for TagsInput {
         let armed = entry.read(cx).armed.filter(|ix| *ix < self.tags.len());
         let focused = input.read(cx).focus_handle(cx).is_focused(window);
         let placeholder = self.placeholder.clone().unwrap_or_default();
+        // CSS reserves one ch per placeholder character plus the entry's horizontal padding.
+        let entry_min = if placeholder.is_empty() {
+            px(80.)
+        } else {
+            let zero = window.text_system().shape_line("0".into(), px(14.), &[window.text_style().to_run(1)], None);
+            zero.width() * placeholder.encode_utf16().count() as f32 + px(12.)
+        };
         input.update(cx, |state, cx| {
             state.set_editor_style(editor_style(&c));
             if state.presentation().placeholder() != &placeholder {
@@ -338,7 +345,7 @@ impl RenderOnce for TagsInput {
                 div()
                     .id(SharedString::from(format!("{id}-entry")))
                     .flex_1()
-                    .min_w(px(80.))
+                    .min_w(entry_min)
                     .h(chip_h)
                     .px(entry_px)
                     .flex()

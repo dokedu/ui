@@ -40,6 +40,7 @@ impl ProgressPage {
 impl Render for ProgressPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
+            Section::example().child(Progress::new("upload").value(60.).label("Uploading files")),
             Section::new("Live").child(Progress::new("live").value(self.value).label("Uploading files")),
             Section::new("Tones").child(Stack::column().w_full().gap(Space::S3).children(Tone::ALL.map(|tone| {
                 Progress::new(SharedString::from(format!("tone-{}", tone.name())))
@@ -53,9 +54,7 @@ impl Render for ProgressPage {
                     .value(40.)
                     .label(format!("Size {}", size.name()))
             }))),
-            Section::new("Indeterminate")
-                .description("No value: the end isn't known yet.")
-                .child(Progress::new("indeterminate").label("Preparing export")),
+            Section::new("Indeterminate").child(Progress::new("indeterminate").label("Preparing export")),
         ];
         page(&INFO, sections, window, cx)
     }

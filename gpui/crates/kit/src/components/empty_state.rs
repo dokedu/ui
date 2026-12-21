@@ -8,17 +8,12 @@
 //!     .action(Button::new("compose", "Compose").variant(Variant::Solid))
 //! ```
 
-use gpui_kit::{
-    AnyElement, App, FontWeight, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled, Window, div, px,
-    svg,
-};
+use gpui_kit::{AnyElement, App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled, Window, div, px};
 use smallvec::SmallVec;
 use strata::{Layout, LayoutStyle};
 
-use crate::components::icon::Icon;
-use crate::components::wrapped_text::WrappedText;
-use crate::theme::colors;
-use crate::tokens::{Material, Radius};
+use crate::components::{Icon, Text, ToneIcon, ToneIconSize, ToneIconVariant};
+use crate::tokens::{Fg, TextSize, Weight};
 
 #[derive(IntoElement)]
 pub struct EmptyState {
@@ -69,40 +64,16 @@ impl Layout for EmptyState {
 }
 
 impl RenderOnce for EmptyState {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
-        let align = |d: gpui_kit::Div| if self.start { d.items_start() } else { d.items_center() };
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let align = |d: gpui_kit::Div| if self.start { d.items_start() } else { d.items_center().text_center() };
         let mut top = align(div().flex().flex_col().gap(px(12.)));
         if let Some(icon) = self.icon {
-            let radius = Radius::Lg.px();
-            top = top.child(
-                div()
-                    .relative()
-                    .size(px(40.))
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .rounded(radius)
-                    .bg(c.layer[2])
-                    .shadow(c.material_shadows(Material::Small))
-                    .child(c.material_edge(radius, None))
-                    .child(svg().path(icon.path()).size(px(20.)).text_color(c.fg_subtle)),
-            );
+            top = top.child(ToneIcon::new(icon).variant(ToneIconVariant::Outline).size(ToneIconSize::Lg));
         }
-        let mut text = align(div().flex().flex_col().gap(px(4.)));
-        text = text.child(
-            div()
-                .text_size(px(16.))
-                .line_height(px(24.))
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(c.fg_strong)
-                .when_center(!self.start)
-                .child(self.title),
-        );
+        let mut text = align(div().flex().flex_col().gap(px(4.)))
+            .child(Text::new(self.title).pretty().size(TextSize::Base).weight(Weight::Medium).color(Fg::Strong));
         if let Some(description) = self.description {
-            text =
-                text.child(div().text_color(c.fg_subtle).when_center(!self.start).child(WrappedText::new(description)));
+            text = text.child(Text::new(description).pretty().color(Fg::Subtle));
         }
         top = top.child(text);
         let mut root = align(div().flex().flex_col().w_full().max_w(px(384.)).gap(px(20.))).child(top);
@@ -110,15 +81,5 @@ impl RenderOnce for EmptyState {
             root = root.child(div().flex().flex_wrap().items_center().gap(px(8.)).children(self.actions));
         }
         self.layout.apply(root)
-    }
-}
-
-trait CenterText {
-    fn when_center(self, center: bool) -> Self;
-}
-
-impl CenterText for gpui_kit::Div {
-    fn when_center(self, center: bool) -> Self {
-        if center { self.text_center() } else { self }
     }
 }

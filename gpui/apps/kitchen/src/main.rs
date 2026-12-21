@@ -6,6 +6,7 @@
 //!
 //! Pages live in `pages/`, one file each, registered in `pages/mod.rs`.
 
+mod assets;
 mod pages;
 mod scaffold;
 
@@ -14,34 +15,34 @@ use std::collections::HashMap;
 use dokedu_ui::prelude::*;
 use dokedu_ui::{SchemeChoice, scheme_choice, set_scheme};
 use gpui_kit::{
-    AnyView, AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
-    TitlebarOptions, Window, WindowBounds, WindowOptions, point, px, size,
+    AnyView, AppContext as _, Bounds, Context, IntoElement, ParentElement as _, Render, SharedString, TitlebarOptions,
+    Window, WindowBounds, WindowOptions, point, px, size,
 };
-use scaffold::{Group, Navigator, PageInfo};
+use scaffold::{Group, Navigator};
 
 pub struct Kitchen {
     current: &'static str,
     views: HashMap<&'static str, AnyView>,
-    query: Entity<InputState>,
+
+    mobile_open: bool,
+
     last_frame: Option<std::time::Instant>,
 }
 
 impl Kitchen {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         window.observe_window_appearance(|window, _| window.refresh()).detach();
-        let query = cx.new(|cx| InputState::new(window, cx).placeholder("Search…"));
-        // The navigation filters as you type
-        cx.observe(&query, |_, _, cx| cx.notify()).detach();
-        let me = cx.entity().downgrade();
-        cx.set_global(Navigator(me));
+        let nav = Navigator(cx.entity().downgrade());
+        cx.set_global(nav);
         // `KITCHEN_PAGE=<slug>` opens that page first, so screenshots don't need clicks
         let wanted = std::env::var("KITCHEN_PAGE").unwrap_or_default().to_lowercase();
         let current = pages::ALL.iter().find(|p| p.slug == wanted).map(|p| p.slug).unwrap_or("overview");
-        Self { current, views: HashMap::new(), query, last_frame: None }
+        Self { mobile_open: false, current, views: HashMap::new(), last_frame: None }
     }
 
     pub fn go_to(&mut self, slug: &'static str, cx: &mut Context<Self>) {
         self.current = slug;
+        self.mobile_open = false;
         cx.notify();
     }
 
@@ -50,50 +51,71 @@ impl Kitchen {
         self.views.entry(info.slug).or_insert_with(|| (info.build)(window, cx)).clone()
     }
 
-    fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let schemes = [SchemeChoice::System, SchemeChoice::Light, SchemeChoice::Dark];
-        let current = schemes.iter().position(|s| *s == scheme_choice(cx)).unwrap_or(0);
-        Stack::row().h(px(64.)).flex_shrink_0().justify(Justify::Center).child(
-            Stack::row()
-                .w_full()
-                .max_w(px(1280.))
-                .px(Space::S6)
-                .justify(Justify::Between)
-                .child(
-                    Stack::row()
-                        .gap(Space::S2)
-                        .child(Text::new("Dokedu UI").weight(Weight::Medium).color(Fg::Strong))
-                        .child(Badge::new("GPUI").variant(BadgeVariant::Tag)),
-                )
-                .child(
-                    Stack::row().gap(Space::S4).child(Input::new(&self.query).leading(Icon::Search).w(px(224.))).child(
-                        Segmented::new("theme")
-                            .item(SegmentedItem::icon(Icon::Monitor, "Auto"))
-                            .item(SegmentedItem::icon(Icon::Sun, "Light"))
-                            .item(SegmentedItem::icon(Icon::Moon, "Dark"))
-                            .selected(current)
-                            .on_change(move |ix: &usize, _, cx| set_scheme(schemes[*ix], cx)),
+    fn header(&self, width: f32, cx: &mut Context<Self>) -> impl IntoElement {
+        let search = Button::new("search-docs", "Search…").placeholder().leading(Icon::Search).spread();
+        let search = if width < 640. {
+            search.w(px(128.))
+        } else {
+            search.w(px(224.)).trailing(Kbd::new(["mod", "k"]).size(Size::Sm))
+        };
+        let mut search = Command::new("docs-command", search)
+            .shortcut("mod+k")
+            .placeholder("Search components…")
+            .empty("No pages found.");
+        let pages = pages::ordered();
+        for group in Group::ALL.into_iter().skip(1) {
+            search = search.group(
+                group.title(),
+                pages.iter().filter(|p| p.group == group).map(|p| {
+                    let slug = p.slug;
+                    CommandItem::new(slug, p.title).keywords([slug, group.title()]).on_select(move |_, cx| {
+                        let nav = cx.global::<Navigator>().0.clone();
+                        _ = nav.update(cx, |this, cx| this.go_to(slug, cx));
+                    })
+                }),
+            );
+        }
+        Stack::row()
+            .h(px(64.))
+            .flex_shrink_0()
+            .px(Space::S5)
+            .justify(Justify::Between)
+            .child(
+                Hover::new("home")
+                    .hoverable(false)
+                    .pressable(false)
+                    .on_click(cx.listener(|this, _, _, cx| this.go_to("overview", cx)))
+                    .child(
+                        Stack::row()
+                            .gap(Space::S2)
+                            .child(Artwork::new("logo.svg").w(px(91.)).h(px(16.)))
+                            .child(Badge::new("UI").variant(BadgeVariant::Tag)),
                     ),
-                ),
-        )
+            )
+            .child(
+                Stack::row()
+                    .gap(if width < 640. { Space::S2 } else { Space::S4 })
+                    .child(search)
+                    .children((width >= 640.).then(|| theme_picker("theme", true, cx)))
+                    .children((width < 1024.).then(|| {
+                        Button::icon("open-nav", Icon::MoreHorizontal, "Open navigation").size(Size::Sm).on_click(
+                            cx.listener(|this, _, _, cx| {
+                                this.mobile_open = true;
+                                cx.notify();
+                            }),
+                        )
+                    })),
+            )
     }
 
     fn navigation(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let query = self.query.read(cx).value().to_lowercase();
-        let query = query.trim().to_owned();
-        let mut nav = Stack::column().w(px(224.)).h_full().flex_shrink_0().scroll("nav").py(Space::S8).pr(Space::S3);
-        let mut any = false;
+        let mut nav = Stack::column().w_full().gap(Space::S5).px(Space::S3).py(Space::S8);
+        let pages = pages::ordered();
         for group in Group::ALL {
-            let matching: Vec<&'static PageInfo> = pages::ordered()
-                .into_iter()
-                .filter(|p| p.group == group)
-                .filter(|p| format!("{} {}", p.title, group.title()).to_lowercase().contains(&query))
-                .collect();
-            if matching.is_empty() {
+            if !pages.iter().any(|p| p.group == group) {
                 continue;
             }
-            any = true;
-            let mut column = Stack::column().gap(Space::S0_5).mb(Space::S5);
+            let mut column = Stack::column().gap(Space::S0_5);
             if group != Group::GettingStarted {
                 column = column.child(
                     Text::new(group.title())
@@ -104,20 +126,31 @@ impl Kitchen {
                         .mb(Space::S1_5),
                 );
             }
-            nav = nav.child(column.children(matching.into_iter().map(|page| {
-                let slug = page.slug;
-                Button::new(SharedString::from(format!("nav-{slug}")), page.title)
-                    .variant(Variant::Ghost)
-                    .spread()
-                    .selected(slug == self.current)
-                    .on_click(cx.listener(move |this, _, _, cx| this.go_to(slug, cx)))
-            })));
-        }
-        if !any {
-            nav = nav.child(Text::new("No pages found.").color(Fg::Subtle).mx(Space::S2).my(Space::S6));
+            nav =
+                nav.child(column.children(pages.iter().filter(|p| p.group == group).map(|page| {
+                    let slug = page.slug;
+                    Hover::new(SharedString::from(format!("nav-{slug}")))
+                        .full_width()
+                        .pressable(false)
+                        .active(slug == self.current)
+                        .child(Stack::row().px(Space::S2).h(px(32.)).child(
+                            Text::new(page.title).color(if self.current == slug { Fg::Strong } else { Fg::Subtle }),
+                        ))
+                        .on_click(cx.listener(move |this, _, _, cx| this.go_to(slug, cx)))
+                })));
         }
         nav
     }
+}
+
+fn theme_picker(id: &'static str, icons: bool, cx: &gpui_kit::App) -> Segmented {
+    let schemes = [SchemeChoice::System, SchemeChoice::Light, SchemeChoice::Dark];
+    let current = schemes.iter().position(|s| *s == scheme_choice(cx)).unwrap_or(0);
+    let mut picker = Segmented::new(id);
+    for (icon, label) in [(Icon::Monitor, "Auto"), (Icon::Sun, "Light"), (Icon::Moon, "Dark")] {
+        picker = picker.item(if icons { SegmentedItem::icon(icon, label) } else { SegmentedItem::label(label) });
+    }
+    picker.selected(current).on_change(move |ix: &usize, _, cx| set_scheme(schemes[*ix], cx))
 }
 
 impl Render for Kitchen {
@@ -132,30 +165,49 @@ impl Render for Kitchen {
         }
         let view = self.view(window, cx);
         if scaffold::article_only() {
-            return Screen::new().child(Surface::layer(Layer::L1).size_full().child(view)).into_any_element();
+            return Screen::new().child(Surface::layer(Layer::L0).size_full().child(view)).into_any_element();
         }
+        let width = f32::from(window.viewport_size().width);
+        let drawer = (width < 1024.).then(|| {
+            Drawer::new("docs-drawer", cx)
+                .open(self.mobile_open)
+                .title("Dokedu UI")
+                .side(DrawerSide::Left)
+                .size(DrawerSize::Sm)
+                .on_open_change(cx.listener(|this, open, _, cx| {
+                    this.mobile_open = *open;
+                    cx.notify();
+                }))
+                .child(theme_picker("mobile-theme", true, cx))
+                .child(self.navigation(cx))
+        });
         Screen::new()
             .child(
-                Surface::layer(Layer::L1).size_full().child(self.header(cx)).child(Separator::horizontal()).child(
-                    Stack::row().flex_1().min_h_0().justify(Justify::Center).align(Align::Stretch).child(
+                Surface::layer(Layer::L0)
+                    .size_full()
+                    .child(self.header(width, cx))
+                    .child(
                         Stack::row()
-                            .w_full()
-                            .max_w(px(1280.))
-                            .px(Space::S6)
-                            // The 32px between the sidebar and the page is padding inside the page's scroll area
-                            // (scaffold.rs), so rings and shadows at the page's edge aren't clipped
+                            .flex_1()
+                            .min_h_0()
                             .align(Align::Stretch)
-                            .child(self.navigation(cx))
+                            .children((width >= 1024.).then(|| {
+                                ScrollArea::new("docs-nav")
+                                    .fade(Some(Layer::L0))
+                                    .w(px(240.))
+                                    .flex_shrink_0()
+                                    .child(self.navigation(cx))
+                            }))
                             .child(Stack::row().flex_1().min_w_0().align(Align::Stretch).child(view)),
-                    ),
-                ),
+                    )
+                    .children(drawer),
             )
             .into_any_element()
     }
 }
 
 fn main() {
-    gpui_kit::application().with_assets(dokedu_ui::Assets).run(|cx| {
+    gpui_kit::application().with_assets(assets::KitchenAssets).run(|cx| {
         dokedu_ui::init(cx);
         // `KITCHEN_SCHEME=light|dark` overrides the system appearance
         match std::env::var("KITCHEN_SCHEME").as_deref() {
@@ -171,16 +223,15 @@ fn main() {
         let article = scaffold::article_only();
         let window_size = if article {
             let height = std::env::var("KITCHEN_HEIGHT").ok().and_then(|h| h.parse().ok()).unwrap_or(6000.);
-            // `KITCHEN_WIDTH` matches the article width of the page being compared (784, or 976 without "On
-            // this page")
-            let width = std::env::var("KITCHEN_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(784.);
+            // Full-page comparisons pass the measured Vue article width.
+            let width = std::env::var("KITCHEN_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(768.);
             size(px(width), px(height))
         } else {
             size(px(1280.), px(880.))
         };
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::new(origin, window_size))),
-            titlebar: if article {
+            titlebar: if article || screenshot {
                 None
             } else {
                 Some(TitlebarOptions { title: Some("Dokedu UI · GPUI".into()), ..Default::default() })
@@ -203,4 +254,48 @@ fn main() {
         })
         .detach();
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui_kit::{TestAppContext, test::TestWindowExt as _};
+
+    #[gpui_kit::test]
+    fn search_and_navigation_share_the_same_kitchen(cx: &mut TestAppContext) {
+        let task = cx.update(|cx| {
+            dokedu_ui::init(cx);
+            let options = WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+                    point(px(0.), px(0.)),
+                    size(px(1280.), px(880.)),
+                ))),
+                ..Default::default()
+            };
+            gpui_kit::open_window(options, cx, |w, cx| cx.new(|cx| Kitchen::new(w, cx)))
+        });
+        cx.run_until_parked();
+        let (window, kitchen) = cx.foreground_executor().block_on(task).unwrap();
+        for action in ["search", "query", "select"] {
+            cx.update_window(window, |_, w, cx| {
+                w.render_frame(cx);
+                match action {
+                    "search" => w.press(if cfg!(target_os = "macos") { "cmd-k" } else { "ctrl-k" }, cx),
+                    "query" => w.input("input otp", cx),
+                    _ => w.press("enter", cx),
+                }
+                w.render_frame(cx);
+            })
+            .unwrap();
+        }
+        kitchen.read_with(cx, |k, _| assert_eq!(k.current, "input-otp"));
+        cx.executor().advance_clock(std::time::Duration::from_millis(250));
+        cx.update_window(window, |_, w, cx| {
+            w.render_frame(cx);
+            w.click("nav-button", cx);
+            w.render_frame(cx);
+        })
+        .unwrap();
+        kitchen.read_with(cx, |k, _| assert_eq!(k.current, "button"));
+    }
 }

@@ -45,3 +45,21 @@ without Node. `mise run gpui:assets:check` detects drift. Semantic token mapping
 For side-by-side captures, start the Vue kitchen with `mise run dev`, then run
 `cd gpui && scripts/parity/compare.sh light button` on macOS with Chrome installed.
 Review the images under `target/parity`. Visual parity needs review when either implementation changes.
+
+## Compare the initial viewport
+
+Run `mise run gpui:build` and start the Vue kitchen with `mise run dev`. From `gpui/`, on a Mac with a
+2× display, Chrome, `swiftc` and `uv`:
+
+```sh
+for scheme in light dark; do
+  DOKEDU_VIEWPORT=1 node scripts/parity/dokedu.mjs target/vue "$scheme" overview button app-shell
+done
+uv run --with numpy --with Pillow python scripts/parity/viewport.py overview button app-shell
+```
+
+Omit the slugs on the Python command to compare all light/dark pairs in `target/vue`. The script launches
+one off-screen kitchen at a time. `target/native/metrics.csv` records mean absolute sRGB channel error
+(0–255) and the percentage of pixels where any channel differs by more than 16. The last column excludes
+the header and sidebar. These measurements cover the initial 1280×880 viewport. Check open states,
+scrolling, motion and keyboard behavior separately. Use `COMPARE_ONLY=1` to rescore existing captures.

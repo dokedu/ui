@@ -67,7 +67,7 @@ pub(crate) fn cap(c: &Colors, label: SharedString, size: Size) -> Div {
         .line_height(text)
         .font_family("Inter")
         .whitespace_nowrap()
-        .child(label)
+        .child(crate::components::wrapped_text::label(label, false))
 }
 
 /// Keycaps in a row, 2px apart.

@@ -13,17 +13,23 @@ pub const INFO: PageInfo = PageInfo {
         // for screenshots
         let page = if std::env::var("KITCHEN_OPEN").as_deref() == Ok("accordion") {
             AccordionPage {
+                example: vec!["general".into()],
                 single: vec!["members".into()],
                 multiple: vec!["general".into(), "members".into(), "notifications".into()],
             }
         } else {
-            AccordionPage { single: vec!["general".into()], multiple: vec!["general".into()] }
+            AccordionPage {
+                example: vec!["general".into()],
+                single: vec!["general".into()],
+                multiple: vec!["general".into()],
+            }
         };
         cx.new(|_| page).into()
     },
 };
 
 pub struct AccordionPage {
+    example: Vec<SharedString>,
     single: Vec<SharedString>,
     multiple: Vec<SharedString>,
 }
@@ -31,7 +37,29 @@ pub struct AccordionPage {
 impl Render for AccordionPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
-            Section::new("Single").description("One section at a time; the open one can close again.").child(
+            Section::example().child(
+                Accordion::new("example")
+                    .w_full()
+                    .max_w(px(448.))
+                    .open(self.example.clone())
+                    .on_change(cx.listener(|this, open: &Vec<SharedString>, _, cx| {
+                        this.example = open.clone();
+                        cx.notify();
+                    }))
+                    .item(
+                        AccordionItem::new("general", "General")
+                            .child(Text::new("The workspace name, icon and default language.").color(Fg::Subtle)),
+                    )
+                    .item(
+                        AccordionItem::new("members", "Members")
+                            .child(Text::new("Who can join and which role new members get.").color(Fg::Subtle)),
+                    )
+                    .item(
+                        AccordionItem::new("notifications", "Notifications")
+                            .child(Text::new("Which updates the team gets by email.").color(Fg::Subtle)),
+                    ),
+            ),
+            Section::new("Single").child(
                 Accordion::new("single")
                     .w_full()
                     .max_w(px(448.))
@@ -56,7 +84,7 @@ impl Render for AccordionPage {
                             .child(Text::new("Delete the workspace.").color(Fg::Subtle)),
                     ),
             ),
-            Section::new("Multiple").description("Any number open.").child(
+            Section::new("Multiple").child(
                 Accordion::new("multiple")
                     .w_full()
                     .max_w(px(448.))
@@ -79,12 +107,12 @@ trait Items {
 
 impl Items for Accordion {
     fn children_items(self) -> Self {
-        [("general", "general"), ("members", "members"), ("notifications", "notifications")].into_iter().fold(
+        [("general", "General"), ("members", "Members"), ("notifications", "Notifications")].into_iter().fold(
             self,
             |acc, (value, title)| {
                 acc.item(
                     AccordionItem::new(value, title)
-                        .child(Text::new(format!("Settings for {} in this workspace.", title)).color(Fg::Subtle)),
+                        .child(Text::new(format!("Settings for {} in this workspace.", value)).color(Fg::Subtle)),
                 )
             },
         )

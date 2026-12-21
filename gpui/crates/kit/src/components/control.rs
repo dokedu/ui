@@ -8,6 +8,7 @@ use gpui_kit::{
 };
 use strata::{halo, over};
 
+use crate::components::wrapped_text::WrappedText;
 use crate::theme::Colors;
 use crate::tokens::Material;
 
@@ -56,13 +57,42 @@ pub(crate) struct IndicatorState {
     pub disabled: bool,
 }
 
+/// Checkbox and radio outlines live inside the 16px indicator. A filled control replaces the entire outline.
+pub(crate) fn choice_indicator(c: &Colors, radius: Pixels, state: IndicatorState) -> Div {
+    let fill = if state.filled {
+        c.primary
+    } else if state.invalid {
+        c.danger.solid
+    } else {
+        c.neutral_fill[0]
+    };
+    let paint = |color| if state.disabled { dimmed(c, color) } else { color };
+    let hover = c.neutral_fill[1];
+    div()
+        .relative()
+        .flex_none()
+        .size(px(16.))
+        .mt(px(2.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(radius)
+        .bg(paint(fill))
+        .when_some(state.hover_group.filter(|_| !state.filled && !state.invalid), |d, group| {
+            d.group_hover(group, move |s| s.bg(hover))
+        })
+        .when(!state.filled, |d| d.child(div().size(px(14.)).rounded(radius - px(1.)).bg(paint(c.layer[2]))))
+        .when(state.invalid, |d| d.child(halo(radius, 0., 2., paint(c.danger.ring_subtle))))
+        .when(state.focused, |d| d.child(halo(radius, 1., 2., c.accent.solid)))
+}
+
 /// A `material-small` indicator: a raised square or circle (by `radius`) with a 1px edge outside it. Like
 /// Dokedu's, the edge disappears when filled and turns strong on hover, focus or when invalid.
 pub(crate) fn indicator(c: &Colors, size: Pixels, radius: Pixels, state: IndicatorState) -> Div {
     let (edge, ring) = if state.invalid {
         (Some(c.danger.ring), Some(c.danger.ring_subtle))
     } else if state.focused {
-        (Some(c.ring_strong), Some(c.ring_subtle))
+        (Some(c.accent.solid), Some(c.accent.solid.opacity(0.2)))
     } else {
         (None, None)
     };
@@ -99,6 +129,6 @@ pub(crate) fn inline_label(label: SharedString, suffix: Option<SharedString>, c:
         .flex()
         .flex_wrap()
         .gap(px(4.))
-        .child(label)
-        .when_some(suffix, |d, suffix| d.child(div().text_color(c.fg_subtle).child(suffix)))
+        .child(WrappedText::new(label))
+        .when_some(suffix, |d, suffix| d.child(div().text_color(c.fg_subtle).child(WrappedText::new(suffix))))
 }

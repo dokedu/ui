@@ -7,7 +7,7 @@ pub const INFO: PageInfo = PageInfo {
     slug: "loader",
     title: "Loader",
     group: Group::Feedback,
-    description: "A loading indicator in a text color. Spinner is its only shape so far.",
+    description: "A loading indicator in the current text color.",
     build: |_, cx| cx.new(|_| LoaderPage).into(),
 };
 
@@ -15,13 +15,16 @@ pub struct LoaderPage;
 
 impl Render for LoaderPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let colors = [Fg::Weak, Fg::Tone(Tone::Info), Fg::Tone(Tone::Danger)];
         let sections = vec![
-            Section::new("Sizes").children(Size::CONTROLS.map(|size| Loader::new().size(size))),
+            Section::example().child(Loader::new()),
+            Section::new("Variants").child(Loader::new()).child(Loader::grid()),
+            Section::new("Sizes")
+                .children(Size::CONTROLS.map(|size| Loader::new().size(size)))
+                .children(Size::CONTROLS.map(|size| Loader::grid().size(size))),
             Section::new("Colors")
-                .description("It takes a text color.")
-                .child(Loader::new().color(Fg::Weak))
-                .child(Loader::new().color(Fg::Tone(Tone::Info)))
-                .child(Loader::new().color(Fg::Tone(Tone::Danger))),
+                .children(colors.map(|color| Loader::new().color(color)))
+                .children(colors.map(|color| Loader::grid().color(color))),
             Section::new("In context")
                 .child(Button::new("loader-saving", "Saving").disabled(true).leading(Slot::Loader))
                 .child(
@@ -29,6 +32,12 @@ impl Render for LoaderPage {
                         .gap(Space::S2)
                         .child(Loader::new().color(Fg::Subtle))
                         .child(Text::new("Loading members").color(Fg::Subtle)),
+                )
+                .child(
+                    Stack::row()
+                        .gap(Space::S2)
+                        .child(Loader::grid().size(Size::Sm).label("Running").color(Fg::Subtle))
+                        .child(Text::new("Installing dependencies").color(Fg::Subtle)),
                 ),
         ];
         page(&INFO, sections, window, cx)

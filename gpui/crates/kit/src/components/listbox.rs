@@ -19,7 +19,7 @@ use gpui_kit::{
 };
 
 use crate::components::avatar::Avatar;
-use crate::components::field_frame::{FieldState, field_frame};
+use crate::components::field_frame::{FieldState, disabled_shield, outline_surface};
 use crate::components::icon::{Chevron, ChevronDirection, Icon, icon_svg};
 use crate::theme::{Colors, colors};
 use crate::tokens::{Material, Radius, Size};
@@ -201,8 +201,19 @@ impl RenderOnce for Trigger {
             Some(text) => (text, c.fg_strong),
             None => (self.placeholder, c.fg_weak),
         };
-        let el = div()
+        let group = SharedString::from(format!("trigger-{}", self.id));
+        let surface = outline_surface(
+            &c,
+            group.clone(),
+            FieldState { active: keyboard_focus || self.invalid, invalid: self.invalid, disabled: self.disabled },
+            false,
+        );
+        div()
             .id(self.id.clone())
+            .relative()
+            .group(group)
+            .when(self.disabled, |d| d.opacity(0.4))
+            .child(surface)
             .test_support()
             .h(height)
             .w_full()
@@ -233,14 +244,8 @@ impl RenderOnce for Trigger {
             )
             .when_some(self.leading, |el, icon| el.child(icon_svg(icon.path(), c.fg_weak)))
             .child(div().flex_1().min_w_0().truncate().text_color(color).child(text.clone()).test_text(text))
-            .child(Chevron::new(ChevronDirection::UpDown).color(crate::tokens::Fg::Weak));
-        field_frame(
-            el,
-            &c,
-            SharedString::from(format!("trigger-{}", self.id)),
-            Radius::Lg.px(),
-            FieldState { active: self.open || keyboard_focus, invalid: self.invalid, disabled: self.disabled },
-        )
+            .child(Chevron::new(ChevronDirection::UpDown).color(crate::tokens::Fg::Weak))
+            .when(self.disabled, |d| d.child(disabled_shield()))
     }
 }
 

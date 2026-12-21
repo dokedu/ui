@@ -13,23 +13,15 @@ pub const INFO: PageInfo = PageInfo {
 
 pub struct SwitchPage {
     on: bool,
-    small_on: bool,
     show_archived: bool,
-    small_label: bool,
+    hide_inactive: bool,
     public_profile: bool,
     single_sign_on: bool,
 }
 
 impl Default for SwitchPage {
     fn default() -> Self {
-        Self {
-            on: true,
-            small_on: true,
-            show_archived: true,
-            small_label: false,
-            public_profile: true,
-            single_sign_on: false,
-        }
+        Self { on: true, show_archived: true, hide_inactive: false, public_profile: true, single_sign_on: false }
     }
 }
 
@@ -45,20 +37,8 @@ macro_rules! bind {
 impl Render for SwitchPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
-            Section::new("Sizes")
-                .child(
-                    Switch::new("size-md")
-                        .checked(self.on)
-                        .accessibility_label("Medium (default)")
-                        .on_change(bind!(cx, on)),
-                )
-                .child(
-                    Switch::new("size-sm")
-                        .size(Size::Sm)
-                        .checked(self.small_on)
-                        .accessibility_label("Small")
-                        .on_change(bind!(cx, small_on)),
-                ),
+            Section::example()
+                .child(Switch::new("example").checked(self.on).label("Show archived teams").on_change(bind!(cx, on))),
             Section::new("States")
                 .child(Switch::new("state-off").accessibility_label("Off"))
                 .child(Switch::new("state-on").checked(true).accessibility_label("On"))
@@ -80,11 +60,10 @@ impl Render for SwitchPage {
                             .on_change(bind!(cx, show_archived)),
                     )
                     .child(
-                        Switch::new("label-small")
-                            .size(Size::Sm)
-                            .label("Small with a label")
-                            .checked(self.small_label)
-                            .on_change(bind!(cx, small_label)),
+                        Switch::new("label-inactive")
+                            .label("Hide inactive members")
+                            .checked(self.hide_inactive)
+                            .on_change(bind!(cx, hide_inactive)),
                     )
                     .child(Switch::new("label-disabled").label("Disabled").disabled(true)),
             ),

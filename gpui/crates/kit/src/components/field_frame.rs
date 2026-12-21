@@ -1,6 +1,6 @@
 //! The frame form controls share: a `Material::Small` fill and shadow, a 1px edge that strengthens on
-//! hover, and a 2px halo when focused (neutral) or invalid (danger). Like Dokedu's `material-small` with
-//! its focus and `aria-invalid` states. Kit-internal; `Input` predates it and draws the same frame.
+//! hover, and a 2px halo when focused or invalid (danger). Like Dokedu's `material-small` with
+//! its focus and `aria-invalid` states. Kit-internal.
 
 use gpui_kit::{Hsla, InteractiveElement, ParentElement, Pixels, SharedString, Styled, Svg, prelude::*, px, svg};
 use strata::halo;
@@ -36,7 +36,7 @@ where
     let (edge, ring) = if state.invalid {
         (Some(c.danger.ring), Some(c.danger.ring_subtle))
     } else if state.active && !state.disabled {
-        (Some(c.ring_strong), Some(c.ring_subtle))
+        (Some(c.accent.solid), Some(c.accent.solid.opacity(0.2)))
     } else {
         (None, None)
     };
@@ -58,6 +58,51 @@ where
         )
         .when_some(ring, |f, color| f.child(halo(radius, 1., 2., color)))
         .when(state.disabled, |f| f.child(disabled_shield()))
+}
+
+/// Select triggers and standalone radio cards use a button surface. Only the surface moves on press.
+pub(crate) fn outline_surface(
+    c: &Colors,
+    group: SharedString,
+    state: FieldState,
+    selected: bool,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let radius = crate::tokens::Radius::Lg.px();
+    let edge = if state.invalid {
+        Some(c.danger.ring)
+    } else if state.active {
+        Some(c.accent.solid)
+    } else {
+        selected.then_some(c.ring_strong)
+    };
+    let stronger = c.shadow_ring_strong;
+    let hovered = strata::over(c.tint_subtle, c.layer[2]);
+    let pressed = strata::over(c.tint, c.layer[2]);
+    gpui_kit::div()
+        .id("surface")
+        .absolute()
+        .inset_0()
+        .rounded(radius)
+        .bg(if selected { pressed } else { c.layer[2] })
+        .when(!state.disabled, |s| {
+            s.shadow(c.material_shadows(Material::Small))
+                .when(!selected, |s| s.group_hover(group.clone(), move |s| s.bg(hovered)))
+                .group_active(group.clone(), move |s| {
+                    s.top(px(1.)).left(px(1.)).right(px(1.)).bottom(px(1.)).bg(pressed)
+                })
+        })
+        .child(
+            c.material_edge(radius, edge)
+                .when(!state.disabled && edge.is_none(), |e| e.group_hover(group, move |s| s.border_color(stronger))),
+        )
+        .when(state.active, |s| {
+            s.child(halo(
+                radius,
+                1.,
+                2.,
+                if state.invalid { c.danger.ring_subtle } else { c.accent.solid.opacity(0.2) },
+            ))
+        })
 }
 
 /// Covers a disabled field so clicks can't reach the editor inside (which would focus it). Add it last.

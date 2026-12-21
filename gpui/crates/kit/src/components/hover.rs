@@ -32,6 +32,7 @@ pub struct Hover {
     pressable: bool,
     full_width: bool,
     tone: Tone,
+    primary: bool,
     radius: Radius,
     on_click: Option<ClickHandler>,
     children: SmallVec<[AnyElement; 2]>,
@@ -47,6 +48,7 @@ impl Hover {
             pressable: true,
             full_width: false,
             tone: Tone::Neutral,
+            primary: false,
             radius: Radius::Lg,
             on_click: None,
             children: SmallVec::new(),
@@ -78,6 +80,18 @@ impl Hover {
         self.tone = tone;
         self
     }
+    /// Put the hover target on a primary surface with inverse foreground and tint.
+    pub fn on_primary(mut self) -> Self {
+        self.primary = true;
+        self
+    }
+    /// A compact text target that inherits the foreground of its surface.
+    pub fn label(mut self, text: impl Into<SharedString>) -> Self {
+        self.children.push(
+            div().px(px(12.)).py(px(6.)).child(super::wrapped_text::label(text.into(), false)).into_any_element(),
+        );
+        self
+    }
     pub fn radius(mut self, radius: Radius) -> Self {
         self.radius = radius;
         self
@@ -104,6 +118,7 @@ impl RenderOnce for Hover {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
         let fill = match self.tone {
+            _ if self.primary => c.on_primary.opacity(c.tint.a),
             Tone::Neutral => c.tint,
             tone => c.tone(tone).subtle,
         };
@@ -128,13 +143,14 @@ impl RenderOnce for Hover {
         if self.hoverable {
             surface = surface.group_hover(group.clone(), |s| s.opacity(1.));
         }
-        if self.pressable {
+        if self.pressable && !cx.reduce_motion() {
             surface = surface.group_active(group.clone(), |s| s.top(px(1.)).left(px(1.)).right(px(1.)).bottom(px(1.)));
         }
 
         let mut root = base::Button::new(self.id.clone())
             .track_focus(&focus)
             .selected(self.active)
+            .text_color(if self.primary { c.on_primary } else { c.tone(self.tone).text })
             .group(group)
             .relative()
             .flex()
@@ -149,6 +165,12 @@ impl RenderOnce for Hover {
         if show_ring {
             root = root.child(halo(radius, 2., 2., c.ring_strong));
         }
-        self.layout.apply(root)
+        if self.primary {
+            self.layout
+                .apply(div().flex().bg(c.primary).rounded(Radius::Lg.px()).p(px(4.)).child(root))
+                .into_any_element()
+        } else {
+            self.layout.apply(root).into_any_element()
+        }
     }
 }

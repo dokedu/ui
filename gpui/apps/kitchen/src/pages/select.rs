@@ -8,7 +8,7 @@ pub const INFO: PageInfo = PageInfo {
     slug: "select",
     title: "Select",
     group: Group::Forms,
-    description: "Picks one value from a short list. Use a combobox when the list needs a search.",
+    description: "Picks one value from a short list.",
     build: |_, cx| cx.new(|_| SelectPage::new()).into(),
 };
 
@@ -22,6 +22,7 @@ fn roles() -> Vec<SelectOption> {
 }
 
 pub struct SelectPage {
+    example: Option<SharedString>,
     role: Option<SharedString>,
     small_role: Option<SharedString>,
     empty: Option<SharedString>,
@@ -34,6 +35,7 @@ impl SelectPage {
     fn new() -> Self {
         let member = || Some(SharedString::from("member"));
         Self {
+            example: member(),
             role: member(),
             small_role: member(),
             empty: None,
@@ -61,6 +63,13 @@ fn update(
 impl Render for SelectPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let sections = vec![
+            Section::example().child(
+                Select::new("example")
+                    .options(roles())
+                    .value(self.example.clone())
+                    .on_change(update(cx, |p| &mut p.example))
+                    .w(px(288.)),
+            ),
             Section::new("Sizes").column().child(
                 Stack::column()
                     .gap(Space::S3)
@@ -87,7 +96,7 @@ impl Render for SelectPage {
                     .on_change(update(cx, |p| &mut p.empty))
                     .w(px(288.)),
             ),
-            Section::new("Groups and icons").description("Labels, a separator and leading icons").column().child(
+            Section::new("Groups and icons").column().child(
                 Select::new("team")
                     // `KITCHEN_OPEN=select` starts with this menu open, for screenshots
                     .default_open(std::env::var("KITCHEN_OPEN").as_deref() == Ok("select"))
