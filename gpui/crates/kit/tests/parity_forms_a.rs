@@ -50,7 +50,7 @@ impl Render for Harness {
                         this.dialog = *open;
                         cx.notify();
                     }))
-                    .child(Input::new(&self.other))
+                    .child(Input::new(&self.other).unframed())
                     .child(Stack::row().id("modal-blank").h(px(48.)).w_full()),
             );
         }
@@ -108,7 +108,7 @@ fn turn(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, f: impl FnOn
 }
 
 #[gpui_kit::test]
-fn clicking_dialog_space_blurs_input_and_keeps_escape_working(cx: &mut TestAppContext) {
+fn clicking_dialog_space_blurs_unframed_input_and_keeps_escape_working(cx: &mut TestAppContext) {
     let (window, harness) = open(cx);
     let name = harness.read_with(cx, |h, _| h.other.clone());
     harness.update(cx, |h, cx| {
@@ -121,10 +121,13 @@ fn clicking_dialog_space_blurs_input_and_keeps_escape_working(cx: &mut TestAppCo
     turn(cx, window, |w, cx| w.click(id("input", name.entity_id()), cx));
     turn(cx, window, |w, cx| {
         assert!(name.read(cx).focus_handle(cx).is_focused(w));
+        assert_eq!(w.find(id("input", name.entity_id())).bounds().size.height, px(20.));
+        w.input("search", cx);
         w.click("modal-blank", cx);
     });
     turn(cx, window, |w, cx| {
         assert!(!name.read(cx).focus_handle(cx).is_focused(w));
+        assert_eq!(name.read(cx).value(), "search");
         w.press("escape", cx);
     });
     harness.read_with(cx, |h, _| assert!(!h.dialog));

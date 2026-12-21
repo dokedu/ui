@@ -33,6 +33,7 @@ pub struct Input {
     leading: Option<Icon>,
     prefix: Option<gpui_kit::SharedString>,
     trailing: Option<Icon>,
+    unframed: bool,
     invalid: bool,
     disabled: bool,
     layout: LayoutStyle,
@@ -46,6 +47,7 @@ impl Input {
             leading: None,
             prefix: None,
             trailing: None,
+            unframed: false,
             invalid: false,
             disabled: false,
             layout: LayoutStyle::default(),
@@ -70,6 +72,12 @@ impl Input {
     }
     pub fn trailing(mut self, icon: Icon) -> Self {
         self.trailing = Some(icon);
+        self
+    }
+    /// Embed the editor in a composite control that provides its own surface
+    /// and padding, such as a browser address bar or a command palette.
+    pub fn unframed(mut self) -> Self {
+        self.unframed = true;
         self
     }
     /// Marks the value as invalid: a danger edge and halo.
@@ -110,6 +118,7 @@ impl RenderOnce for Input {
             Size::Sm => (px(28.), px(6.), px(8.)),
             _ => (px(32.), px(8.), px(10.)),
         };
+        let (height, pad) = if self.unframed { (px(20.), px(0.)) } else { (height, pad) };
         let state = self.state.clone();
         let id = self.state.entity_id();
         let group = gpui_kit::SharedString::from(format!("input-{id}"));
@@ -137,8 +146,11 @@ impl RenderOnce for Input {
             .when_some(self.leading, |f, icon| f.child(icon_svg(icon.path(), c.fg_weak)))
             .child(div().flex_1().min_w_0().child(BaseInput::new(&self.state)))
             .when_some(self.trailing, |f, icon| f.child(icon_svg(icon.path(), c.fg_weak)));
-        let frame =
-            field_frame(frame, &c, group, radius, FieldState { active: focused, invalid: self.invalid, disabled });
+        let frame = if self.unframed {
+            frame.text_color(c.fg_strong).line_height(height)
+        } else {
+            field_frame(frame, &c, group, radius, FieldState { active: focused, invalid: self.invalid, disabled })
+        };
 
         self.layout.apply(blur_on_outside(frame, &self.state.read(cx).focus_handle(cx), window))
     }
