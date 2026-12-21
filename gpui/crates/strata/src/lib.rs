@@ -14,7 +14,7 @@ mod layout;
 mod shadow;
 mod space;
 
-pub use color::{LightDark, Scheme, hex, mix_oklch, over};
+pub use color::{LightDark, Scheme, hex, mix_oklch, over, retint};
 pub use layout::{Layout, LayoutStyle};
 pub use shadow::{drop_shadow, edge, halo, halo_corners};
 pub use space::Space;

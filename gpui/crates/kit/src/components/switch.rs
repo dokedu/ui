@@ -29,6 +29,7 @@ pub struct Switch {
     id: ElementId,
     label: Option<SharedString>,
     accessible_label: Option<SharedString>,
+    interaction: crate::Interaction,
     checked: bool,
     size: Size,
     disabled: bool,
@@ -38,11 +39,16 @@ pub struct Switch {
 }
 
 impl Switch {
+    pub fn interaction(mut self, value: crate::Interaction) -> Self {
+        self.interaction = value;
+        self
+    }
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             label: None,
             accessible_label: None,
+            interaction: Default::default(),
             checked: false,
             size: Size::Md,
             disabled: false,
@@ -121,7 +127,8 @@ impl RenderOnce for Switch {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
         let focus = focus_handle(&self.id, window, cx);
-        let show_ring = focus.is_focused(window) && window.last_input_was_keyboard();
+        let show_ring = self.interaction == crate::Interaction::Focus
+            || (focus.is_focused(window) && window.last_input_was_keyboard());
         let group = SharedString::from(format!("switch-{}", self.id));
         let interactive = !self.disabled;
         let checked = self.checked;
@@ -140,7 +147,13 @@ impl RenderOnce for Switch {
         let (fill, hover) = if checked { (c.primary, c.primary) } else { (c.neutral_fill[0], c.neutral_fill[1]) };
         // Disabled parts fade one by one (see `dimmed`), so the thumb stays opaque over the track
         let off = self.disabled;
-        let fill = if off { dimmed(&c, fill) } else { fill };
+        let fill = if off {
+            dimmed(&c, fill)
+        } else if matches!(self.interaction, crate::Interaction::Hover | crate::Interaction::Pressed) {
+            hover
+        } else {
+            fill
+        };
         let thumb_fill = if off { dimmed(&c, c.layer[2]) } else { c.layer[2] };
         let thumb_left = if checked { pad + travel } else { pad };
         let thumb_el = div()
@@ -155,6 +168,10 @@ impl RenderOnce for Switch {
                 drop_shadow(0.5, 1., faded(c.shadow_layer, off)),
                 drop_shadow(1., 2., faded(c.shadow_layer, off)),
             ])
+            .when(!off && self.interaction == crate::Interaction::Pressed, |t| {
+                let t = t.w(thumb + stretch);
+                if checked { t.left(thumb_left - stretch) } else { t }
+            })
             .when(interactive, |t| {
                 // While pressed the thumb stretches toward where it will go; when on, its right edge stays put
                 t.group_active(group.clone(), move |s| {

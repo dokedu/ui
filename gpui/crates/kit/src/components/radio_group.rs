@@ -251,6 +251,7 @@ impl RenderOnce for RadioGroup {
             let show_ring = focus.is_focused(window) && window.last_input_was_keyboard();
             let hover_group = SharedString::from(format!("radio-{}-{ix}", self.id));
             let dot = choice_indicator(
+                crate::Interaction::Idle,
                 &c,
                 px(8.),
                 IndicatorState {

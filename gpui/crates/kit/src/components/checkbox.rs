@@ -39,6 +39,7 @@ pub struct Checkbox {
     label: Option<SharedString>,
     label_content: Option<AnyElement>,
     accessible_label: Option<SharedString>,
+    interaction: crate::Interaction,
     checked: bool,
     indeterminate: bool,
     disabled: bool,
@@ -48,12 +49,17 @@ pub struct Checkbox {
 }
 
 impl Checkbox {
+    pub fn interaction(mut self, value: crate::Interaction) -> Self {
+        self.interaction = value;
+        self
+    }
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             label: None,
             label_content: None,
             accessible_label: None,
+            interaction: Default::default(),
             checked: false,
             indeterminate: false,
             disabled: false,
@@ -125,7 +131,8 @@ impl RenderOnce for Checkbox {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
         let focus = focus_handle(&self.id, window, cx);
-        let show_ring = focus.is_focused(window) && window.last_input_was_keyboard();
+        let show_ring = self.interaction == crate::Interaction::Focus
+            || (focus.is_focused(window) && window.last_input_was_keyboard());
         let state = if self.indeterminate {
             CheckboxState::Indeterminate
         } else if self.checked {
@@ -143,6 +150,7 @@ impl RenderOnce for Checkbox {
         };
         let radius = px(4.);
         let box_ = choice_indicator(
+            self.interaction,
             &c,
             radius,
             IndicatorState {

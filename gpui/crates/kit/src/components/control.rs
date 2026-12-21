@@ -58,11 +58,18 @@ pub(crate) struct IndicatorState {
 }
 
 /// Checkbox and radio outlines live inside the 16px indicator. A filled control replaces the entire outline.
-pub(crate) fn choice_indicator(c: &Colors, radius: Pixels, state: IndicatorState) -> Div {
+pub(crate) fn choice_indicator(
+    interaction: crate::Interaction,
+    c: &Colors,
+    radius: Pixels,
+    state: IndicatorState,
+) -> Div {
     let fill = if state.filled {
         c.primary
     } else if state.invalid {
         c.danger.solid
+    } else if !state.disabled && matches!(interaction, crate::Interaction::Hover | crate::Interaction::Pressed) {
+        c.neutral_fill[1]
     } else {
         c.neutral_fill[0]
     };

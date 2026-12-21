@@ -121,6 +121,26 @@ fn from_oklch(l: f32, c: f32, h: f32, alpha: f32) -> Rgba {
     }
 }
 
+/// Retain lightness and reduce chroma at the sRGB gamut boundary.
+pub fn retint(color: Hsla, hue: f32, chroma: f32) -> Hsla {
+    let (l, _, _, alpha) = to_oklch(color.into());
+    let mut hi = chroma.min((1. - l) * 1.75);
+    let mut lo = 0.;
+    let mut c = hi;
+    for _ in 0..14 {
+        let rgb = from_oklch(l, c, hue, alpha);
+        if [rgb.r, rgb.g, rgb.b].iter().all(|v| *v > 0. && *v < 1.) {
+            if c == hi {
+                return rgb.into();
+            }
+            lo = c;
+        } else {
+            hi = c;
+        }
+        c = (lo + hi) * 0.5;
+    }
+    from_oklch(l, lo, hue, alpha).into()
+}
 #[cfg(test)]
 mod tests {
     use super::*;

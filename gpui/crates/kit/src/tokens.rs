@@ -164,6 +164,7 @@ pub enum Fg {
 /// The type scale. `Sm` is the default for UI text.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum TextSize {
+    Settings,
     Xs,
     #[default]
     Sm,
@@ -180,6 +181,7 @@ impl TextSize {
     /// Font size and line height in rems, like Tailwind's `text-*`.
     pub(crate) fn metrics(self, cx: &gpui_kit::App) -> (f32, f32) {
         match self {
+            TextSize::Settings => (0.875, 1.25),
             TextSize::Xs => (0.75, 1.0),
             TextSize::Sm => (crate::typography(cx).body_size().as_f32() / 16., 1.25),
             TextSize::Base => (1.0, 1.5),

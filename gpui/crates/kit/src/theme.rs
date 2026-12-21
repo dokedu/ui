@@ -18,8 +18,7 @@ pub enum SchemeChoice {
 pub(crate) struct ThemeState {
     choice: SchemeChoice,
     typography: crate::Typography,
-    light: Colors,
-    dark: Colors,
+    windows: std::collections::HashMap<gpui_kit::WindowId, Neutral>,
 }
 
 impl Global for ThemeState {}
@@ -28,9 +27,12 @@ pub(crate) fn install(cx: &mut App) {
     cx.set_global(ThemeState {
         choice: SchemeChoice::System,
         typography: crate::Typography::default(),
-        light: Colors::resolve(Scheme::Light),
-        dark: Colors::resolve(Scheme::Dark),
+        windows: Default::default(),
     });
+    cx.on_window_closed(|cx, id| {
+        cx.global_mut::<ThemeState>().windows.remove(&id);
+    })
+    .detach();
 }
 
 /// Choose the app's typography after initialization. Existing windows redraw.
@@ -66,11 +68,7 @@ pub fn scheme(window: &Window, cx: &App) -> Scheme {
 
 /// The resolved colors for a window. Kit components call this in `render`.
 pub(crate) fn colors(window: &Window, cx: &App) -> Colors {
-    let state = cx.global::<ThemeState>();
-    match scheme(window, cx) {
-        Scheme::Light => state.light.clone(),
-        Scheme::Dark => state.dark.clone(),
-    }
+    window_neutral(window, cx).resolved(scheme(window, cx)).clone()
 }
 
 #[derive(Clone)]
@@ -155,9 +153,10 @@ pub(crate) struct Colors {
 const WHITE: LightDark = LightDark::fixed(0xffffffff);
 
 impl Colors {
-    fn resolve(scheme: Scheme) -> Self {
-        let gray = |n: usize| GRAY[n - 1].resolve(scheme);
-        let gray_a = |n: usize| GRAY_A[n - 1].resolve(scheme);
+    fn resolve(scheme: Scheme, n: Neutral) -> Self {
+        let scale = n.scale(scheme == Scheme::Dark);
+        let gray = |i: usize| scale.solid[i - 1];
+        let gray_a = |i: usize| scale.alpha[i - 1];
         let pick = |light: Hsla, dark: Hsla| match scheme {
             Scheme::Light => light,
             Scheme::Dark => dark,
@@ -252,5 +251,115 @@ impl Colors {
     /// `material_edge` for an element whose corners differ, like a button inside a button group.
     pub fn material_edge_corners(&self, radii: gpui_kit::Corners<Pixels>, color: Option<Hsla>) -> Div {
         strata::halo_corners(radii, 0., 1., color.unwrap_or(self.shadow_ring))
+    }
+}
+
+use crate::Neutral;
+impl Neutral {
+    pub const ALL: [Self; 6] = [Self::Gray, Self::Blue, Self::Teal, Self::Violet, Self::Terracotta, Self::Slate];
+    fn resolved(self, scheme: Scheme) -> &'static Colors {
+        use std::sync::OnceLock;
+        static CACHE: [[OnceLock<Colors>; 2]; 6] = [const { [const { OnceLock::new() }; 2] }; 6];
+        CACHE[self as usize][scheme as usize].get_or_init(|| Colors::resolve(scheme, self))
+    }
+    /// Semantic tokens for native window compositing.
+    #[cfg(feature = "native-host")]
+    pub fn native(self, dark: bool) -> NativeColors {
+        let c = self.resolved(if dark { Scheme::Dark } else { Scheme::Light });
+        NativeColors {
+            page: c.layer[0],
+            raised: c.layer[2],
+            subtle: c.tint_subtle,
+            tint: c.tint,
+            strong: c.tint_strong,
+            solid: c.tint_solid,
+            strong_solid: c.tint_strong_solid,
+            neutral: c.neutral_fill[0],
+            ink: c.fg,
+            warning: c.warning.text,
+            weak: c.fg_weak,
+        }
+    }
+}
+#[cfg(feature = "native-host")]
+#[derive(Clone, Copy)]
+pub struct NativeColors {
+    pub page: Hsla,
+    pub raised: Hsla,
+    pub subtle: Hsla,
+    pub tint: Hsla,
+    pub strong: Hsla,
+    pub solid: Hsla,
+    pub strong_solid: Hsla,
+    pub neutral: Hsla,
+    pub ink: Hsla,
+    pub warning: Hsla,
+    pub weak: Hsla,
+}
+
+pub fn set_window_neutral(value: Neutral, w: &mut Window, cx: &mut App) {
+    let id = w.window_handle().window_id();
+    let state = cx.global_mut::<ThemeState>();
+    if state.windows.get(&id).copied().unwrap_or_default() != value {
+        state.windows.insert(id, value);
+        w.refresh();
+    }
+}
+pub fn window_neutral(w: &Window, cx: &App) -> Neutral {
+    cx.global::<ThemeState>().windows.get(&w.window_handle().window_id()).copied().unwrap_or_default()
+}
+
+#[cfg(test)]
+mod palette_tests {
+    use super::*;
+    #[test]
+    fn simultaneous_windows_keep_their_own_palette() {
+        use gpui_kit::{Empty, TestAppContext, px, size};
+        let mut cx = TestAppContext::single();
+        cx.update(install);
+        let mut open = |n| {
+            cx.open_window(size(px(100.), px(100.)), move |w, cx| {
+                set_window_neutral(n, w, cx);
+                Empty
+            })
+        };
+        let a = open(Neutral::Blue);
+        let b = open(Neutral::Teal);
+        cx.run_until_parked();
+        for (window, n) in [(a, Neutral::Blue), (b, Neutral::Teal)] {
+            window
+                .update(&mut cx, |_, w, cx| {
+                    assert_eq!(window_neutral(w, cx), n);
+                    assert_eq!(colors(w, cx).layer, n.resolved(scheme(w, cx)).layer);
+                    w.remove_window();
+                })
+                .unwrap();
+        }
+        cx.run_until_parked();
+        cx.update(|cx| assert!(cx.global::<ThemeState>().windows.is_empty()));
+        cx.quit();
+    }
+    #[test]
+    fn overlays_preserve_the_profile_and_status_colors_are_independent() {
+        for scheme in [Scheme::Light, Scheme::Dark] {
+            let gray = Neutral::Gray.resolved(scheme);
+            for n in Neutral::ALL {
+                let c = n.resolved(scheme);
+                assert_eq!(gray.accent.solid, c.accent.solid);
+                assert_eq!(gray.danger.text, c.danger.text);
+                if n == Neutral::Gray {
+                    continue;
+                }
+                assert_ne!(gray.layer[0], c.layer[0]);
+                let s = n.scale(scheme == Scheme::Dark);
+                for (target, overlay) in s.solid.into_iter().zip(s.alpha) {
+                    let actual: gpui_kit::Rgba = strata::over(overlay, s.solid[0]).into();
+                    let expected: gpui_kit::Rgba = target.into();
+                    for d in [actual.r - expected.r, actual.g - expected.g, actual.b - expected.b] {
+                        assert!(d.abs() < 0.004);
+                    }
+                }
+            }
+        }
     }
 }

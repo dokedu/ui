@@ -128,6 +128,7 @@ pub struct Button {
     size: Size,
     leading: Option<Slot>,
     trailing: Option<Slot>,
+    interaction: crate::Interaction,
     loading: bool,
     disabled: bool,
     selected: bool,
@@ -146,6 +147,10 @@ pub struct Button {
 
 impl Button {
     /// A button with a text label.
+    pub fn interaction(mut self, value: crate::Interaction) -> Self {
+        self.interaction = value;
+        self
+    }
     pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self::build(id.into(), Some(label.into()), None)
     }
@@ -166,6 +171,7 @@ impl Button {
             size: Size::Md,
             leading: None,
             trailing: None,
+            interaction: Default::default(),
             loading: false,
             disabled: false,
             selected: false,
@@ -402,7 +408,11 @@ impl RenderOnce for Button {
         };
         let corners = self.attached.corners(radius);
         let group = SharedString::from(format!("button-{}", self.id));
-        let text = if open || self.strong { look.text_hover } else { look.text };
+        let text = if open || self.strong || (interactive && self.interaction != crate::Interaction::Idle) {
+            look.text_hover
+        } else {
+            look.text
+        };
         // Disabled fades to 40%. CSS fades the composited button, so the label covers the fill; fading each
         // layer on its own would let the faded fill show through the label. The label is painted opaque in
         // the color a faded label has over the panel (layer 1), and only the fill fades.
@@ -455,6 +465,11 @@ impl RenderOnce for Button {
         // The surface layer
         if self.variant != Variant::Link {
             let fill = if open { look.open.or(look.fill) } else { look.fill };
+            let fill = match self.interaction {
+                crate::Interaction::Hover if interactive => look.hover.or(fill),
+                crate::Interaction::Pressed if interactive => look.active.or(fill),
+                _ => fill,
+            };
             let (hover, active) = (look.hover, look.active);
             let mut surface = div()
                 .id(ElementId::NamedChild(self.id.clone().into(), "surface".into()))
@@ -520,7 +535,8 @@ impl RenderOnce for Button {
                 .read(cx)
                 .clone(),
         };
-        let show_ring = focus.is_focused(window) && window.last_input_was_keyboard();
+        let show_ring = self.interaction == crate::Interaction::Focus
+            || (focus.is_focused(window) && window.last_input_was_keyboard());
         button = button.track_focus(&focus);
 
         let href = self.href.take();

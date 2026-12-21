@@ -530,3 +530,29 @@ impl RenderOnce for ScaleStrip {
         self.layout.apply(div().flex().gap(px(6.)).children(steps))
     }
 }
+
+impl Swatch {
+    /// A neutral family picker with a separate selection and focus ring.
+    pub fn neutral(n: crate::Neutral, selected: bool, state: crate::Interaction) -> impl IntoElement {
+        NeutralChoice(n, selected, state)
+    }
+}
+#[derive(IntoElement)]
+struct NeutralChoice(crate::Neutral, bool, crate::Interaction);
+impl RenderOnce for NeutralChoice {
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
+        let c = colors(w, cx);
+        let ring = match self.2 {
+            crate::Interaction::Focus => c.accent.solid,
+            _ if self.1 => c.fg,
+            crate::Interaction::Hover | crate::Interaction::Pressed => c.ring_strong,
+            _ => Hsla::transparent_black(),
+        };
+        let dot = |size| div().size(px(size)).rounded_full().flex().items_center().justify_center();
+        let fill = self.0.scale(scheme(w, cx) == strata::Scheme::Dark).solid[8];
+        dot(34.)
+            .border(px(1.5))
+            .border_color(ring)
+            .child(dot(26.).bg(fill).border_1().border_color(c.border).when(self.1, |el| el.child(Icon::Check)))
+    }
+}

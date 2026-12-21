@@ -5,6 +5,9 @@ edition.workspace = true
 publish.workspace = true
 version.workspace = true
 
+[features]
+native-host = []
+
 [dependencies]
 gpui-kit.workspace = true
 strata.workspace = true

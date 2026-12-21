@@ -27,7 +27,7 @@ fn heading(title: SharedString, description: Option<SharedString>, size: TextSiz
         .gap(Space::S1)
         .px(Space::S4)
         .child(Text::new(title).weight(Weight::Medium).size(size).color(Fg::Strong))
-        .children(description.map(|d| Text::new(d).pretty().color(Fg::Subtle)))
+        .children(description.map(|d| Text::new(d).size(TextSize::Settings).pretty().color(Fg::Subtle)))
 }
 #[derive(IntoElement, Default)]
 pub struct Settings {
@@ -143,12 +143,22 @@ pub struct SettingsRow {
     error: Option<SharedString>,
     leading: Option<AnyElement>,
     responsive: Option<ElementId>,
+    navigation: Option<crate::Interaction>,
+    danger: bool,
     header: bool,
     children: Vec<AnyElement>,
     layout: LayoutStyle,
 }
 container!(SettingsRow);
 impl SettingsRow {
+    pub fn navigation(mut self, state: crate::Interaction) -> Self {
+        self.navigation = Some(state);
+        self
+    }
+    pub fn danger(mut self, danger: bool) -> Self {
+        self.danger = danger;
+        self
+    }
     pub fn new(title: impl Into<SharedString>) -> Self {
         Self {
             title: title.into(),
@@ -157,6 +167,8 @@ impl SettingsRow {
             control: None,
             leading: None,
             responsive: None,
+            navigation: None,
+            danger: false,
             header: false,
             children: vec![],
             layout: LayoutStyle::default(),
@@ -191,6 +203,15 @@ impl RenderOnce for SettingsRow {
             self.children.push(control(self.error.is_some(), self.title.clone()));
         }
         let mut root = div().flex().min_w_0().gap(px(12.)).px(px(16.)).py(px(12.));
+        if let Some(state) = self.navigation {
+            let c = colors(w, cx);
+            root = root.rounded(Radius::Lg.px());
+            root = match state {
+                crate::Interaction::Hover => root.bg(c.tint),
+                crate::Interaction::Pressed | crate::Interaction::Focus => root.bg(c.tint_strong),
+                _ => root,
+            };
+        }
         let mut controls = div().flex().flex_none().items_center().justify_end().gap(px(8.));
         let mut narrow = false;
         if let Some(id) = self.responsive {
@@ -214,10 +235,11 @@ impl RenderOnce for SettingsRow {
             .gap(Space::S0_5)
             .child(
                 Text::new(self.title)
+                    .size(TextSize::Settings)
                     .weight(if self.header { Weight::Medium } else { Weight::Regular })
-                    .color(Fg::Strong),
+                    .color(if self.danger { Fg::Tone(Tone::Danger) } else { Fg::Strong }),
             )
-            .children(self.description.map(|d| Text::new(d).pretty().color(Fg::Subtle)))
+            .children(self.description.map(|d| Text::new(d).size(TextSize::Settings).pretty().color(Fg::Subtle)))
             .children(self.error.map(|e| Text::new(e).pretty().color(Fg::Tone(Tone::Danger))));
         let mut left = div().flex().min_w_0().items_center().gap(px(12.));
         if !narrow {

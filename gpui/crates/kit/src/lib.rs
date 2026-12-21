@@ -60,10 +60,14 @@
 #![allow(clippy::disallowed_methods, reason = "the kit is where visual styles are defined")]
 
 mod components;
+mod neutral;
 mod palette;
 mod theme;
+pub use neutral::Neutral;
 mod typography;
-pub use theme::{set_typography, typography};
+#[cfg(feature = "native-host")]
+pub use theme::NativeColors;
+pub use theme::{set_typography, set_window_neutral, typography, window_neutral};
 pub use typography::{BodySize, Typography, UiFont};
 pub mod tokens;
 
@@ -87,4 +91,29 @@ pub fn init(cx: &mut App) {
     theme::install(cx);
     components::breadcrumb::init(cx);
     cx.text_system().add_fonts(components::icon::fonts()).expect("the kit's bundled fonts load");
+}
+
+/// Interaction supplied by a native host that already owns pointer capture and focus.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Interaction {
+    #[default]
+    Idle,
+    Hover,
+    Pressed,
+    Focus,
+}
+impl Interaction {
+    pub fn row(self, selected: bool) -> Surface {
+        match self {
+            Self::Pressed | Self::Focus => Surface::tint_strong(),
+            _ if selected => Surface::tint_strong(),
+            Self::Hover => Surface::tint(),
+            Self::Idle => Surface::clear(),
+        }
+        .radius(Radius::Lg)
+    }
+    /// A menu row with custom content and native hit testing.
+    pub fn menu_row(self, selected: bool) -> Surface {
+        self.row(selected).row().align(Align::Center).gap(Space::S2).px(Space::S2).w_full().h_full()
+    }
 }
