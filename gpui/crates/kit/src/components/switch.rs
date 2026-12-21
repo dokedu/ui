@@ -29,6 +29,7 @@ pub struct Switch {
     id: ElementId,
     label: Option<SharedString>,
     accessible_label: Option<SharedString>,
+    motion: Option<Rc<dyn Fn()>>,
     interaction: crate::Interaction,
     checked: bool,
     size: Size,
@@ -39,6 +40,11 @@ pub struct Switch {
 }
 
 impl Switch {
+    /// Notify a host using its own display link only while another sample is needed.
+    pub fn on_animation_frame(mut self, request: impl Fn() + 'static) -> Self {
+        self.motion = Some(Rc::new(request));
+        self
+    }
     pub fn interaction(mut self, value: crate::Interaction) -> Self {
         self.interaction = value;
         self
@@ -48,6 +54,7 @@ impl Switch {
             id: id.into(),
             label: None,
             accessible_label: None,
+            motion: None,
             interaction: Default::default(),
             checked: false,
             size: Size::Md,
@@ -144,31 +151,43 @@ impl RenderOnce for Switch {
         let radius = height / 2.;
 
         // Off: a neutral fill that darkens on hover. On: the primary fill.
-        let (fill, hover) = if checked { (c.primary, c.primary) } else { (c.neutral_fill[0], c.neutral_fill[1]) };
-        // Disabled parts fade one by one (see `dimmed`), so the thumb stays opaque over the track
         let off = self.disabled;
-        let fill = if off {
-            dimmed(&c, fill)
-        } else if matches!(self.interaction, crate::Interaction::Hover | crate::Interaction::Pressed) {
+        let hover = c.neutral_fill[1];
+        let rest = if !off && matches!(self.interaction, crate::Interaction::Hover | crate::Interaction::Pressed) {
             hover
         } else {
-            fill
+            c.neutral_fill[0]
         };
         let thumb_fill = if off { dimmed(&c, c.layer[2]) } else { c.layer[2] };
         // Same tracking curve for press, release and reversal. The host can
         // change either target during a transition without resetting the thumb.
         let track_motion = |key: &'static str, target: f32, window: &mut Window, cx: &mut App| {
-            base::transition(
+            let sample = base::transition_with_status(
                 ElementId::NamedChild(self.id.clone().into(), key.into()),
                 target,
                 crate::Easing::OutExpo.transition(std::time::Duration::from_millis(150)),
                 window,
                 cx,
-            )
+            );
+            if matches!(sample.status, base::MotionStatus::Running | base::MotionStatus::Delayed)
+                && let Some(request) = &self.motion
+            {
+                request();
+            }
+            sample.value
         };
         let pressed = !off && self.interaction == crate::Interaction::Pressed;
         let extra = stretch * track_motion("stretch", if pressed { 1. } else { 0. }, window, cx);
-        let thumb_left = pad + (travel - extra) * track_motion("position", if checked { 1. } else { 0. }, window, cx);
+        let position = track_motion("position", if checked { 1. } else { 0. }, window, cx);
+        let thumb_left = pad + (travel - extra) * position;
+        let fill = if position <= 0. {
+            rest
+        } else if position >= 1. {
+            c.primary
+        } else {
+            strata::mix_oklch(rest, c.primary, position)
+        };
+        let fill = if off { dimmed(&c, fill) } else { fill };
         let thumb_el = div()
             .id("thumb")
             .absolute()
@@ -197,7 +216,7 @@ impl RenderOnce for Switch {
             .h(height)
             .rounded_full()
             .bg(fill)
-            .when(interactive && !checked, |t| t.group_hover(group.clone(), move |s| s.bg(hover)))
+            .when(interactive && position <= 0., |t| t.group_hover(group.clone(), move |s| s.bg(hover)))
             .when(self.size == Size::Sm, |t| t.mt(px(2.)))
             .child(thumb_el)
             .when(show_ring && !self.invalid, |t| t.child(halo(radius, 2., 2., c.accent.solid)))
@@ -225,5 +244,51 @@ impl RenderOnce for Switch {
             root = root.on_change(move |next, _, window, cx| handler(&next, window, cx));
         }
         self.layout.apply(root)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui_kit::{Context, Render, TestAppContext, size};
+    use std::{cell::Cell, time::Duration};
+    struct Demo(bool, Rc<Cell<bool>>);
+    impl Render for Demo {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let signal = self.1.clone();
+            signal.set(false);
+            Switch::new("motion").checked(self.0).on_animation_frame(move || signal.set(true))
+        }
+    }
+    #[test]
+    fn native_motion_reverses_then_releases_the_display_link() {
+        for step in [8, 16] {
+            let mut cx = TestAppContext::single();
+            cx.update(crate::init);
+            let motion = Rc::new(Cell::new(false));
+            let signal = motion.clone();
+            let handle = cx.open_window(size(px(120.), px(50.)), move |_, _| Demo(false, signal));
+            cx.run_until_parked();
+            assert!(!motion.get());
+            let frame = |cx: &mut TestAppContext, value: bool, ms| {
+                cx.executor().advance_clock(Duration::from_millis(ms));
+                handle
+                    .update(cx, |v, _, cx| {
+                        v.0 = value;
+                        cx.notify();
+                    })
+                    .unwrap();
+                cx.run_until_parked();
+                motion.get()
+            };
+            assert!(frame(&mut cx, true, 0));
+            assert!(frame(&mut cx, true, step));
+            assert!(frame(&mut cx, false, step));
+            assert!(!frame(&mut cx, false, 180));
+            cx.update(|cx| cx.set_reduce_motion(true));
+            assert!(!frame(&mut cx, true, step));
+            handle.update(&mut cx, |_, w, _| w.remove_window()).unwrap();
+            cx.quit();
+        }
     }
 }
