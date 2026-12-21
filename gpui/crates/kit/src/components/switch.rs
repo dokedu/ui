@@ -155,23 +155,33 @@ impl RenderOnce for Switch {
             fill
         };
         let thumb_fill = if off { dimmed(&c, c.layer[2]) } else { c.layer[2] };
-        let thumb_left = if checked { pad + travel } else { pad };
+        // Same tracking curve for press, release and reversal. The host can
+        // change either target during a transition without resetting the thumb.
+        let track_motion = |key: &'static str, target: f32, window: &mut Window, cx: &mut App| {
+            base::transition(
+                ElementId::NamedChild(self.id.clone().into(), key.into()),
+                target,
+                crate::Easing::OutExpo.transition(std::time::Duration::from_millis(150)),
+                window,
+                cx,
+            )
+        };
+        let pressed = !off && self.interaction == crate::Interaction::Pressed;
+        let extra = stretch * track_motion("stretch", if pressed { 1. } else { 0. }, window, cx);
+        let thumb_left = pad + (travel - extra) * track_motion("position", if checked { 1. } else { 0. }, window, cx);
         let thumb_el = div()
             .id("thumb")
             .absolute()
             .top(pad)
             .left(thumb_left)
-            .size(thumb)
+            .h(thumb)
+            .w(thumb + extra)
             .rounded_full()
             .bg(thumb_fill)
             .shadow(vec![
                 drop_shadow(0.5, 1., faded(c.shadow_layer, off)),
                 drop_shadow(1., 2., faded(c.shadow_layer, off)),
             ])
-            .when(!off && self.interaction == crate::Interaction::Pressed, |t| {
-                let t = t.w(thumb + stretch);
-                if checked { t.left(thumb_left - stretch) } else { t }
-            })
             .when(interactive, |t| {
                 // While pressed the thumb stretches toward where it will go; when on, its right edge stays put
                 t.group_active(group.clone(), move |s| {

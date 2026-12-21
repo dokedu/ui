@@ -364,3 +364,107 @@ mod tests {
         assert_eq!(typeahead_match(&labels, None, "a"), None);
     }
 }
+
+/// Content of a native menu item. The host owns focus, accessibility and activation.
+/// Status rows show neutral progress and never respond to hover.
+#[derive(IntoElement)]
+pub struct MenuRow {
+    id: ElementId,
+    title: SharedString,
+    detail: Option<SharedString>,
+    leading: Option<AnyElement>,
+    trailing: Option<AnyElement>,
+    current: bool,
+    selected: bool,
+    interaction: crate::Interaction,
+    progress: Option<Option<f32>>,
+    disabled: bool,
+}
+impl MenuRow {
+    pub fn new(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            title: title.into(),
+            detail: None,
+            leading: None,
+            trailing: None,
+            current: false,
+            selected: false,
+            interaction: Default::default(),
+            progress: None,
+            disabled: false,
+        }
+    }
+    pub fn detail(mut self, value: impl Into<SharedString>) -> Self {
+        self.detail = Some(value.into());
+        self
+    }
+    pub fn leading(mut self, art: impl IntoElement) -> Self {
+        self.leading = Some(art.into_any_element());
+        self
+    }
+    pub fn trailing(mut self, hint: impl IntoElement) -> Self {
+        self.trailing = Some(hint.into_any_element());
+        self
+    }
+    pub fn current(mut self, value: bool) -> Self {
+        self.current = value;
+        self
+    }
+    pub fn selected(mut self, value: bool) -> Self {
+        self.selected = value;
+        self
+    }
+    pub fn disabled(mut self, value: bool) -> Self {
+        self.disabled = value;
+        self
+    }
+    pub fn interaction(mut self, value: crate::Interaction) -> Self {
+        self.interaction = value;
+        self
+    }
+    /// None shows indeterminate progress. A fraction is in 0..=1.
+    pub fn progress(mut self, fraction: Option<f32>) -> Self {
+        self.progress = Some(fraction);
+        self
+    }
+}
+impl RenderOnce for MenuRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        use crate::{Fg, Interaction, Progress, Size, Text, TextSize, Weight};
+        let status = self.progress.is_some();
+        let state = if status || self.disabled { Interaction::Idle } else { self.interaction };
+        let mut labels = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .child(Text::new(self.title.clone()).size(TextSize::Standard).truncate().weight(if self.current {
+                Weight::Medium
+            } else {
+                Weight::Regular
+            }))
+            .children(
+                self.detail
+                    .filter(|d| !d.is_empty())
+                    .map(|d| Text::new(d).size(TextSize::Xs).truncate().color(Fg::Subtle)),
+            );
+        if let Some(value) = self.progress {
+            let progress = Progress::new(self.id).size(Size::Sm).tone(Tone::Neutral).max(1.).label(self.title);
+            labels = labels.child(match value {
+                Some(v) => progress.value(v),
+                None => progress.indeterminate(),
+            });
+        }
+        let row = state
+            .menu_row(!status && !self.disabled && self.selected)
+            .children(
+                self.leading
+                    .map(|art| div().size(px(24.)).flex_none().flex().items_center().justify_center().child(art)),
+            )
+            .child(labels)
+            .children(self.trailing)
+            .when(self.current, |r| r.child(Icon::Check));
+        div().size_full().when(self.disabled && !status, |d| d.opacity(0.5)).child(row)
+    }
+}

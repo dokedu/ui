@@ -35,6 +35,7 @@ pub(crate) mod list;
 pub(crate) mod listbox;
 pub(crate) mod loader;
 pub(crate) mod menu;
+pub use menu::MenuRow;
 pub(crate) mod motion;
 pub(crate) mod number_field;
 pub(crate) mod overlay;

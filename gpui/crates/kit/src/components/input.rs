@@ -33,6 +33,7 @@ pub struct Input {
     leading: Option<Icon>,
     prefix: Option<gpui_kit::SharedString>,
     trailing: Option<Icon>,
+    body: Option<crate::BodySize>,
     unframed: bool,
     invalid: bool,
     disabled: bool,
@@ -40,6 +41,10 @@ pub struct Input {
 }
 
 impl Input {
+    pub fn body_size(mut self, body: crate::BodySize) -> Self {
+        self.body = Some(body);
+        self
+    }
     pub fn new(state: &Entity<InputState>) -> Self {
         Self {
             state: state.clone(),
@@ -47,6 +52,7 @@ impl Input {
             leading: None,
             prefix: None,
             trailing: None,
+            body: None,
             unframed: false,
             invalid: false,
             disabled: false,
@@ -124,6 +130,10 @@ impl RenderOnce for Input {
         let group = gpui_kit::SharedString::from(format!("input-{id}"));
         let interactive = !self.disabled;
 
+        let mut typography = crate::typography(cx);
+        if let Some(body) = self.body {
+            typography.body = body;
+        }
         let frame = InputBase::new(("input", id))
             .focused(focused)
             .disabled(self.disabled)
@@ -134,7 +144,7 @@ impl RenderOnce for Input {
             .items_center()
             .gap(gap)
             .px(pad)
-            .body_text(crate::typography(cx))
+            .body_text(typography)
             .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 if interactive {
                     state.update(cx, |state, cx| state.focus(window, cx));

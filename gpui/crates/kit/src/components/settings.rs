@@ -27,7 +27,7 @@ fn heading(title: SharedString, description: Option<SharedString>, size: TextSiz
         .gap(Space::S1)
         .px(Space::S4)
         .child(Text::new(title).weight(Weight::Medium).size(size).color(Fg::Strong))
-        .children(description.map(|d| Text::new(d).size(TextSize::Settings).pretty().color(Fg::Subtle)))
+        .children(description.map(|d| Text::new(d).size(TextSize::Standard).pretty().color(Fg::Subtle)))
 }
 #[derive(IntoElement, Default)]
 pub struct Settings {
@@ -235,11 +235,11 @@ impl RenderOnce for SettingsRow {
             .gap(Space::S0_5)
             .child(
                 Text::new(self.title)
-                    .size(TextSize::Settings)
+                    .size(TextSize::Standard)
                     .weight(if self.header { Weight::Medium } else { Weight::Regular })
                     .color(if self.danger { Fg::Tone(Tone::Danger) } else { Fg::Strong }),
             )
-            .children(self.description.map(|d| Text::new(d).size(TextSize::Settings).pretty().color(Fg::Subtle)))
+            .children(self.description.map(|d| Text::new(d).size(TextSize::Standard).pretty().color(Fg::Subtle)))
             .children(self.error.map(|e| Text::new(e).pretty().color(Fg::Tone(Tone::Danger))));
         let mut left = div().flex().min_w_0().items_center().gap(px(12.));
         if !narrow {
