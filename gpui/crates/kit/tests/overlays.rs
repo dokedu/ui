@@ -383,6 +383,7 @@ fn drawer_sits_at_the_right_edge_and_closes_on_escape(cx: &mut TestAppContext) {
     wait(cx, 300);
     cx.update_window(window, |_, window, cx| {
         window.render_frame(cx);
+        assert_eq!(window.find(part("drawer", "close")).focused(), Some(true));
         let body = window.find(part("drawer", "body")).bounds();
         assert_eq!(body.right(), px(1000. - 12.), "inset 12px from the right edge");
         assert_eq!(body.size.width, px(448.), "medium by default");
@@ -486,6 +487,11 @@ fn dialog_close_button_requests_close(cx: &mut TestAppContext) {
         window.render_frame(cx);
         window.click("open-dialog", cx);
         window.render_frame(cx);
+    })
+    .unwrap();
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(window.find(part("dialog", "close")).focused(), Some(true));
         window.click(part("dialog", "close"), cx);
         window.render_frame(cx);
         assert!(window.try_find(part("dialog", "close")).is_none(), "the close button closes it");

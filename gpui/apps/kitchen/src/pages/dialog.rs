@@ -1,6 +1,6 @@
 use dokedu_ui::prelude::*;
 use gpui_kit::{
-    App, AppContext as _, ClickEvent, Context, Entity, Focusable as _, IntoElement, ParentElement as _, Render,
+    App, AppContext as _, ClickEvent, Context, Entity, IntoElement, ParentElement as _, Render,
     SharedString, Window,
 };
 
@@ -81,7 +81,6 @@ impl Render for DialogPage {
             Section::example().child(Button::new("open-dialog", "Rename team").on_click(show(Open::Form, cx))).child(
                 dialog("rename-dialog".into(), Open::Form, cx)
                     .title("Rename team")
-                    .initial_focus(self.name.focus_handle(cx))
                     .description("Everyone on the team sees the new name.")
                     .child(Field::new().label("Name").control(Input::new(&self.name)))
                     .footer(

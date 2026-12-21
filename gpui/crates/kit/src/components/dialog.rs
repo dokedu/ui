@@ -345,6 +345,14 @@ pub(crate) fn footer_bar(c: &Colors, leading: Option<AnyElement>, actions: AnyEl
         .child(div().flex_1().flex().justify_end().items_center().gap(px(8.)).child(actions))
 }
 
+/// The first focusable control in Vue's modal header is the close button.
+pub(super) fn close_focus(id: &ElementId, window: &mut Window, cx: &mut App) -> FocusHandle {
+    window
+        .use_keyed_state(ElementId::NamedChild(id.clone().into(), "close-focus".into()), cx, |_, cx| cx.focus_handle())
+        .read(cx)
+        .clone()
+}
+
 /// The ghost close button in a modal's header.
 pub(crate) fn close_button(id: ElementId, on_open_change: Option<OpenChange>) -> Button {
     Button::icon(id, Icon::Close, "Close").variant(Variant::Ghost).size(Size::Sm).on_click(move |_, window, cx| {
@@ -358,7 +366,9 @@ impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
         let stacking = modal_stack(&self.id, self.open, window, cx);
-        let handle = modal_focus(&self.id, self.open, stacking.nested, self.initial_focus, window, cx);
+        let close_focus = super::dialog::close_focus(&self.id, window, cx);
+        let initial = self.initial_focus.or_else(|| self.closable.then(|| close_focus.clone()));
+        let handle = modal_focus(&self.id, self.open, stacking.nested, initial, window, cx);
         let motion = modal_motion(&self.id, self.open, stacking.nested, POP_IN, POP_OUT, window, cx);
         let viewport = window.viewport_size();
         let radius = Radius::Xl.px();
@@ -387,10 +397,13 @@ impl RenderOnce for Dialog {
         let has_heading = self.title.is_some() || self.description.is_some();
         if has_heading || self.closable {
             let close = self.closable.then(|| {
-                div().flex_none().mt(px(-2.)).mr(px(-6.)).child(close_button(
-                    ElementId::NamedChild(self.id.clone().into(), "close".into()),
-                    self.on_open_change.clone(),
-                ))
+                div().flex_none().mt(px(-2.)).mr(px(-6.)).child(
+                    close_button(
+                        ElementId::NamedChild(self.id.clone().into(), "close".into()),
+                        self.on_open_change.clone(),
+                    )
+                    .focus_handle(&close_focus),
+                )
             });
             popup = popup.child(
                 div()

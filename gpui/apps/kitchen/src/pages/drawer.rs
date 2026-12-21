@@ -1,6 +1,6 @@
 use dokedu_ui::prelude::*;
 use gpui_kit::{
-    App, AppContext as _, ClickEvent, Context, Entity, Focusable as _, IntoElement, ParentElement as _, Render,
+    App, AppContext as _, ClickEvent, Context, Entity, IntoElement, ParentElement as _, Render,
     SharedString, Window,
 };
 
@@ -80,7 +80,6 @@ impl Render for DrawerPage {
                 .child(
                     drawer("form-drawer".into(), Open::Form, cx)
                         .title("Team settings")
-                        .initial_focus(self.name.focus_handle(cx))
                         .description("Changes apply to everyone on the team.")
                         .child(
                             Stack::column()
