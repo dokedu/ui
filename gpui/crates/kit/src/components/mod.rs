@@ -59,6 +59,7 @@ pub(crate) mod tags_input;
 pub(crate) mod textarea;
 pub(crate) mod toast;
 pub(crate) mod toggle;
+pub(crate) mod tone_icon;
 pub(crate) mod tooltip;
 pub(crate) mod wrapped_text;
 
@@ -116,4 +117,5 @@ pub use tags_input::TagsInput;
 pub use textarea::{Textarea, TextareaState};
 pub use toast::{Toast, ToastId, ToastMode, ToastViewport, dismiss_all_toasts, dismiss_toast, toast};
 pub use toggle::Toggle;
+pub use tone_icon::{ToneIcon, ToneIconSize, ToneIconVariant};
 pub use tooltip::{Tooltip, TooltipGroup};

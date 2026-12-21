@@ -41,6 +41,14 @@ impl Render for Harness {
                 .gap(Space::S2)
                 .w(px(400.))
                 .child(
+                    Stack::row().child(ToneIcon::new(Icon::Check).id("small-icon")).child(
+                        ToneIcon::new(Icon::Inbox)
+                            .size(ToneIconSize::Lg)
+                            .variant(ToneIconVariant::Outline)
+                            .id("large-icon"),
+                    ),
+                )
+                .child(
                     Accordion::new("acc")
                         .open(self.accordion.clone())
                         .on_change(cx.listener(|this, open: &Vec<SharedString>, _, cx| {
@@ -258,3 +266,14 @@ fn progress_fill_follows_the_value(cx: &mut TestAppContext) {
 }
 
 mod support;
+
+#[gpui_kit::test]
+fn tone_icon_sizes_include_the_outline(cx: &mut TestAppContext) {
+    let (window, _) = open(cx);
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(window.find("small-icon").bounds().size, size(px(22.), px(22.)));
+        assert_eq!(window.find("large-icon").bounds().size, size(px(40.), px(40.)));
+    })
+    .unwrap();
+}

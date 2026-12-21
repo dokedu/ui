@@ -55,6 +55,7 @@ mod tags_input;
 mod textarea;
 mod toast;
 mod toggle;
+mod tone_icon;
 mod tooltip;
 mod typography;
 
@@ -98,6 +99,7 @@ pub const ALL: &[&PageInfo] = &[
     &alert_dialog::INFO,
     &drawer::INFO,
     &toast::INFO,
+    &tone_icon::INFO,
     &colors::INFO,
     &avatar::INFO,
     &kbd::INFO,
@@ -185,6 +187,7 @@ pub fn source(slug: &str) -> &'static str {
         "tabs" => include_str!("tabs.rs"),
         "tags_input" => include_str!("tags_input.rs"),
         "textarea" => include_str!("textarea.rs"),
+        "tone_icon" => include_str!("tone_icon.rs"),
         "toast" => include_str!("toast.rs"),
         "toggle" => include_str!("toggle.rs"),
         "tooltip" => include_str!("tooltip.rs"),

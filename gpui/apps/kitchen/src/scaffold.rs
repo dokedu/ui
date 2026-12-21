@@ -95,6 +95,10 @@ impl Section {
         section.plain = true;
         section
     }
+    /// An untitled example panel before the named sections.
+    pub fn example() -> Self {
+        Self { plain: false, ..Self::intro() }
+    }
     /// Content without the centered example panel, for documentation like token tables and link grids.
     pub fn plain(mut self) -> Self {
         self.plain = true;
@@ -113,7 +117,7 @@ impl Section {
         if let Some(description) = self.description {
             heading = heading.child(Text::new(description).color(Fg::Subtle));
         }
-        if self.intro {
+        if self.intro && self.plain {
             return Stack::column().gap(Space::S3).children(self.children);
         }
         if self.plain {
@@ -127,7 +131,7 @@ impl Section {
         } else {
             panel.children(self.children)
         };
-        Stack::column().gap(Space::S3).child(heading).child(panel)
+        Stack::column().gap(Space::S3).children((!self.intro).then_some(heading)).child(panel)
     }
 }
 

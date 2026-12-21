@@ -1,7 +1,7 @@
 //! Short notifications. Show one from anywhere with `toast(...)`; they appear in a `ToastViewport`, which
 //! the app renders once, at the end of its root view.
 //!
-//! A toast has a title, an optional description, a tone (shown as a dot), an optional action and a close
+//! A toast has a title, an optional description, a tone (shown as an icon), an optional action and a close
 //! button. It closes after its duration (5 seconds by default, paused while the pointer is over the toasts
 //! or they have focus), from the close button, the action, Escape or a swipe to the right.
 //!
@@ -35,7 +35,7 @@ use gpui_kit::{
 use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Button, Variant};
-use crate::components::icon::Icon;
+use crate::components::icon::{Icon, icon_svg};
 use crate::components::overlay::{POP_IN, POP_OUT, ease_in, ease_out};
 use crate::components::wrapped_text::WrappedText;
 use crate::theme::colors;
@@ -85,7 +85,7 @@ impl Toast {
         self.description = Some(description.into());
         self
     }
-    /// Neutral toasts have no dot; other tones show one in their color.
+    /// Neutral toasts have no icon; other tones show one in their color.
     pub fn tone(mut self, tone: Tone) -> Self {
         self.tone = tone;
         self
@@ -530,14 +530,14 @@ fn render_toast(
 ) -> impl IntoElement {
     let radius = Radius::Xl.px();
     let toast_id = ToastId(id);
-    let dot = (t.tone != Tone::Neutral).then(|| {
-        div()
-            .h(px(20.))
-            .flex_none()
-            .flex()
-            .items_center()
-            .child(div().size(px(8.)).rounded_full().bg(c.tone(t.tone).solid))
-    });
+    let status_icon = match t.tone {
+        Tone::Neutral => None,
+        Tone::Danger => Some(Icon::Error),
+        Tone::Success => Some(Icon::Success),
+        Tone::Warning => Some(Icon::Warning),
+        Tone::Info | Tone::Purple => Some(Icon::Info),
+    }
+    .map(|icon| div().h(px(20.)).flex_none().flex().items_center().child(icon_svg(icon.path(), c.tone(t.tone).text)));
     let has_description = t.description.is_some();
     let action = t.action.map(|(label, handler)| {
         Button::new(ElementId::NamedChild(ElementId::Integer(id).into(), "action".into()), label)
@@ -562,7 +562,7 @@ fn render_toast(
         .px(px(12.))
         .py(px(10.))
         .when(behind, |d| d.invisible())
-        .children(dot)
+        .children(status_icon)
         .child(
             div()
                 .flex_1()
