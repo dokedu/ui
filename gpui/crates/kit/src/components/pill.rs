@@ -12,6 +12,7 @@
 //!     .on_change(cx.listener(|this, ix: &usize, _, cx| { this.view = *ix; cx.notify() }))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -208,7 +209,7 @@ impl RenderOnce for Pill {
                     .justify_center()
                     .gap(px(4.))
                     .rounded(Radius::Lg.px())
-                    .text_size(px(14.))
+                    .body_text(crate::typography(cx))
                     .line_height(px(20.))
                     .whitespace_nowrap()
                     .text_color(text)

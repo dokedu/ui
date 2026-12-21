@@ -16,6 +16,7 @@
 //!     .child(Button::new("send", "Send invite").on_click(...))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -158,6 +159,7 @@ impl ParentElement for Popover {
 impl RenderOnce for Popover {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
+        let typography = crate::typography(cx);
         let children = self.children;
         let width = self.width;
         let offset = px(6.);
@@ -188,7 +190,7 @@ impl RenderOnce for Popover {
                 .relative()
                 .shadow(c.material_shadows(Material::Menu))
                 .child(c.material_edge(Radius::Xl.px(), None))
-                .text_size(px(14.))
+                .body_text(typography)
                 .line_height(px(20.))
                 .text_color(c.fg)
                 .children(children)

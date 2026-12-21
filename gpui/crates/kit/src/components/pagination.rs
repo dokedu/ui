@@ -11,6 +11,7 @@
 //!     .on_change(cx.listener(|this, page: &usize, _, cx| { this.page = *page; cx.notify() }))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -204,7 +205,7 @@ impl RenderOnce for Pagination {
                 .min_w(height)
                 .px(pad)
                 .rounded(Radius::Lg.px())
-                .text_size(px(14.))
+                .body_text(crate::typography(cx))
                 .line_height(px(20.))
                 .text_color(text)
                 .when(off, |b| b.opacity(0.4))
@@ -272,7 +273,7 @@ impl RenderOnce for Pagination {
                     .justify_center()
                     .h(height)
                     .min_w(height)
-                    .text_size(px(14.))
+                    .body_text(crate::typography(cx))
                     .text_color(c.fg_weak)
                     .child(super::wrapped_text::label("…".into(), false))
                     .into_any_element(),

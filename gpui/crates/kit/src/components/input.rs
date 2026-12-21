@@ -8,6 +8,7 @@
 //! Input::new(&name).leading(Icon::Search)
 //! ```
 
+use crate::typography::BodyText as _;
 use gpui_kit::{
     App, Entity, Focusable as _, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, RenderOnce,
     Styled, Window,
@@ -124,7 +125,7 @@ impl RenderOnce for Input {
             .items_center()
             .gap(gap)
             .px(pad)
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 if interactive {
                     state.update(cx, |state, cx| state.focus(window, cx));

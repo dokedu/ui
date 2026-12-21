@@ -12,6 +12,7 @@
 //!     .on_dismiss(cx.listener(|this, _, _, cx| { this.show_payment = false; cx.notify() }))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -127,7 +128,7 @@ impl RenderOnce for Banner {
             .rounded(Radius::Xl.px())
             .bg(bg)
             .text_color(text)
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.));
         if let Some(icon) = self.leading {
             root = root.child(

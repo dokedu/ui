@@ -62,6 +62,9 @@
 mod components;
 mod palette;
 mod theme;
+mod typography;
+pub use theme::{set_typography, typography};
+pub use typography::{BodySize, Typography, UiFont};
 pub mod tokens;
 
 pub use components::*;

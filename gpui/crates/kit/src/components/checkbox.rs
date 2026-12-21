@@ -12,6 +12,7 @@
 //!     .accessibility_label("Slot label with formatting")
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -166,7 +167,7 @@ impl RenderOnce for Checkbox {
             .items_start()
             .min_h(px(20.))
             .gap(px(8.))
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .text_color(if self.invalid { c.danger.text } else { c.fg_strong })
             .child(box_);

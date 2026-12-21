@@ -1,5 +1,6 @@
 //! Tables compose kit elements in shared columns. The owner supplies data in display order.
 use super::{Button, Chevron, ChevronDirection, Icon, ScrollArea, Variant, icon::icon_svg, wrapped_text::label};
+use crate::typography::BodyText as _;
 use crate::{
     Radius, Size,
     theme::{Colors, colors},
@@ -234,8 +235,11 @@ impl RenderOnce for TruncatedCell {
             window.use_keyed_state(ElementId::NamedChild(self.id.clone().into(), "clipped".into()), cx, |_, _| false);
         let clipped = *measured.read(cx);
         let mut run = window.text_style().to_run(self.value.len());
-        run.font.family = super::layout::SANS.into();
-        let width = window.text_system().shape_line(self.value.clone(), px(14.), &[run], None).width();
+        run.font.family = crate::typography(cx).family().into();
+        let width = window
+            .text_system()
+            .shape_line(self.value.clone(), crate::typography(cx).body_size(), &[run], None)
+            .width();
         let text = super::Text::new(self.value.clone()).truncate().color(self.color).w_full();
         let trigger = div().min_w_0().w_full().child(text).on_prepaint(move |bounds, _, cx| {
             let next = width > bounds.size.width;
@@ -464,7 +468,7 @@ impl RenderOnce for Table {
             .flex_col()
             .min_w_0()
             .w_full()
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .text_color(c.fg_strong);
         let scroll = w

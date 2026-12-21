@@ -11,6 +11,7 @@
 //! Textarea::new(&note)
 //! ```
 
+use crate::typography::BodyText as _;
 use gpui_kit::{
     App, AppContext as _, Context, DragMoveEvent, ElementId, Empty, Entity, EntityId, Focusable as _,
     InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Render, RenderOnce, SharedString,
@@ -121,7 +122,7 @@ impl RenderOnce for Textarea {
             .min_w_0()
             .px(pad_x)
             .py(pad_y)
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(LINE)
             .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 if !disabled {

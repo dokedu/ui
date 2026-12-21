@@ -178,10 +178,10 @@ pub enum TextSize {
 
 impl TextSize {
     /// Font size and line height in rems, like Tailwind's `text-*`.
-    pub(crate) fn metrics(self) -> (f32, f32) {
+    pub(crate) fn metrics(self, cx: &gpui_kit::App) -> (f32, f32) {
         match self {
             TextSize::Xs => (0.75, 1.0),
-            TextSize::Sm => (0.875, 1.25),
+            TextSize::Sm => (crate::typography(cx).body_size().as_f32() / 16., 1.25),
             TextSize::Base => (1.0, 1.5),
             TextSize::Lg => (1.125, 1.75),
             TextSize::Xl => (1.25, 1.75),
@@ -192,19 +192,19 @@ impl TextSize {
         }
     }
 
-    pub(crate) fn apply<E: gpui_kit::Styled>(self, element: E) -> E {
-        self.apply_leading(element, Leading::Auto)
+    pub(crate) fn apply<E: gpui_kit::Styled>(self, element: E, cx: &gpui_kit::App) -> E {
+        self.apply_leading(element, Leading::Auto, cx)
     }
 
-    pub(crate) fn apply_leading<E: gpui_kit::Styled>(self, element: E, leading: Leading) -> E {
-        let (size, line) = self.metrics();
+    pub(crate) fn apply_leading<E: gpui_kit::Styled>(self, element: E, leading: Leading, cx: &gpui_kit::App) -> E {
+        let (size, line) = self.metrics(cx);
         let line = match leading {
             Leading::Auto => line,
             Leading::Tight => size * 1.25,
             Leading::Normal => size * 1.5,
             Leading::Relaxed => size * 1.625,
         };
-        element.text_size(rems(size)).line_height(rems(line))
+        element.font_family(crate::typography(cx).family()).text_size(rems(size)).line_height(rems(line))
     }
 }
 

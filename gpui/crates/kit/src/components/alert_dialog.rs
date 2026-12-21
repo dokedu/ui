@@ -16,6 +16,7 @@
 //!     .on_confirm(cx.listener(|this, _, _, cx| this.delete(cx)))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -188,7 +189,7 @@ impl RenderOnce for AlertDialog {
             .shadow(c.material_shadows(Material::Modal))
             .child(c.material_edge(radius, None))
             .text_color(c.fg)
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .child(heading(&c, Some(self.title), self.description))
             .when(!self.children.is_empty(), |p| p.child(div().mt(px(12.)).flex().flex_col().children(self.children)))

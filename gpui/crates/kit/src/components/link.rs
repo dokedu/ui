@@ -126,7 +126,7 @@ impl RenderOnce for Link {
             (c.accent.text, c.accent.text_strong)
         };
         let group = SharedString::from(format!("link-{}", self.id));
-        let icon_size = rems(self.size.metrics().0);
+        let icon_size = rems(self.size.metrics(cx).0);
         let label = div()
             .min_w_0()
             .when(self.mono, |d| d.font_family(super::layout::MONO))
@@ -136,7 +136,7 @@ impl RenderOnce for Link {
             let icon = |i: Icon| icon_svg(i.path(), text).size(icon_size);
             let row = self
                 .size
-                .apply(div())
+                .apply(div(), cx)
                 .flex()
                 .items_center()
                 .gap(px(4.))
@@ -156,7 +156,7 @@ impl RenderOnce for Link {
         let quiet = self.quiet;
         let mut link = self
             .size
-            .apply(base::Button::new(self.id.clone()))
+            .apply(base::Button::new(self.id.clone()), cx)
             .track_focus(&focus)
             .group(group.clone())
             .relative()

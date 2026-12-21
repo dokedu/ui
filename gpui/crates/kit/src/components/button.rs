@@ -6,6 +6,7 @@
 //! Button::icon("close", Icon::Close, "Close")
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -413,7 +414,7 @@ impl RenderOnce for Button {
             .flex()
             .items_center()
             .whitespace_nowrap()
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .text_color(text)
             .disabled(self.disabled || self.loading)

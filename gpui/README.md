@@ -27,6 +27,11 @@ Add `dokedu-ui` from `gpui/crates/kit` and use the same `gpui-kit` settings as t
 Register `dokedu_ui::Assets` on the application and call `dokedu_ui::init(cx)` before opening windows.
 See [the kitchen entry point](apps/kitchen/src/main.rs) for setup.
 
+The default uses Inter with 14px body text. To match a desktop app's native 13pt controls, call
+`dokedu_ui::set_typography(dokedu_ui::Typography::NATIVE, cx)` after initialization. This updates
+existing windows too. You can also choose `UiFont` and `BodySize` independently. Compact body text
+keeps the same line boxes, control heights and icon sizes.
+
 ```rust
 use dokedu_ui::prelude::*;
 

@@ -9,6 +9,7 @@
 //! MenuItem::new("delete", "Delete").tone(Tone::Danger)
 //! ```
 
+use crate::typography::BodyText as _;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -207,7 +208,7 @@ pub(crate) fn menu_panel(
         .relative()
         .shadow(c.material_shadows(Material::Menu))
         .child(c.material_edge(Radius::Xl.px(), None))
-        .text_size(px(14.))
+        .body_text(crate::typography(cx))
         .line_height(px(20.))
         .text_color(c.fg_strong)
         .on_key_down(move |event: &KeyDownEvent, window, cx| {

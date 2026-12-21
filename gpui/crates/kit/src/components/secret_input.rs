@@ -6,6 +6,7 @@
 //! SecretInput::new(&key).copyable()
 //! ```
 
+use crate::typography::BodyText as _;
 use gpui_kit::{
     App, ClipboardItem, ElementId, Entity, Focusable as _, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, RenderOnce, SharedString, Styled, Window,
@@ -133,7 +134,7 @@ impl RenderOnce for SecretInput {
             // The buttons pull 6px into the padding, like Dokedu's -mr-1.5 on an inline button: 4px from the
             // edge at Md, 2px at Sm
             .pr(pad - px(6.))
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 if !disabled {
                     state.update(cx, |state, cx| state.focus(window, cx));

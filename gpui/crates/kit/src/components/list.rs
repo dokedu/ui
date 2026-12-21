@@ -13,6 +13,7 @@
 //! List::new().status(EmptyState::new("No open invites"))   // stands in for the rows
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -213,7 +214,7 @@ impl RenderOnce for ListRow {
             .justify_start()
             .min_w_0()
             .rounded(radius)
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .text_color(c.fg_strong);
         if let Some(label) = label {
@@ -359,7 +360,7 @@ impl RenderOnce for List {
                     .px(px(16.))
                     .py(px(24.))
                     .text_center()
-                    .text_size(px(14.))
+                    .body_text(crate::typography(cx))
                     .line_height(px(20.))
                     .text_color(c.fg_subtle)
                     .child(status),

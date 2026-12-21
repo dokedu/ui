@@ -16,6 +16,7 @@
 //!     .on_select(cx.listener(|this, key: &SharedString, _, cx| { this.page = key.clone(); cx.notify() }))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -280,7 +281,7 @@ fn link_row(
         .p(px(4.))
         .gap(px(4.))
         .rounded(radius)
-        .text_size(px(14.))
+        .body_text(crate::typography(cx))
         .line_height(px(20.))
         .whitespace_nowrap()
         .text_color(text)
@@ -341,7 +342,7 @@ fn link_row(
     row.into_any_element()
 }
 
-fn label_row(label: SharedString, c: &Colors) -> gpui_kit::Div {
+fn label_row(label: SharedString, c: &Colors, cx: &App) -> gpui_kit::Div {
     div()
         .flex()
         .flex_none()
@@ -349,7 +350,7 @@ fn label_row(label: SharedString, c: &Colors) -> gpui_kit::Div {
         .gap(px(4.))
         .h(px(30.))
         .px(px(10.))
-        .text_size(px(14.))
+        .body_text(crate::typography(cx))
         .text_color(c.fg_subtle)
         .child(super::wrapped_text::label(label, true))
 }
@@ -416,7 +417,7 @@ impl RenderOnce for Sidebar {
                         .w_full()
                         .px(px(10.))
                         .rounded(Radius::Lg.px())
-                        .text_size(px(14.))
+                        .body_text(crate::typography(cx))
                         .text_color(c.fg_subtle)
                         .hover(move |s| s.text_color(hover_text))
                         .on_click(move |_, _, cx| {
@@ -432,7 +433,7 @@ impl RenderOnce for Sidebar {
                 open
             } else {
                 if let Some(label) = group.label.clone() {
-                    g = g.child(label_row(label, &c));
+                    g = g.child(label_row(label, &c, cx));
                 }
                 true
             };

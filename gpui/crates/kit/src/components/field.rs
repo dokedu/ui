@@ -132,7 +132,7 @@ impl RenderOnce for Field {
             let mut heading = div().flex().flex_col().gap(px(2.));
             if let Some(label) = self.label.clone() {
                 let caption = TextSize::Sm
-                    .apply(div())
+                    .apply(div(), cx)
                     .w_full()
                     .min_w_0()
                     .truncate()
@@ -146,7 +146,7 @@ impl RenderOnce for Field {
             }
             if let Some(description) = self.description {
                 heading = heading
-                    .child(TextSize::Xs.apply(div()).text_color(c.fg_subtle).child(WrappedText::new(description)));
+                    .child(TextSize::Xs.apply(div(), cx).text_color(c.fg_subtle).child(WrappedText::new(description)));
             }
             root = root.child(heading);
         }
@@ -154,7 +154,7 @@ impl RenderOnce for Field {
             root = root.child(control(self.error.is_some(), self.label));
         }
         if let Some(error) = self.error {
-            root = root.child(TextSize::Xs.apply(div()).text_color(c.danger.text).child(WrappedText::new(error)));
+            root = root.child(TextSize::Xs.apply(div(), cx).text_color(c.danger.text).child(WrappedText::new(error)));
         }
         self.layout.apply(root)
     }

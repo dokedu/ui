@@ -250,6 +250,7 @@ impl Layout for Combobox {
 impl RenderOnce for Combobox {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
+        let typography = crate::typography(cx);
         let default_open = self.default_open;
         let state =
             window.use_keyed_state(ElementId::NamedChild(self.id.clone().into(), "list".into()), cx, |_, cx| {
@@ -484,7 +485,7 @@ impl RenderOnce for Combobox {
                         .test_support()
                     })
                     .collect();
-                panel(&c)
+                panel(&c, typography)
                     .w(width.get().max(px(192.)))
                     .max_h(px(320.))
                     // The search field keeps focus; arrows move the highlight instead of its caret

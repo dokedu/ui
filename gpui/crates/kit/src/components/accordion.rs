@@ -12,6 +12,7 @@
 //!     .item(AccordionItem::new("danger", "Danger zone").disabled(true).child(...))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -209,7 +210,7 @@ impl RenderOnce for Accordion {
                 .min_h(px(40.))
                 .py(px(8.))
                 .rounded(radius)
-                .text_size(px(14.))
+                .body_text(crate::typography(cx))
                 .line_height(px(20.))
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(c.fg_strong);
@@ -249,7 +250,7 @@ impl RenderOnce for Accordion {
                 .id(Self::panel_id(self.id.clone(), item.value.clone()))
                 .test_support()
                 .pb(px(12.))
-                .text_size(px(14.))
+                .body_text(crate::typography(cx))
                 .line_height(px(20.))
                 .text_color(c.fg_subtle)
                 .children(item.children)

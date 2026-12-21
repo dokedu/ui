@@ -3,6 +3,7 @@
 //! Popover; it leaves moving through a list to the caller, which this does with a highlighted row
 //! rather than per-row focus, so the highlight can start on the selected option.
 
+use crate::typography::BodyText as _;
 use std::{
     cell::Cell,
     rc::Rc,
@@ -222,7 +223,7 @@ impl RenderOnce for Trigger {
             .items_center()
             .gap(gap)
             .px(pad)
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .when(!self.disabled, |el| el.track_focus(&self.focus))
             .when_some(self.on_key.filter(|_| !self.disabled), |el, on_key| {
@@ -251,7 +252,7 @@ impl RenderOnce for Trigger {
 
 /// The menu surface: `Material::Menu`, 12px corners. It doesn't clip (the lists scroll and clip themselves):
 /// clipping would hide the material edge, which is drawn just outside the panel.
-pub(crate) fn panel(c: &Colors) -> gpui_kit::Div {
+pub(crate) fn panel(c: &Colors, typography: crate::Typography) -> gpui_kit::Div {
     div()
         .flex()
         .flex_col()
@@ -260,7 +261,7 @@ pub(crate) fn panel(c: &Colors) -> gpui_kit::Div {
         .relative()
         .shadow(c.material_shadows(Material::Menu))
         .child(c.material_edge(Radius::Xl.px(), None))
-        .text_size(px(14.))
+        .body_text(typography)
         .line_height(px(20.))
         .text_color(c.fg_strong)
 }

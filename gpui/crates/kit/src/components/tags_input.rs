@@ -13,6 +13,7 @@
 //!     }))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -151,7 +152,10 @@ impl RenderOnce for TagsInput {
         let entry_min = if placeholder.is_empty() {
             px(80.)
         } else {
-            let zero = window.text_system().shape_line("0".into(), px(14.), &[window.text_style().to_run(1)], None);
+            let typography = crate::typography(cx);
+            let mut run = window.text_style().to_run(1);
+            run.font.family = typography.family().into();
+            let zero = window.text_system().shape_line("0".into(), typography.body_size(), &[run], None);
             zero.width() * placeholder.encode_utf16().count() as f32 + px(12.)
         };
         input.update(cx, |state, cx| {
@@ -286,7 +290,7 @@ impl RenderOnce for TagsInput {
             .w_full()
             .min_w_0()
             .min_h(min_h)
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 if !disabled {

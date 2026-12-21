@@ -20,6 +20,7 @@
 //! dismiss_all_toasts(cx);
 //! ```
 
+use crate::typography::BodyText as _;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -423,6 +424,7 @@ impl RenderOnce for ToastViewport {
 
         let viewport = window.viewport_size();
         let width = px(WIDTH).min(viewport.width - px(MARGIN * 2.));
+        let typography = crate::typography(cx);
         let toasts = items.into_iter().map(|(id, t, status)| {
             let layer = match front {
                 Some(f) if f == id => Layer::Front(front_height.clone()),
@@ -436,7 +438,7 @@ impl RenderOnce for ToastViewport {
                 swipe: swipe.filter(|s| s.id == id),
                 width,
             };
-            (id, render_toast(id, t, status, layer, parts, &c))
+            (id, render_toast(id, t, status, layer, parts, &c, typography))
         });
         let content = match self.mode {
             ToastMode::Stack => {
@@ -529,6 +531,7 @@ fn render_toast(
     layer: Layer,
     parts: Parts,
     c: &crate::theme::Colors,
+    typography: crate::Typography,
 ) -> impl IntoElement {
     let radius = Radius::Xl.px();
     let toast_id = ToastId(id);
@@ -586,7 +589,7 @@ fn render_toast(
         .relative()
         .shadow(c.material_shadows(Material::Menu))
         .child(c.material_edge(radius, None))
-        .text_size(px(14.))
+        .body_text(typography)
         .line_height(px(20.))
         .child(row);
     let panel = match layer {

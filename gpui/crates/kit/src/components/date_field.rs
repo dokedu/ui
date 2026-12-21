@@ -218,7 +218,7 @@ impl RenderOnce for DateField {
         let status = FieldState { active, invalid: !popup && (self.invalid || s.invalid()), disabled: self.disabled };
         let mut root = field_frame(
             TextSize::Sm
-                .apply(div())
+                .apply(div(), cx)
                 .id(self.id.clone())
                 .test_support()
                 .flex()

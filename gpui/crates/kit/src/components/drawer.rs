@@ -15,6 +15,7 @@
 //!     .footer(Stack::row().gap(Space::S2).child(...))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -240,7 +241,7 @@ impl RenderOnce for Drawer {
             .shadow(c.material_shadows(Material::Modal))
             .child(c.material_edge(radius, None))
             .text_color(c.fg)
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .child(header)
             .child(body);

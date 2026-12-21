@@ -3,7 +3,7 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::{
     AnyElement, App, ElementId, Font, FontFeatures, FontStyle, IntoElement, ParentElement, RenderOnce, SharedString,
-    Styled, StyledText, TextRun, Window, div, prelude::*, rems,
+    Styled, StyledText, TextRun, Window, div, prelude::*,
 };
 use smallvec::SmallVec;
 use strata::{Layout, LayoutStyle, Space};
@@ -435,8 +435,7 @@ pub struct Text {
     layout: LayoutStyle,
 }
 
-/// The kit's fonts, bundled in `assets/fonts/`.
-pub(crate) const SANS: &str = "Inter";
+/// The kit's bundled monospace family.
 pub(crate) const MONO: &str = "JetBrains Mono";
 
 impl Text {
@@ -531,7 +530,7 @@ impl RenderOnce for Text {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
         let color = fg_color(&c, self.color);
-        let family = if self.mono { MONO } else { SANS };
+        let family = if self.mono { MONO } else { crate::typography(cx).family() };
         let features = if self.tabular {
             FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))
         } else {
@@ -539,7 +538,7 @@ impl RenderOnce for Text {
         };
         let el = self
             .size
-            .apply_leading(div(), self.leading)
+            .apply_leading(div(), self.leading, cx)
             .font_family(family)
             .font_weight(self.weight.font_weight())
             .text_color(color);
@@ -636,15 +635,13 @@ impl ParentElement for Screen {
 impl RenderOnce for Screen {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
-        div()
+        TextSize::Sm
+            .apply(div(), cx)
             .size_full()
             .flex()
             .flex_col()
             .bg(c.layer[0])
             .text_color(c.fg)
-            .font_family(SANS)
-            .text_size(rems(0.875))
-            .line_height(rems(1.25))
             .children(self.children)
     }
 }
@@ -708,7 +705,7 @@ impl RenderOnce for Separator {
                     .w_full()
                     .gap(gpui_kit::px(12.))
                     .child(line().h(gpui_kit::px(1.)).flex_1())
-                    .child(TextSize::Xs.apply(div()).text_color(c.fg_weak).child(label))
+                    .child(TextSize::Xs.apply(div(), cx).text_color(c.fg_weak).child(label))
                     .child(line().h(gpui_kit::px(1.)).flex_1()),
             ),
         }

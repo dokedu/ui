@@ -9,6 +9,7 @@
 //! // `code.read(cx).value()` is the joined code; subscribe to `PinInputEvent::Complete` to submit it.
 //! ```
 
+use crate::typography::BodyText as _;
 use gpui_kit::{
     App, Entity, Focusable as _, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _,
     RenderOnce, SharedString, Styled, Window,
@@ -203,7 +204,7 @@ impl RenderOnce for PinInput {
                     .disabled(disabled)
                     .flex()
                     .gap(gap)
-                    .text_size(px(14.))
+                    .body_text(crate::typography(cx))
                     .text_color(c.fg_strong)
                     .children(cells),
             );

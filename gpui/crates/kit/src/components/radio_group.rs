@@ -9,6 +9,7 @@
 //!     .on_change(cx.listener(|this, value: &SharedString, _, cx| { this.role = value.clone(); cx.notify() }))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use super::field_frame::{FieldState, outline_surface};
@@ -278,7 +279,7 @@ impl RenderOnce for RadioGroup {
                 .group(hover_group.clone())
                 .flex()
                 .items_start()
-                .text_size(px(14.))
+                .body_text(crate::typography(cx))
                 .line_height(px(20.))
                 .text_color(if self.invalid && !self.cards { c.danger.text } else { c.fg_strong });
             if self.cards {

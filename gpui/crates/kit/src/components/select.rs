@@ -136,6 +136,7 @@ impl Layout for Select {
 impl RenderOnce for Select {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
+        let typography = crate::typography(cx);
         let default_open = self.default_open;
         let state =
             window.use_keyed_state(ElementId::NamedChild(self.id.clone().into(), "list".into()), cx, |_, cx| {
@@ -265,7 +266,7 @@ impl RenderOnce for Select {
                 let map = Rc::new(map);
                 let key_state = state.clone();
                 let key_scroll = scroll.clone();
-                panel(&c).min_w(width.get().max(px(192.))).child(
+                panel(&c, typography).min_w(width.get().max(px(192.))).child(
                     div()
                         .id(SharedString::from(format!("{id}-listbox")))
                         .test_support()

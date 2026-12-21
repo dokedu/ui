@@ -21,6 +21,7 @@
 //!     .trailing(ChevronDirection::UpDown)).item(...))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -409,7 +410,7 @@ impl RenderOnce for Breadcrumb {
             .gap(px(GAP))
             .w_full()
             .min_w_0()
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             // Until the first measurement the trail clips instead of spilling out
             .when(!measured, |d| d.overflow_hidden())
             .test_support()

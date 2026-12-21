@@ -8,6 +8,7 @@
 //!     .on_change(cx.listener(|this, on: &bool, _, cx| { this.show_archived = *on; cx.notify() }))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -183,7 +184,7 @@ impl RenderOnce for Switch {
             .flex()
             .items_start()
             .gap(px(8.))
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .text_color(c.fg_strong)
             .child(track);

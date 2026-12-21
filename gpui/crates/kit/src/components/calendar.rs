@@ -140,7 +140,7 @@ impl RenderOnce for Calendar {
         for offset in 0..=i32::from(s.two) {
             let month = s.month + offset.months();
             let skip = (month.weekday().to_sunday_zero_offset() - s.monday as i8).rem_euclid(7);
-            let weekdays = TextSize::Xs.apply(div()).flex().text_color(c.fg_subtle).children((0..7).map(|i| {
+            let weekdays = TextSize::Xs.apply(div(), cx).flex().text_color(c.fg_subtle).children((0..7).map(|i| {
                 div()
                     .flex()
                     .w(px(32.))
@@ -242,7 +242,7 @@ impl RenderOnce for Calendar {
         }
         self.layout.apply(
             TextSize::Sm
-                .apply(div())
+                .apply(div(), cx)
                 .flex()
                 .flex_col()
                 .w(px(if s.two { 464. } else { 224. }))

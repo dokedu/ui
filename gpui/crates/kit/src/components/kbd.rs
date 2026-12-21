@@ -65,7 +65,6 @@ pub(crate) fn cap(c: &Colors, label: SharedString, size: Size) -> Div {
         .text_color(c.fg_subtle)
         .text_size(text)
         .line_height(text)
-        .font_family("Inter")
         .whitespace_nowrap()
         .child(crate::components::wrapped_text::label(label, false))
 }

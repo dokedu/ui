@@ -11,6 +11,7 @@
 //!     .child(Stack::row().gap(Space::S3).child(...))
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -179,7 +180,7 @@ impl RenderOnce for HoverCard {
                     .relative()
                     .shadow(c.material_shadows(Material::Menu))
                     .child(c.material_edge(Radius::Xl.px(), None))
-                    .text_size(px(14.))
+                    .body_text(crate::typography(cx))
                     .line_height(px(20.))
                     .text_color(c.fg)
                     .children(self.children),
@@ -218,13 +219,17 @@ impl RenderOnce for HoverCardLink {
         let c = colors(window, cx);
         // Dokedu's `underline underline-offset-4`: the line sits 4px under the baseline, at the bottom of the
         // 20px line box
-        let link = base::Button::new(self.id).text_size(px(14.)).line_height(px(20.)).text_color(c.fg_strong).child(
-            div()
-                .h(px(20.))
-                .border_b_1()
-                .border_color(c.fg_strong)
-                .child(crate::components::wrapped_text::label(self.label, false)),
-        );
+        let link = base::Button::new(self.id)
+            .body_text(crate::typography(cx))
+            .line_height(px(20.))
+            .text_color(c.fg_strong)
+            .child(
+                div()
+                    .h(px(20.))
+                    .border_b_1()
+                    .border_color(c.fg_strong)
+                    .child(crate::components::wrapped_text::label(self.label, false)),
+            );
         match self.on_click {
             Some(handler) => link.on_click(move |e, w, cx| handler(e, w, cx)),
             None => link,

@@ -14,6 +14,7 @@
 //! // Read it back with `seats.read(cx).value()`, or subscribe to `InputEvent::Change`.
 //! ```
 
+use crate::typography::BodyText as _;
 use gpui_kit::{
     App, Entity, Focusable as _, Global, InteractiveElement as _, IntoElement, KeyBinding, KeyContext, MouseButton,
     ParentElement as _, RenderOnce, SharedString, Styled, TextAlign, Window,
@@ -324,7 +325,7 @@ impl RenderOnce for NumberField {
             .w_full()
             .min_w_0()
             .px(px(4.))
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .decrement_button(move |b| stepper(b, "icons/minus.svg", at_min))
             .increment_button(move |b| stepper(b, "icons/plus.svg", at_max))
             .input(div().size_full().px(gap).child(input))

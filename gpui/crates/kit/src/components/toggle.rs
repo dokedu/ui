@@ -8,6 +8,7 @@
 //! Toggle::icon("star", Icon::Star, "Star").pressed(self.starred)
 //! ```
 
+use crate::typography::BodyText as _;
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -115,7 +116,7 @@ impl RenderOnce for Toggle {
             .h(height)
             .gap(if self.size == Size::Sm { px(2.) } else { px(0.) })
             .rounded(radius)
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .whitespace_nowrap()
             .text_color(text)

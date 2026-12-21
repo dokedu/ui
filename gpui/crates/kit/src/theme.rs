@@ -17,6 +17,7 @@ pub enum SchemeChoice {
 
 pub(crate) struct ThemeState {
     choice: SchemeChoice,
+    typography: crate::Typography,
     light: Colors,
     dark: Colors,
 }
@@ -26,9 +27,22 @@ impl Global for ThemeState {}
 pub(crate) fn install(cx: &mut App) {
     cx.set_global(ThemeState {
         choice: SchemeChoice::System,
+        typography: crate::Typography::default(),
         light: Colors::resolve(Scheme::Light),
         dark: Colors::resolve(Scheme::Dark),
     });
+}
+
+/// Choose the app's typography after initialization. Existing windows redraw.
+pub fn set_typography(value: crate::Typography, cx: &mut App) {
+    if typography(cx) != value {
+        cx.global_mut::<ThemeState>().typography = value;
+        cx.refresh_windows();
+    }
+}
+
+pub fn typography(cx: &App) -> crate::Typography {
+    cx.global::<ThemeState>().typography
 }
 
 /// Sets the app's color scheme and redraws every window.

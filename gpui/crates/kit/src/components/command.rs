@@ -8,6 +8,7 @@ use super::{
     overlay::{POP_IN, POP_OUT},
     wrapped_text::label,
 };
+use crate::typography::BodyText as _;
 use crate::{Material, Radius, Tone, theme::colors};
 use gpui_kit::{
     App, Context, ElementId, Entity, Focusable as _, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -389,7 +390,7 @@ impl RenderOnce for Command {
             .child(c.material_edge(radius, None))
             .opacity(motion.panel * (1. - 0.2 * motion.back))
             .top(px(-8.) * motion.back)
-            .text_size(px(14.))
+            .body_text(crate::typography(cx))
             .line_height(px(20.))
             .text_color(c.fg)
             .child(content);
