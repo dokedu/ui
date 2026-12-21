@@ -58,7 +58,7 @@ pub(crate) fn spinner_sized(
 impl Icon {
     /// The icon in a text color. On its own an icon uses `Fg::Subtle`.
     pub fn color(self, color: Fg) -> IconView {
-        IconView { icon: self, color, layout: LayoutStyle::default() }
+        IconView { icon: self, color, rotation: None, layout: LayoutStyle::default() }
     }
 }
 
@@ -68,7 +68,16 @@ impl Icon {
 pub struct IconView {
     icon: Icon,
     color: Fg,
+    rotation: Option<gpui_kit::Radians>,
     layout: LayoutStyle,
+}
+
+impl IconView {
+    /// Rotate about the center without changing the icon's layout bounds.
+    pub fn rotate(mut self, angle: gpui_kit::Radians) -> Self {
+        self.rotation = Some(angle);
+        self
+    }
 }
 
 impl Layout for IconView {
@@ -80,7 +89,11 @@ impl Layout for IconView {
 impl RenderOnce for IconView {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(window, cx);
-        self.layout.apply(svg().path(self.icon.path()).size(ICON_SIZE).flex_none().text_color(fg_color(&c, self.color)))
+        let mut icon = svg().path(self.icon.path()).size(ICON_SIZE).flex_none().text_color(fg_color(&c, self.color));
+        if let Some(angle) = self.rotation {
+            icon = icon.with_transformation(Transformation::rotate(angle));
+        }
+        self.layout.apply(icon)
     }
 }
 
