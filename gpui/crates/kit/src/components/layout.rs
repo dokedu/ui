@@ -288,6 +288,7 @@ enum SurfaceFill {
     Layer(Layer),
     Material(Material),
     Tint,
+    TintStrong,
     Clear,
 }
 
@@ -304,6 +305,10 @@ impl Surface {
     /// The neutral tint overlay (`bg-tint`), for quiet chips and highlighted areas on any layer.
     pub fn tint() -> Self {
         Self::new(SurfaceFill::Tint, Radius::Md)
+    }
+    /// Higher contrast tint for pressed or selected items.
+    pub fn tint_strong() -> Self {
+        Self::new(SurfaceFill::TintStrong, Radius::Md)
     }
     /// No fill: the layer behind shows through, and a hover tint behind it stays visible. Pair with
     /// `outlined` for a bordered tile.
@@ -377,6 +382,7 @@ impl RenderOnce for Surface {
             SurfaceFill::Tone(tone) => el.bg(c.tone(tone).solid),
             SurfaceFill::Layer(layer) => el.bg(c.layer[layer as usize]),
             SurfaceFill::Tint => el.bg(c.tint),
+            SurfaceFill::TintStrong => el.bg(c.tint_strong),
             SurfaceFill::Clear => el,
             SurfaceFill::Material(material) => el
                 .relative()
