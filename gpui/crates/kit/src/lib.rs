@@ -1,0 +1,87 @@
+//! Dokedu UI for GPUI, built on Strata: Radix color scales mapped to semantic tokens,
+//! materials for raised surfaces, and components with shared `size`, `tone` and `variant` props.
+//!
+//! Apps compose screens from the components here and position them with [`Layout`]. They never set
+//! colors, type, padding or radius themselves; the workspace Clippy configuration rejects that outside
+//! the kit. If a design needs something the kit can't express, the kit gets a new prop or component.
+//!
+//! ## Guardrails
+//!
+//! A caller can place and size a component:
+//!
+//! ```
+//! # use dokedu_ui::prelude::*;
+//! # use gpui_kit::px;
+//! let _ = Button::new("save", "Save").w(px(120.)).flex_grow().mt(Space::S2);
+//! ```
+//!
+//! but not restyle it. Components don't implement GPUI's `Styled`, so this doesn't compile:
+//!
+//! ```compile_fail
+//! # use dokedu_ui::prelude::*;
+//! # use gpui_kit::{Styled as _, red};
+//! let _ = Button::new("save", "Save").bg(red());
+//! ```
+//!
+//! Spacing comes from the scale, never a raw number:
+//!
+//! ```compile_fail
+//! # use dokedu_ui::prelude::*;
+//! let _ = Stack::row().gap(13.0);
+//! ```
+//!
+//! The color palette is private to the kit; components and apps use semantic tokens:
+//!
+//! ```compile_fail
+//! let _ = dokedu_ui::palette::BLUE;
+//! ```
+//!
+//! A color page names tokens and lets the kit draw them. A `Swatch` can be placed:
+//!
+//! ```
+//! # use dokedu_ui::prelude::*;
+//! # use gpui_kit::px;
+//! let _ = Swatch::token(ColorToken::Primary).ml(Space::S2);
+//! let _ = Swatch::step(Scale::Blue, 9).w(px(40.));
+//! ```
+//!
+//! but not restyled, and a token never turns into a color an app could use:
+//!
+//! ```compile_fail
+//! # use dokedu_ui::prelude::*;
+//! # use gpui_kit::{Styled as _, red};
+//! let _ = Swatch::token(ColorToken::Primary).bg(red());
+//! ```
+//!
+//! ```compile_fail
+//! # use dokedu_ui::prelude::*;
+//! let _: gpui_kit::Hsla = ColorToken::Primary.into();
+//! ```
+#![allow(clippy::disallowed_methods, reason = "the kit is where visual styles are defined")]
+
+mod components;
+mod palette;
+mod theme;
+pub mod tokens;
+
+pub use components::*;
+pub use strata::Layout;
+pub use theme::{SchemeChoice, scheme, scheme_choice, set_scheme};
+pub use tokens::{Easing, Fg, Layer, Material, Radius, Size, Space, TextSize, Tone, Weight};
+
+use gpui_kit::App;
+
+/// Everything an app file needs: components, tokens and the `Layout` trait.
+pub mod prelude {
+    pub use crate::components::*;
+    pub use crate::tokens::*;
+    pub use strata::Layout;
+}
+
+/// Sets up the kit. Call once at startup, before opening windows.
+pub fn init(cx: &mut App) {
+    gpui_kit::init(cx);
+    theme::install(cx);
+    components::breadcrumb::init(cx);
+    cx.text_system().add_fonts(components::icon::fonts()).expect("the kit's bundled fonts load");
+}

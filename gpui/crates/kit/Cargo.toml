@@ -1,0 +1,20 @@
+[package]
+name = "dokedu-ui"
+description = "Dokedu UI components and tokens for GPUI."
+edition.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[dependencies]
+gpui-kit.workspace = true
+strata.workspace = true
+smallvec = "1"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+
+[build-dependencies]
+serde_json = "1"

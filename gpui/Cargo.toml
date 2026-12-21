@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = ["crates/strata", "crates/kit", "apps/kitchen", "apps/violations"]
+default-members = ["apps/kitchen"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+version = "0.1.0"
+
+[workspace.dependencies]
+# GPUI Kit 1.1 uses this legacy feature name for Zed’s official gpui 0.3.0.
+gpui-kit = { version = "=1.1.0", default-features = false, features = ["gpui-pre"] }
+strata = { path = "crates/strata" }
+dokedu-ui = { path = "crates/kit" }
+
+[workspace.lints.clippy]
+# The guardrails in clippy.toml are errors, and every opt-out must say why
+disallowed_methods = "deny"
+allow_attributes_without_reason = "deny"
+
+# GPUI is far too slow unoptimized for UI work, so dependencies build optimized even in debug builds; the
+# workspace's own crates stay unoptimized for fast rebuilds and debugging.
+[profile.dev.package."*"]
+opt-level = 2
+
+# The kit builds lightly optimized too: unoptimized, it spends most of a frame copying GPUI's large style
+# structs around. Level 1 keeps rebuilds quick and backtraces readable.
+[profile.dev.package.dokedu-ui]
+opt-level = 1
+
+[profile.dev.package.strata]
+opt-level = 1

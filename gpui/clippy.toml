@@ -1,0 +1,17 @@
+# Guardrails for apps built on a Strata kit. The kit and the foundation opt out at their crate root
+# (with a reason), because they are where visual styles are defined. Everywhere else, these calls are
+# errors: change the kit instead.
+disallowed-methods = [
+  { path = "gpui::div", reason = "compose kit components (Stack, Surface, Text) instead of styling a div" },
+  { path = "gpui::rgb", reason = "no raw colors outside the kit: use a kit component prop or token" },
+  { path = "gpui::rgba", reason = "no raw colors outside the kit: use a kit component prop or token" },
+  { path = "gpui::hsla", reason = "no raw colors outside the kit: use a kit component prop or token" },
+  { path = "gpui::Styled::bg", reason = "fills come from kit components (Surface, Button variants)" },
+  { path = "gpui::Styled::text_color", reason = "text color comes from kit components (Text::color, tones)" },
+  { path = "gpui::Styled::border_color", reason = "edges come from kit materials" },
+  { path = "gpui::Styled::shadow", reason = "elevation comes from kit materials" },
+  { path = "gpui::Styled::rounded", reason = "radius comes from kit components (Surface::radius)" },
+  { path = "gpui::Styled::text_size", reason = "type comes from the kit scale (Text::size)" },
+  { path = "gpui::Styled::font_weight", reason = "type comes from the kit scale (Text::weight)" },
+  { path = "gpui_base::Button::new", reason = "use kit::Button; gpui-base controls are unstyled" },
+]

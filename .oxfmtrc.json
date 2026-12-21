@@ -3,5 +3,5 @@
   "semi": false,
   "printWidth": 120,
   "sortImports": true,
-  "ignorePatterns": ["pnpm-lock.yaml"]
+  "ignorePatterns": ["pnpm-lock.yaml", "gpui/target/**", "gpui/crates/kit/assets/icons.json"]
 }
