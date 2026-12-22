@@ -77,7 +77,7 @@ useEventListener(
               <d-button spread aria-label="Search documentation" class="max-sm:size-8! max-sm:justify-center! sm:w-56">
                 <template #leading><d-icon-search /></template>
                 <span class="hidden text-neutral-weak sm:block">Search…</span>
-                <template #trailing><d-kbd :keys="['mod', 'k']" size="sm" class="hidden sm:inline-flex" /></template>
+                <template #trailing><d-kbd :keys="['mod', 'k']" size="sm" class="max-sm:hidden!" /></template>
               </d-button>
             </template>
             <d-command-input placeholder="Search components…" />
@@ -120,7 +120,7 @@ useEventListener(
       </div>
     </header>
     <div class="flex min-h-0 flex-1">
-      <aside class="hidden w-60 shrink-0 lg:flex">
+      <aside data-theme-sidebar class="hidden w-60 shrink-0 lg:flex">
         <d-scroll-area class="flex-1">
           <div class="px-3 py-8"><k-navigation /></div>
         </d-scroll-area>

@@ -1,3 +1,5 @@
+import { convertLabToLch, convertLchToLab, convertRgbToLab, parseHex } from "culori/fn"
+
 const dokedu = { name: "Dokedu", light: "#f9f9f9", dark: "#111111", accent: "#0090ff", contrast: 50 }
 const seeds = [
   dokedu,
@@ -26,65 +28,114 @@ function luminance(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-function palette(base: string, accent: string, contrast: number) {
-  const y = luminance(base)
-  const dark = y < 0.179
-  const middle = Math.min(1, Math.max(0, dark ? (y - 0.025) / 0.105 : (0.65 - y) / 0.42))
-  const factor = 0.55 + contrast * 0.009
+type Tone = { l: number; c: number; h?: number }
+const clamp = (x: number, max = 100) => Math.min(max, Math.max(0, x))
+const round = (x: number) => Number(x.toFixed(3))
+function css({ l, c, h }: Tone) {
+  return `lch(${round(clamp(l))}% ${round(clamp(c, 132))} ${round(h ?? 0)})`
+}
+function read(hex: string) {
+  return convertLabToLch(convertRgbToLab(parseHex(hex)!))
+}
 
-  const shade = (offset: number) =>
-    `oklch(from ${base} calc(l + ${offset * factor * (dark ? 1 - 1.65 * middle : 1)}) c h)`
-  const ink = (lightness: number, chroma: number) => {
-    const distance = lightness * (1 - middle)
-    return `oklch(from ${base} ${dark ? 1 - distance : distance} calc(min(c,0.068) * ${chroma * (1 - middle)}) h)`
+// Each surface starts with a new base in CIE LCH (D50). Keep room for the
+// tint when a pale surface would otherwise hit white, or a dark one black.
+function shift(base: Tone, delta: number, chroma = 0): Tone {
+  const room = delta > 0 ? 100 - base.l : base.l
+  const limit = base.c > 0 ? room * 0.45 : room
+  return {
+    l: base.l + Math.sign(delta) * Math.min(limit, Math.abs(delta)),
+    c: base.c ? Math.max(0, base.c + chroma) : 0,
+    h: base.h,
   }
-  const text = ink((dark ? 0.101 : 0.2935) - contrast * 0.001, 0)
-  const subtle = ink((dark ? 0.28 : 0.553) - contrast * 0.001, 0.5)
-  const weak = ink((dark ? 0.502 : 0.683) - contrast * 0.0008, 0.38)
-  const layer = shade(dark ? 0.0358 : 0.009)
-  const raised = shade(dark ? 0.0744 : 0.018)
-  const mix = (color: string, amount: number, under = layer) => `color-mix(in oklch, ${color} ${amount}%, ${under})`
-  const edge = (amount: number) => mix(text, amount * factor, raised)
-  const overlay = (amount: number) => mix(text, amount * factor, "transparent")
-  const accentText = `oklch(from ${accent} ${dark ? 0.84 : 0.36} min(c,0.15) h)`
+}
+
+function selection(base: Tone, accent: Tone) {
+  const amount = Math.min(0.35, (1 + base.c / 30) * (base.l > 50 ? 0.18 : 0.05))
+  const a = convertLchToLab(base)
+  const b = convertLchToLab(accent)
+  return convertLabToLch({
+    l: a.l + (b.l - a.l) * amount,
+    a: a.a + (b.a - a.a) * amount,
+    b: a.b + (b.b - a.b) * amount,
+  })
+}
+
+function surfaceDepth(contrast: number) {
+  return (contrast - 0.75 * Math.max(0, contrast - 30)) / 30
+}
+
+function palette(base: Tone, accent: string, contrast: number) {
+  const dark = base.l <= 50
+  // Past 30, surface separation grows slowly while borders grow faster.
+  const extra = Math.max(0, contrast - 30)
+  const depth = surfaceDepth(contrast)
+  const strength = (contrast + 0.4 * extra) * (dark ? 0.08 : -0.09)
+  const edge = (amount: number) =>
+    css({ ...base, l: base.l + strength * amount, c: base.c ? base.c + strength * (dark ? 0.5 : 1) : 0 })
+  const faint = edge(dark ? 2 : 1)
+  const border = edge(dark ? 4 : 3.5)
+  const solid = edge(5)
+  const strong = edge(dark ? 7 : 9)
+
+  const distance = ((3 + (100 - contrast) / 70) / 4) * (0.5 + Math.abs(base.l - 50) / 100)
+  // Pull the foreground toward black or white on mid-tone surfaces.
+  const legibility = clamp(Math.abs(base.l - 50) / 30, 1)
+  const ink = (amount: number, neutral = false) =>
+    css({
+      l: dark ? 100 - amount * distance * legibility : amount * distance * legibility,
+      c: neutral || !base.c ? 0 : (base.c / 2 + 1) * legibility,
+      h: base.h,
+    })
+  const text = ink(dark ? 0 : 10, true)
+  const subtle = ink(40)
+  const weak = ink(66)
+  const shade = (amount: number) => css(shift(base, (dark ? 1 : -1) * amount * depth, dark ? 0.5 * depth : 0))
+  const layer = css(shift(base, (dark ? 2 : 1) * depth, dark ? 0.5 * depth : 0))
+  const raised = css(shift(base, (dark ? 4.125 : 8) * depth, dark ? 0.5 * depth : 0))
+  const overlay = (amount: number) =>
+    `color-mix(in srgb, ${dark ? "white" : "black"} ${round(amount * depth)}%, transparent)`
+  const mix = (color: string, amount: number, under = css(base)) => `color-mix(in lab, ${color} ${amount}%, ${under})`
+  const accentTone = read(accent)
+  const accentText = css({ ...accentTone, l: dark ? 78 : 35, c: Math.min(accentTone.c, 70) })
   const onAccent = luminance(accent) > 0.179 ? "black" : "white"
-  const focus = `oklch(from ${accent} ${dark ? 0.76 : 0.51} c h)`
+  const focus = css({ ...accentTone, l: dark ? 72 : 48 })
   return {
     "color-scheme": dark ? "dark" : "light",
-    "--background-color-layer-0": base,
+    "--background-color-layer-0": css(base),
     "--background-color-layer-1": layer,
     "--background-color-layer-2": raised,
-    "--background-color-layer-3": shade(dark ? 0.1356 : 0.05),
-    "--background-color-tint-subtle": overlay(dark ? 3.5 : 2.35),
-    "--background-color-tint": overlay(dark ? 7 : 5.9),
-    "--background-color-tint-strong": overlay(dark ? 10.6 : 9),
-    "--background-color-tint-subtle-solid": edge(dark ? 0 : 6),
-    "--background-color-tint-solid": edge(dark ? 4.75 : 9.1),
-    "--background-color-tint-strong-solid": edge(dark ? 5 : 9.1),
+    "--background-color-layer-3": css(shift(base, 8 * depth, dark ? 0.5 * depth : 0)),
+    "--background-color-tint-subtle": overlay(dark ? 3 : 2),
+    "--background-color-tint": overlay(dark ? 5 : 3.5),
+    "--background-color-tint-strong": overlay(dark ? 9 : 7),
+    "--background-color-tint-subtle-solid": shade(2),
+    "--background-color-tint-solid": shade(dark ? 4.25 : 3.5),
+    "--background-color-tint-strong-solid": shade(dark ? 6 : 5.5),
     "--text-color-neutral-strong": text,
     "--text-color-neutral": text,
     "--text-color-neutral-subtle": subtle,
     "--text-color-neutral-weak": weak,
-    "--border-color-neutral-subtle": edge(dark ? 4.75 : 9.1),
-    "--border-color-neutral": edge(dark ? 13.85 : 15.2),
-    "--border-color-neutral-strong": edge(dark ? 21.5 : 19.7),
-    "--divide-color-neutral-subtle": edge(dark ? 4.75 : 9.1),
-    "--divide-color-neutral": edge(dark ? 13.85 : 15.2),
-    "--ring-color-neutral-subtle": edge(dark ? 13.85 : 15.2),
-    "--ring-color-neutral": edge(dark ? 21.5 : 19.7),
-    "--ring-color-neutral-strong": edge(dark ? 34 : 27.5),
+    "--border-color-neutral-subtle": faint,
+    "--border-color-neutral": border,
+    "--border-color-neutral-strong": solid,
+    "--divide-color-neutral-subtle": faint,
+    "--divide-color-neutral": border,
+    "--ring-color-neutral-subtle": border,
+    "--ring-color-neutral": solid,
+    "--ring-color-neutral-strong": strong,
     "--ring-color-focus": focus,
     "--ring-color-focus-subtle": mix(accent, 24, "transparent"),
-    "--shadow-ring-color": edge(13),
-    "--shadow-ring-strong-color": edge(dark ? 21.5 : 19.7),
-    "--background-color-neutral-subtle": edge(dark ? 13.85 : 15.2),
-    "--background-color-neutral": edge(dark ? 21.5 : 19.7),
-    "--background-color-neutral-strong": edge(dark ? 34 : 27.5),
+    "--shadow-ring-color": border,
+    "--shadow-ring-strong-color": solid,
+    "--background-color-neutral-subtle": border,
+    "--background-color-neutral": solid,
+    "--background-color-neutral-strong": strong,
     "--background-color-primary": text,
-    "--text-color-on-primary": raised,
+    "--text-color-on-primary": css(base),
     "--background-color-accent": accent,
     "--background-color-accent-strong": mix(onAccent === "white" ? "black" : "white", 9, accent),
-    "--background-color-accent-subtle": mix(accent, 14),
+    "--background-color-accent-subtle": css(selection(base, accentTone)),
     "--background-color-accent-subtle-hover": mix(accent, 20),
     "--background-color-accent-subtle-active": mix(accent, 26),
     "--text-color-accent": accentText,
@@ -98,12 +149,50 @@ function palette(base: string, accent: string, contrast: number) {
   }
 }
 
-export function themeTokens(colors: ThemeColors) {
-  if (
-    !colors ||
-    ![colors.background, colors.accent].every((c) => typeof c === "string" && /^#[a-f0-9]{6}$/i.test(c)) ||
-    !Number.isFinite(colors.contrast)
+function valid(colors: ThemeColors) {
+  return (
+    colors &&
+    [colors.background, colors.accent].every((c) => typeof c === "string" && /^#[a-f0-9]{6}$/i.test(c)) &&
+    Number.isFinite(colors.contrast)
   )
-    return {}
-  return palette(colors.background, colors.accent, Math.max(0, Math.min(100, colors.contrast)))
+}
+export function themeTokens(colors: ThemeColors) {
+  if (!valid(colors)) return {}
+  return {
+    ...palette(read(colors.background), colors.accent, clamp(colors.contrast)),
+    "--background-color-layer-0": colors.background,
+  }
+}
+
+// CSS nesting keeps teleported menus in the active theme. Only emit overrides
+// for values that change relative to the parent surface.
+export function themeStyles(colors: ThemeColors) {
+  if (!valid(colors)) return ""
+  const root = themeTokens(colors)
+  const base = read(colors.background)
+  const contrast = clamp(colors.contrast)
+  const depth = surfaceDepth(contrast)
+  const dark = base.l <= 50
+  const sidebar = shift(base, (dark ? -3.25 : -3.5) * depth)
+  const menu = shift(base, 8 * depth, dark ? 0.5 * depth : 0)
+  const declarations = (tokens: Record<string, string>, parent: Record<string, string> = {}) =>
+    Object.entries(tokens)
+      .filter(([k, v]) => v !== parent[k])
+      .map(([k, v]) => `${k}:${v};`)
+      .join("")
+  function surface(selector: string, tone: Tone) {
+    const tokens = palette(tone, colors.accent, contrast)
+    return `& :where(${selector}){${declarations(tokens, root)}background-color:var(--background-color-layer-0);${rows(tone, tokens)}}`
+  }
+  function rows(tone: Tone, parent: Record<string, string>) {
+    const selected = selection(tone, read(colors.accent))
+    const tokens = palette(selected, colors.accent, contrast)
+    return `& :where([data-slot="table-row"][data-selected],[role="option"][data-state="checked"],[data-theme-sidebar] [aria-current="page"]){${declarations(tokens, parent)}background-color:var(--background-color-layer-0);&:hover,&[data-highlighted]{background-color:var(--background-color-tint-solid);}}`
+  }
+  return (
+    declarations(root) +
+    rows(base, root) +
+    surface("[data-theme-sidebar]", sidebar) +
+    surface(".material-lg,.material-xl", menu)
+  )
 }
