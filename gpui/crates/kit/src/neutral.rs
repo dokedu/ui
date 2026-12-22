@@ -36,9 +36,9 @@ impl Neutral {
             };
             // Carry the original Radix lightness through OKLCH. Taper chroma
             // near white so text and light backgrounds remain close to neutral.
-            // Keep large surfaces subdued. Control fills and swatches can
-            // carry more color; the final two steps are text.
-            let weights: [f32; 12] = [0.14, 0.17, 0.21, 0.27, 0.34, 0.43, 0.57, 0.80, 1., 1., 0.30, 0.13];
+            // The middle steps serve both controls and weak text (step 9).
+            // Keep a low, broad peak so placeholders still read as neutrals.
+            let weights: [f32; 12] = [0.08, 0.10, 0.12, 0.15, 0.18, 0.21, 0.24, 0.27, 0.27, 0.25, 0.16, 0.07];
             for (c, weight) in scale.solid.iter_mut().zip(weights) {
                 *c = strata::retint(*c, hue, chroma * weight);
             }
