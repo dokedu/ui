@@ -6,7 +6,7 @@ const root = new URL("..", import.meta.url).pathname
 const skip = new Set(["node_modules", ".nuxt", ".output", ".git", ".data"])
 const allowedNames = new Set(["AGENTS.md", "README.md", "CHANGELOG.md", "LICENSE", "Dockerfile"])
 // Colors live in these files only; components use the semantic utilities
-const tokenFiles = new Set(["vue/assets/css/main.css", "vue/assets/css/radix-colors.css"])
+const tokenFiles = new Set(["vue/assets/css/main.css", "vue/assets/css/radix-colors.css", "vue/utils/theme-colors.ts"])
 // The kitchen documents the raw scales, so its scale swatch reads --radix-* by name; app components still can't
 const rawScaleDocs = new Set(["playground/app/components/k-color-scale.vue"])
 const rawColor = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\(/i

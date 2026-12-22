@@ -1,8 +1,20 @@
 <script setup lang="ts">
+import { themePresets } from "#/utils/theme-colors"
 // The Atlasflow kitchen shell, adapted to the shared kit's routes and tokens.
 import { DIconMonitor, DIconMoon, DIconSun } from "#components"
 
 const theme = useTheme()
+const colors = useThemeColors()
+const saved = useCookie("kitchen-colors", {
+  default: () => ({ ...themePresets[0]!, contrast: 50 }),
+  sameSite: "lax",
+  maxAge: 31536000,
+})
+colors.value = saved.value
+function updateColors(value: typeof saved.value) {
+  saved.value = value
+  colors.value = value
+}
 const themes = [
   { value: "auto", label: "Auto", icon: DIconMonitor },
   { value: "light", label: "Light", icon: DIconSun },
@@ -42,17 +54,17 @@ useEventListener(
       >Skip to content</a
     >
     <header class="z-30 h-16 shrink-0 bg-layer-0">
-      <div class="flex h-full items-center justify-between gap-4 px-5">
+      <div class="flex h-full items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5">
         <NuxtLink to="/" aria-label="Dokedu UI" class="flex shrink-0 items-center gap-2 text-neutral-strong">
           <k-logo />
-          <span class="rounded-md bg-tint px-1.5 py-0.5 text-xs text-neutral-subtle">UI</span>
+          <span class="hidden rounded-md bg-tint px-1.5 py-0.5 min-[380px]:block text-xs text-neutral-subtle">UI</span>
         </NuxtLink>
         <div class="flex items-center gap-2 sm:gap-4">
           <d-command v-model:open="searchOpen" shortcut="mod+k" title="Search documentation">
             <template #trigger>
-              <d-button spread aria-label="Search documentation" class="w-32 sm:w-56">
+              <d-button spread aria-label="Search documentation" class="max-sm:size-8! max-sm:justify-center! sm:w-56">
                 <template #leading><d-icon-search /></template>
-                <span class="text-neutral-weak">Search…</span>
+                <span class="hidden text-neutral-weak sm:block">Search…</span>
                 <template #trailing><d-kbd :keys="['mod', 'k']" size="sm" class="hidden sm:inline-flex" /></template>
               </d-button>
             </template>
@@ -70,6 +82,7 @@ useEventListener(
             </d-command-list>
             <d-command-empty>No pages found.</d-command-empty>
           </d-command>
+          <k-theme-editor :model-value="saved" @update:model-value="updateColors" />
           <div class="hidden sm:block">
             <d-segmented :model-value="theme" aria-label="Color theme" @update:model-value="setTheme">
               <d-segmented-item v-for="mode in themes" :key="mode.value" :value="mode.value" :aria-label="mode.label">

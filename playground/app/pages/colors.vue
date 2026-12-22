@@ -14,9 +14,12 @@ const scales = [
 </script>
 
 <template>
-  <k-page title="Colors" description="Radix scales with semantic tokens on top.">
+  <k-page
+    title="Colors"
+    description="Custom surfaces, text and borders are generated directly. Status colors use the Radix scales."
+  >
     <section class="space-y-3">
-      <h2 id="scales" class="scroll-mt-10 text-lg font-medium text-neutral-strong select-none">Scales</h2>
+      <h2 id="scales" class="scroll-mt-10 text-lg font-medium text-neutral-strong select-none">Reference scales</h2>
       <div class="space-y-3">
         <k-color-scale v-for="scale in scales" :key="scale.label" v-bind="scale" />
       </div>
