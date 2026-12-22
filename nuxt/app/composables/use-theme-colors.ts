@@ -1,5 +1,5 @@
-import type { ThemeColors } from "#/utils/theme-colors"
+import type { ThemePair } from "#/utils/theme-colors"
 
 export function useThemeColors() {
-  return useState<ThemeColors | null>("dokedu-theme-colors", () => null)
+  return useState<ThemePair | null>("dokedu-theme-colors", () => null)
 }

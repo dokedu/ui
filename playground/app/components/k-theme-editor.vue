@@ -2,10 +2,10 @@
 import { defaultTheme, themePresets } from "#/utils/theme-colors"
 import type { ThemeColors } from "#/utils/theme-colors"
 
+const { mode } = defineProps<{ mode: "light" | "dark" }>()
 const model = defineModel<ThemeColors & { name: string }>({ required: true })
 const fields = [
-  ["light", "Light background"],
-  ["dark", "Dark background"],
+  ["background", "Background"],
   ["accent", "Accent"],
 ] as const
 const contrast = computed({
@@ -14,7 +14,7 @@ const contrast = computed({
     model.value = { ...model.value, contrast: v[0] ?? 50 }
   },
 })
-function pick(field: "light" | "dark" | "accent", event: Event) {
+function pick(field: "background" | "accent", event: Event) {
   const value = (event.target as HTMLInputElement).value.trim().replace(/^([a-f0-9]{6})$/i, "#$1")
   if (/^#[a-f0-9]{6}$/i.test(value)) model.value = { ...model.value, [field]: value, name: "Custom" }
 }
@@ -31,12 +31,12 @@ function pick(field: "light" | "dark" | "accent", event: Event) {
     </d-popover-trigger>
     <d-popover-content align="end" class="w-80 p-4!">
       <div class="flex items-center justify-between">
-        <h2 class="font-medium">Theme</h2>
-        <d-button size="sm" variant="ghost" @click="model = { ...defaultTheme }">Reset</d-button>
+        <h2 class="font-medium">{{ mode === "light" ? "Light theme" : "Dark theme" }}</h2>
+        <d-button size="sm" variant="ghost" @click="model = { ...defaultTheme[mode] }">Reset</d-button>
       </div>
       <div class="mt-3 mb-4 flex justify-between">
         <button
-          v-for="preset in themePresets"
+          v-for="preset in themePresets[mode]"
           :key="preset.name"
           :aria-label="preset.name"
           :title="preset.name"
@@ -46,7 +46,7 @@ function pick(field: "light" | "dark" | "accent", event: Event) {
         >
           <span
             class="flex size-full items-center justify-center rounded-md ring-1 ring-neutral-subtle ring-inset"
-            :style="{ backgroundColor: 'light-dark(' + preset.light + ',' + preset.dark + ')' }"
+            :style="{ backgroundColor: preset.background }"
             ><span class="size-4 rounded-full" :style="{ backgroundColor: preset.accent }"
           /></span>
         </button>

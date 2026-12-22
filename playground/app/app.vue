@@ -1,29 +1,31 @@
 <script setup lang="ts">
-import { defaultTheme, themePresets } from "#/utils/theme-colors"
+import { defaultTheme } from "#/utils/theme-colors"
 // The Atlasflow kitchen shell, adapted to the shared kit's routes and tokens.
 import { DIconMonitor, DIconMoon, DIconSun } from "#components"
 
 const theme = useTheme()
 const colors = useThemeColors()
-const saved = useCookie("kitchen-colors", {
-  default: () => ({ ...defaultTheme, version: 2 }),
+const prefersDark = usePreferredDark()
+const active = computed(() => (theme.value === "auto" ? (prefersDark.value ? "dark" : "light") : theme.value))
+const saved = useCookie("kitchen-themes", {
+  default: () => {
+    const old = useCookie<{ light: string; dark: string; name: string; accent: string; contrast: number } | null>(
+      "kitchen-colors",
+    ).value
+    if (!old?.light || !old.dark) return defaultTheme
+    const { name, accent, contrast } = old
+    return {
+      light: { name, accent, contrast, background: old.light },
+      dark: { name, accent, contrast, background: old.dark },
+    }
+  },
   sameSite: "lax",
   maxAge: 31536000,
 })
-const previous = themePresets.find((preset) => preset.name === "Iris")!
-if (
-  !saved.value.version &&
-  saved.value.name === "Iris" &&
-  saved.value.contrast === 50 &&
-  saved.value.light === previous.light &&
-  saved.value.dark === previous.dark &&
-  saved.value.accent === previous.accent
-)
-  saved.value = { ...defaultTheme, version: 2 }
 colors.value = saved.value
-function updateColors(value: typeof defaultTheme) {
-  saved.value = { ...value, version: 2 }
-  colors.value = value
+function updateColors(value: typeof defaultTheme.light) {
+  saved.value = { ...saved.value, [active.value]: value }
+  colors.value = saved.value
 }
 const themes = [
   { value: "auto", label: "Auto", icon: DIconMonitor },
@@ -92,7 +94,7 @@ useEventListener(
             </d-command-list>
             <d-command-empty>No pages found.</d-command-empty>
           </d-command>
-          <k-theme-editor :model-value="saved" @update:model-value="updateColors" />
+          <k-theme-editor :mode="active" :model-value="saved[active]" @update:model-value="updateColors" />
           <div class="hidden sm:block">
             <d-segmented :model-value="theme" aria-label="Color theme" @update:model-value="setTheme">
               <d-segmented-item v-for="mode in themes" :key="mode.value" :value="mode.value" :aria-label="mode.label">

@@ -1,6 +1,6 @@
-export const defaultTheme = { name: "Dokedu", light: "#f9f9f9", dark: "#111111", accent: "#0090ff", contrast: 50 }
-export const themePresets = [
-  defaultTheme,
+const dokedu = { name: "Dokedu", light: "#f9f9f9", dark: "#111111", accent: "#0090ff", contrast: 50 }
+const seeds = [
+  dokedu,
   { name: "Iris", light: "#e4def7", dark: "#242133", accent: "#8366e8" },
   { name: "Ocean", light: "#d8e8f4", dark: "#172531", accent: "#358bd4" },
   { name: "Pine", light: "#d6e8df", dark: "#172b25", accent: "#279875" },
@@ -8,6 +8,15 @@ export const themePresets = [
   { name: "Rose", light: "#f7e0e5", dark: "#321e28", accent: "#d85479" },
   { name: "Graphite", light: "#eeeeee", dark: "#191919", accent: "#626976" },
 ]
+
+export type ThemeColors = { background: string; accent: string; contrast: number }
+export type ThemePair = Record<"light" | "dark", ThemeColors>
+
+function presets(mode: "light" | "dark") {
+  return seeds.map((seed) => ({ name: seed.name, background: seed[mode], accent: seed.accent, contrast: 50 }))
+}
+export const themePresets = { light: presets("light"), dark: presets("dark") }
+export const defaultTheme = { light: themePresets.light[0]!, dark: themePresets.dark[0]! }
 
 function luminance(hex: string) {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
@@ -83,17 +92,19 @@ function palette(base: string, accent: string, contrast: number, dark: boolean) 
   }
 }
 
-export type ThemeColors = { light: string; dark: string; accent: string; contrast: number }
-export function themeTokens(theme: ThemeColors) {
-  const { light, dark, accent, contrast } = theme
-  if (
-    ![light, dark, accent].every((c) => typeof c === "string" && /^#[a-f0-9]{6}$/i.test(c)) ||
-    !Number.isFinite(contrast)
-  )
-    return {}
-  const amount = Math.max(0, Math.min(100, contrast))
-  const day = palette(light, accent, amount, false)
-  const night = palette(dark, accent, amount, true)
+export function themeTokens(theme: ThemePair) {
+  function resolve(colors: ThemeColors, dark: boolean) {
+    if (
+      !colors ||
+      ![colors.background, colors.accent].every((c) => typeof c === "string" && /^#[a-f0-9]{6}$/i.test(c)) ||
+      !Number.isFinite(colors.contrast)
+    )
+      return
+    return palette(colors.background, colors.accent, Math.max(0, Math.min(100, colors.contrast)), dark)
+  }
+  const day = resolve(theme.light, false)
+  const night = resolve(theme.dark, true)
+  if (!day || !night) return {}
   const names = Object.keys(day) as (keyof typeof day)[]
   return Object.fromEntries(names.map((name) => [name, `light-dark(${day[name]}, ${night[name]})`]))
 }
