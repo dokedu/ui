@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { themePresets } from "#/utils/theme-colors"
+import { defaultTheme, themePresets } from "#/utils/theme-colors"
 import type { ThemeColors } from "#/utils/theme-colors"
 
 const model = defineModel<ThemeColors & { name: string }>({ required: true })
@@ -32,7 +32,7 @@ function pick(field: "light" | "dark" | "accent", event: Event) {
     <d-popover-content align="end" class="w-80 p-4!">
       <div class="flex items-center justify-between">
         <h2 class="font-medium">Theme</h2>
-        <d-button size="sm" variant="ghost" @click="model = { ...themePresets[0]!, contrast: 50 }">Reset</d-button>
+        <d-button size="sm" variant="ghost" @click="model = { ...defaultTheme }">Reset</d-button>
       </div>
       <div class="mt-3 mb-4 flex justify-between">
         <button
@@ -41,7 +41,7 @@ function pick(field: "light" | "dark" | "accent", event: Event) {
           :aria-label="preset.name"
           :title="preset.name"
           :aria-pressed="model.name === preset.name"
-          class="size-10 rounded-lg p-1 ring-neutral-strong focus-visible:ring-2 focus-visible:ring-focus aria-pressed:ring-1"
+          class="size-9 rounded-lg p-1 ring-neutral-strong focus-visible:ring-2 focus-visible:ring-focus aria-pressed:ring-1"
           @click="model = { ...preset, contrast: model.contrast }"
         >
           <span

@@ -1,18 +1,28 @@
 <script setup lang="ts">
-import { themePresets } from "#/utils/theme-colors"
+import { defaultTheme, themePresets } from "#/utils/theme-colors"
 // The Atlasflow kitchen shell, adapted to the shared kit's routes and tokens.
 import { DIconMonitor, DIconMoon, DIconSun } from "#components"
 
 const theme = useTheme()
 const colors = useThemeColors()
 const saved = useCookie("kitchen-colors", {
-  default: () => ({ ...themePresets[0]!, contrast: 50 }),
+  default: () => ({ ...defaultTheme, version: 2 }),
   sameSite: "lax",
   maxAge: 31536000,
 })
+const previous = themePresets.find((preset) => preset.name === "Iris")!
+if (
+  !saved.value.version &&
+  saved.value.name === "Iris" &&
+  saved.value.contrast === 50 &&
+  saved.value.light === previous.light &&
+  saved.value.dark === previous.dark &&
+  saved.value.accent === previous.accent
+)
+  saved.value = { ...defaultTheme, version: 2 }
 colors.value = saved.value
-function updateColors(value: typeof saved.value) {
-  saved.value = value
+function updateColors(value: typeof defaultTheme) {
+  saved.value = { ...value, version: 2 }
   colors.value = value
 }
 const themes = [
