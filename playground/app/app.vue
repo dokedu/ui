@@ -1,44 +1,9 @@
 <script setup lang="ts">
-import { defaultTheme } from "#/utils/theme-colors"
-// The Atlasflow kitchen shell, adapted to the shared kit's routes and tokens.
-import { DIconMonitor, DIconMoon, DIconSun } from "#components"
-
-const theme = useTheme()
-const colors = useThemeColors()
-const prefersDark = usePreferredDark()
-const active = computed(() => (theme.value === "auto" ? (prefersDark.value ? "dark" : "light") : theme.value))
-const saved = useCookie("kitchen-themes", {
-  default: () => {
-    const old = useCookie<{ light: string; dark: string; name: string; accent: string; contrast: number } | null>(
-      "kitchen-colors",
-    ).value
-    if (!old?.light || !old.dark) return defaultTheme
-    const { name, accent, contrast } = old
-    return {
-      light: { name, accent, contrast, background: old.light },
-      dark: { name, accent, contrast, background: old.dark },
-    }
-  },
-  sameSite: "lax",
-  maxAge: 31536000,
-})
-colors.value = saved.value
-function updateColors(value: typeof defaultTheme.light) {
-  saved.value = { ...saved.value, [active.value]: value }
-  colors.value = saved.value
-}
-const themes = [
-  { value: "auto", label: "Auto", icon: DIconMonitor },
-  { value: "light", label: "Light", icon: DIconSun },
-  { value: "dark", label: "Dark", icon: DIconMoon },
-] as const
+const appearance = useKitchenTheme()
 const route = useRoute()
 const mobileOpen = ref(false)
 const searchOpen = ref(false)
 const { groups } = useKitchen()
-function setTheme(value: string) {
-  if (value === "auto" || value === "light" || value === "dark") theme.value = value
-}
 
 // The window never scrolls, so moving between short and long pages can't shift the layout by a scrollbar's width
 const scroller = useTemplateRef("scroller")
@@ -94,25 +59,13 @@ useEventListener(
             </d-command-list>
             <d-command-empty>No pages found.</d-command-empty>
           </d-command>
-          <k-theme-editor :mode="active" :model-value="saved[active]" @update:model-value="updateColors" />
-          <div class="hidden sm:block">
-            <d-segmented :model-value="theme" aria-label="Color theme" @update:model-value="setTheme">
-              <d-segmented-item v-for="mode in themes" :key="mode.value" :value="mode.value" :aria-label="mode.label">
-                <template #leading><component :is="mode.icon" /></template>
-              </d-segmented-item>
-            </d-segmented>
-          </div>
+          <k-theme-editor :appearance="appearance" />
           <d-drawer v-model:open="mobileOpen">
             <d-drawer-trigger
               ><d-button class="lg:hidden" size="sm" aria-label="Open navigation"
                 ><template #leading><d-icon-more-horizontal /></template></d-button
             ></d-drawer-trigger>
             <d-drawer-content side="left" size="sm" title="Dokedu UI">
-              <d-segmented :model-value="theme" aria-label="Color theme" class="mb-4" @update:model-value="setTheme">
-                <d-segmented-item v-for="mode in themes" :key="mode.value" :value="mode.value" :aria-label="mode.label">
-                  <template #leading><component :is="mode.icon" /></template>
-                </d-segmented-item>
-              </d-segmented>
               <k-navigation @navigate="mobileOpen = false" />
             </d-drawer-content>
           </d-drawer>

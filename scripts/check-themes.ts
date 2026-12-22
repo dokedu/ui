@@ -288,6 +288,60 @@ async function custom(page: Page, scheme: "light" | "dark") {
     }
 }
 
+async function themePicker(page: Page) {
+  page.setDefaultTimeout(5000)
+  await open(page, "button")
+  const editor = page.getByRole("button", { name: "Edit theme", exact: true })
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true })
+  async function choose(name: string, value: string) {
+    await combo(name).click()
+    await page.getByRole("option", { name: value, exact: true }).click()
+    await page.waitForFunction(
+      ({ name, value }) => {
+        const label = Array.from(document.querySelectorAll("label")).find((el) => el.textContent?.trim() === name)
+        return label && document.getElementById(label.htmlFor)?.innerText.trim() === value
+      },
+      { name, value },
+    )
+  }
+  async function background(value: string) {
+    await page.waitForFunction(
+      (hex) => getComputedStyle(document.documentElement).getPropertyValue("--background-color-layer-0").trim() === hex,
+      value,
+    )
+  }
+  await editor.click()
+  await choose("Light appearance", "Sand Light")
+  await choose("Dark appearance", "Ocean Dark")
+  await page.emulateMedia({ colorScheme: "dark" })
+  await background("#172531")
+  await page.emulateMedia({ colorScheme: "light" })
+  await background("#efe1c9")
+  await choose("Interface theme", "Custom")
+  await page.getByLabel("Theme name").fill("Evening")
+  await page.getByLabel("Background hex").fill("#808589")
+  await page.keyboard.press("Tab")
+  await background("#808589")
+  await page.getByRole("button", { name: "Done", exact: true }).click()
+  assert.equal((await combo("Custom themes").innerText()).trim(), "Evening")
+  await choose("Interface theme", "Dark")
+  await background("#111111")
+  assert.equal(await combo("Light appearance").count(), 0)
+  await choose("Interface theme", "Custom")
+  await background("#808589")
+  await open(page, "button")
+  await background("#808589")
+  await editor.click()
+  await page.getByLabel("New custom theme").click()
+  await page.getByLabel("Theme name").fill("Slate")
+  await choose("Custom themes", "Evening")
+  await choose("Interface theme", "System preference")
+  await background("#efe1c9")
+  await choose("Dark appearance", "Evening")
+  await page.emulateMedia({ colorScheme: "dark" })
+  await background("#808589")
+}
+
 async function run() {
   if (server) {
     for (let attempt = 0; attempt < 60; attempt++) {
@@ -380,6 +434,7 @@ async function run() {
           await page.keyboard.press("Escape")
         }
       }
+      if (scheme === "light" && routes.includes("button")) await themePicker(page)
       await page.close()
     }
   } finally {
