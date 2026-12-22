@@ -291,7 +291,12 @@ async function custom(page: Page, scheme: "light" | "dark") {
 async function themePicker(page: Page) {
   page.setDefaultTimeout(5000)
   await open(page, "button")
-  const editor = page.getByRole("button", { name: "Edit theme", exact: true })
+  const trigger = page.getByRole("button", { name: "Switch theme", exact: true })
+  const manage = async () => {
+    await trigger.click()
+    await page.getByRole("option", { name: "Manage themes…" }).click()
+    await page.getByRole("dialog", { name: "Manage themes" }).waitFor()
+  }
   const combo = (name: string) => page.getByRole("combobox", { name, exact: true })
   async function choose(name: string, value: string) {
     await combo(name).click()
@@ -310,7 +315,7 @@ async function themePicker(page: Page) {
       value,
     )
   }
-  await editor.click()
+  await manage()
   await choose("Light appearance", "Sand Light")
   await choose("Dark appearance", "Ocean Dark")
   await page.emulateMedia({ colorScheme: "dark" })
@@ -331,7 +336,24 @@ async function themePicker(page: Page) {
   await background("#808589")
   await open(page, "button")
   await background("#808589")
-  await editor.click()
+  await trigger.click()
+  const evening = page.getByRole("option", { name: "Evening", exact: true })
+  assert.equal(await evening.getAttribute("aria-selected"), "true")
+  const search = page.getByPlaceholder("Search themes…")
+  await search.fill("Ocean Dark")
+  await evening.waitFor({ state: "hidden" })
+  await page.getByRole("option", { name: "Ocean Dark", exact: true }).waitFor()
+  await search.press("Enter")
+  await background("#172531")
+  await trigger.click()
+  assert.equal(await search.inputValue(), "")
+  await page.getByRole("option", { name: "Dark", exact: true }).click()
+  await background("#111111")
+  await trigger.click()
+  await search.fill("Eve")
+  await evening.click()
+  await background("#808589")
+  await manage()
   await page.getByLabel("New custom theme").click()
   await page.getByLabel("Theme name").fill("Slate")
   await choose("Custom themes", "Evening")

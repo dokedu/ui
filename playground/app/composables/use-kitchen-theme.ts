@@ -99,6 +99,10 @@ export function useKitchenTheme() {
   }
   function choose(value: string) {
     editing.value = false
+    if (value.startsWith("saved:")) {
+      prefs.value.selected = Number(value.slice(6))
+      value = "custom"
+    }
     if (value === "custom" && !custom.value) add()
     prefs.value.choice = value
   }
@@ -123,11 +127,17 @@ export function useKitchenTheme() {
       colors,
     })),
   )
+  const systemOption = computed(() => ({
+    value: "auto",
+    label: "System preference",
+    colors: pair.value[activeMode.value],
+  }))
+  const quickOptions = computed(() => [systemOption.value, ...customOptions.value, ...presets])
   const options = computed(() => [
-    { value: "auto", label: "System preference" },
+    systemOption.value,
     ...presets,
     { value: "custom", label: "Custom", colors: custom.value ?? current.value },
   ])
   const systemOptions = (slot: Mode) => [...presets.filter((p) => p.mode === slot), ...customOptions.value]
-  return { prefs, custom, editing, choose, add, remove, canAdd, options, customOptions, systemOptions }
+  return { prefs, custom, editing, choose, add, remove, canAdd, options, quickOptions, customOptions, systemOptions }
 }

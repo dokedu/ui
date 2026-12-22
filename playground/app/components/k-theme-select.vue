@@ -7,12 +7,9 @@ const selected = computed(() => options.find((o) => o.value === model.value))
 </script>
 <template>
   <d-select v-model="model">
-    <template #leading>
-      <k-theme-sample :colors="selected?.colors" />
-    </template>
+    <template #leading><k-theme-sample :colors="selected?.colors" /></template>
     <d-select-item v-for="option in options" :key="option.value" :value="option.value">
-      <template #leading><k-theme-sample :colors="option.colors" /></template>
-      {{ option.label }}
+      <span class="flex items-center gap-2"><k-theme-sample :colors="option.colors" />{{ option.label }}</span>
     </d-select-item>
   </d-select>
 </template>

@@ -1,6 +1,19 @@
 <script setup lang="ts">
+import { PopoverAnchor } from "reka-ui"
 const { appearance } = defineProps<{ appearance: ReturnType<typeof useKitchenTheme> }>()
-const { prefs, custom, editing, choose, add, remove, canAdd, options, customOptions, systemOptions } = appearance
+const { prefs, custom, editing, choose, add, remove, canAdd, options, quickOptions, customOptions, systemOptions } =
+  appearance
+const managing = ref(false)
+const triggerId = useId()
+function restoreFocus(event: Event) {
+  if (document.activeElement === document.body || document.activeElement?.closest('[aria-label="Manage themes"]')) {
+    event.preventDefault()
+    document.getElementById(triggerId)?.focus()
+  }
+}
+const selected = computed(() =>
+  prefs.value.choice === "custom" ? `saved:${prefs.value.selected}` : prefs.value.choice,
+)
 // Reka caches the selected text. Refresh on rename, keeping focus when selection changes.
 const names = computed(() => JSON.stringify(prefs.value.custom.map((t) => t.name)))
 const confirming = ref(false)
@@ -24,16 +37,53 @@ function pick(field: "background" | "accent", event: Event) {
 }
 </script>
 <template>
-  <d-popover>
-    <d-popover-trigger>
-      <d-button aria-label="Edit theme">
-        <template #leading
-          ><span class="size-4 rounded-full bg-accent ring-1 ring-neutral-subtle ring-inset"
-        /></template>
-        <span class="hidden sm:block">Theme</span>
-      </d-button>
-    </d-popover-trigger>
-    <d-popover-content align="end" class="w-80 space-y-4 p-4!">
+  <d-popover v-model:open="managing">
+    <PopoverAnchor>
+      <d-combobox
+        :model-value="selected"
+        @update:model-value="choose"
+        align="end"
+        content-class="min-w-64"
+        search-placeholder="Search themes…"
+        empty-text="No themes found"
+      >
+        <template #trigger>
+          <d-button aria-label="Switch theme" :id="triggerId">
+            <template #leading><k-theme-sample /></template>
+            <span class="hidden sm:block">Theme</span>
+          </d-button>
+        </template>
+        <d-combobox-item
+          v-for="option in quickOptions"
+          :key="option.value"
+          :value="option.value"
+          :text-value="option.label"
+        >
+          <span class="flex items-center gap-2">
+            <k-theme-sample :colors="option.colors" />
+            <span class="truncate">{{ option.label }}</span>
+          </span>
+        </d-combobox-item>
+        <template #footer>
+          <d-combobox-action @select="managing = true">
+            <template #leading><d-icon-settings /></template>
+            Manage themes…
+          </d-combobox-action>
+        </template>
+      </d-combobox>
+    </PopoverAnchor>
+    <d-popover-content
+      align="end"
+      class="w-80 space-y-4 p-4!"
+      aria-label="Manage themes"
+      @close-auto-focus="restoreFocus"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="font-medium">Manage themes</h2>
+        <d-button variant="ghost" size="sm" aria-label="Close theme settings" @click="managing = false">
+          <template #leading><d-icon-close /></template>
+        </d-button>
+      </div>
       <d-field label="Interface theme">
         <k-theme-select :model-value="prefs.choice" :options="options" @update:model-value="choose" />
       </d-field>
