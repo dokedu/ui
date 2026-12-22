@@ -50,7 +50,9 @@ and cookies for the theme and sidebar.
   Chromium compares initial desktop views with the generated stylesheet enabled and disabled on the same DOM.
   See `.data/theme-check/` for the report and differing screenshots. A change above 16 in any RGB channel
   over more than 1% of a viewport fails. Separate checks cover button states, keyboard focus, overlays,
-  sidebar consistency and contrast across presets. This does not compare changes to the underlying layout or CSS.
+  sidebar consistency and nested layer palettes. `contrast.json` flags ratios under 4.5:1 for review.
+  The generator follows the theme’s foreground choice even where it falls below 4.5:1.
+  This does not compare changes to the underlying layout or CSS.
 - `AGENTS.md` has the tokens, conventions and how to add a component.
 - `CHANGELOG.md` lists breaking changes and how to migrate.
 

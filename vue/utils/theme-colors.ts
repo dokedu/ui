@@ -1,4 +1,4 @@
-import { convertLabToLch, convertLabToRgb, convertLchToLab, convertRgbToLab, parseHex } from "culori/fn"
+import { convertLabToLch, convertLchToLab, convertRgbToLab, parseHex } from "culori/fn"
 
 const dokedu = { name: "Dokedu", light: "#f9f9f9", dark: "#111111", accent: "#0090ff", contrast: 50 }
 const seeds = [
@@ -19,30 +19,6 @@ function presets(mode: "light" | "dark") {
 }
 export const themePresets = { light: presets("light"), dark: presets("dark") }
 export const defaultTheme = { light: themePresets.light[0]!, dark: themePresets.dark[0]! }
-
-function luminance({ r, g, b }: { r: number; g: number; b: number }) {
-  const linear = (v: number) => {
-    const x = clamp(v, 1)
-    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
-}
-function light(tone: Tone) {
-  return luminance(convertLabToRgb(convertLchToLab(tone)))
-}
-// Keep a single text token readable against every layer, allowing a small
-// margin for browser gamut mapping and rounding to 8-bit channels.
-function readable(ink: Tone, backgrounds: number[], dark: boolean) {
-  const worst = dark ? Math.max(...backgrounds) : Math.min(...backgrounds)
-  const target = dark ? 100 : 0
-  for (let i = 0; i < 20; i++) {
-    const t = i / 20
-    const candidate = { ...ink, l: ink.l + (target - ink.l) * t, c: ink.c * Math.sqrt(1 - t) }
-    const ratio = (light(candidate) + 0.05) / (worst + 0.05)
-    if ((dark ? ratio : 1 / ratio) >= 4.65) return css(candidate)
-  }
-  return css({ l: target, c: 0 })
-}
 
 type Tone = { l: number; c: number; h?: number }
 const clamp = (x: number, max = 100) => Math.min(max, Math.max(0, x))
@@ -93,9 +69,10 @@ const statusSeeds = {
   info: "#0090ff",
   purple: "#8e4ec6",
 }
-function statusTokens(surface: Tone, backgrounds: number[], dark: boolean, depth: number, direction: number) {
+function statusTokens(surface: Tone, white: boolean, depth: number, direction: number) {
   const result: Record<string, string> = {}
   const base = convertLchToLab(surface)
+  const dark = surface.l <= 50
   for (const [name, hex] of Object.entries(statusSeeds)) {
     const seed = read(hex)
     const pigment = convertLchToLab(seed)
@@ -111,8 +88,11 @@ function statusTokens(surface: Tone, backgrounds: number[], dark: boolean, depth
     const rest = tint(dark ? 6 : 3.5 - yellow, 0.15 + 0.16 * yellow)
     const hover = tint(dark ? 9 : 6, 0.22 + 0.16 * yellow)
     const pressed = tint(dark ? 12 : 8.5, 0.29 + 0.16 * yellow)
-    const behind = [...backgrounds, ...[rest, hover, pressed].map(light)]
-    const label = (l: number, c: number) => readable({ l, c, h: seed.h }, behind, dark)
+    // Follow this surface's foreground choice, keeping some pigment at the extremes.
+    const label = (l: number, c: number) => {
+      const value = white ? Math.max(l, Math.min(96, surface.l + 37)) : Math.min(l, surface.l - 37)
+      return css({ l: value, c: Math.min(c, 2 * Math.min(value, 100 - value) + 12), h: seed.h })
+    }
     const border = css(tint(16, 0.43))
     const ring = css(tint(23, 0.56))
     const fill = { ...seed, l: amber ? seed.l : Math.min(seed.l, dark ? 42 : 46) }
@@ -122,9 +102,9 @@ function statusTokens(surface: Tone, backgrounds: number[], dark: boolean, depth
     result[`--background-color-${name}-subtle`] = css(rest)
     result[`--background-color-${name}-subtle-hover`] = css(hover)
     result[`--background-color-${name}-subtle-active`] = css(pressed)
-    result[`--text-color-${name}`] = label(dark ? 78 : 45, Math.min(seed.c, 58))
-    result[`--text-color-${name}-strong`] = label(dark ? 91 : 24, 32)
-    if (name === "danger" || amber) result[`--text-color-${name}-muted`] = label(dark ? 74 : 42, 25)
+    result[`--text-color-${name}`] = label(white ? 78 : 45, Math.min(seed.c, 58))
+    result[`--text-color-${name}-strong`] = label(white ? 91 : 24, 32)
+    if (name === "danger" || amber) result[`--text-color-${name}-muted`] = label(white ? 74 : 42, 25)
     result[`--border-color-${name}`] = border
     result[`--border-color-${name}-strong`] = ring
     result[`--ring-color-${name}-subtle`] = border
@@ -134,11 +114,30 @@ function statusTokens(surface: Tone, backgrounds: number[], dark: boolean, depth
   return result
 }
 
+// The four named fills stay stable across nesting. A surface changes the
+// palette for its contents, not the meaning of the next surface's layer.
+function surfaces(base: Tone, contrast: number) {
+  const depth = surfaceDepth(contrast)
+  const dark = base.l <= 50
+  const lift = clamp((92 - base.l) / 24, 1)
+  const linearDepth = (Math.min(contrast, 30) + Math.max(contrast - 30, 0) / 4) / 30
+  const panel = 1.04 * depth + lift * (8 * Math.max(0.45, linearDepth) - 1.04 * depth)
+  const control = panel + depth * (2.16 + 0.13 * lift)
+  const offsets = dark
+    ? [3.7 * depth, 8.17 * depth, 15.27 * depth]
+    : [panel, control, control + depth * (1.8 + 2 * lift)]
+  return [base, ...offsets.map((offset) => shift(base, offset, dark ? 0.5 * depth : 0))]
+}
+
+// Linear uses separate thresholds for surface direction and foreground ink.
+function whiteInk(tone: Tone) {
+  return tone.l - 0.075 * tone.c <= 65
+}
+
 function palette(base: Tone, accent: string, contrast: number) {
-  const dark = light(base) < 0.179
-  // On midtones, move surfaces away from the foreground to preserve contrast.
-  const middle = dark ? base.l > 28 : base.l < 68
-  const direction = (dark ? 1 : -1) * (middle ? -1 : 1)
+  const dark = base.l <= 50
+  const white = whiteInk(base)
+  const direction = dark ? 1 : -1
   // Past 30, surface separation grows slowly while borders grow faster.
   const extra = Math.max(0, contrast - 30)
   const depth = surfaceDepth(contrast)
@@ -149,51 +148,44 @@ function palette(base: Tone, accent: string, contrast: number) {
   // A midtone panel already lifts away from the page. Reduce the extra
   // darkening of its edge, fading back to the default near white.
   const softness = dark ? 0 : clamp((82 - base.l) / 22, 1)
-  const faint = edge(dark ? 2.48 : 1.14 - 0.72 * softness)
+  const faint = edge(dark ? 2.48 : 1.45 + 0.12 * softness)
   const border = edge(dark ? 4 : 2.15)
   const solid = edge(dark ? 5.27 : 2.9)
   const strong = edge(dark ? 7.37 : 4.22)
 
   const distance = ((3 + (100 - contrast) / 70) / 4) * (0.5 + Math.abs(base.l - 50) / 100)
-  // Pull the foreground toward black or white on mid-tone surfaces.
-  const legibility = clamp(Math.abs(base.l - 50) / 30, 1)
-  const ink = (amount: number, neutral = false) => ({
-    l: dark ? 100 - amount * distance * legibility : amount * distance * legibility,
-    c: neutral || !base.c ? 0 : (base.c / 2 + 1) * legibility,
-    h: base.h,
-  })
+  const label = (offset: number, neutral = false) =>
+    css({
+      l: (white ? 100 : 0) + (dark ? -1 : 1) * offset * distance,
+      c: neutral || !base.c ? 0 : base.c / 2 + 1,
+      h: base.h,
+    })
+  // Ease toward Dokedu's softer grays near the dark neutral preset.
+  const neutralDark = dark ? clamp((30 - base.l) / 16, 1) * clamp(1 - base.c / 6, 1) : 0
+  const text = label(dark ? 6.7 * neutralDark : 10, true)
+  const subtle = label(40 - 10 * neutralDark)
+  const weak = label(66 - 6 * neutralDark)
   const shade = (amount: number) => css(shift(base, direction * amount * depth, dark ? 0.5 * depth : 0))
-  const surfaces = [
-    base,
-    ...(middle || dark ? [3.7, 8.17 - 2.27 * softness, 15.27] : [1.04, 3.2, 5]).map((amount) =>
-      shift(base, (middle && dark ? -1 : 1) * amount * depth, dark ? 0.5 * depth : 0),
-    ),
-  ]
-  const backgrounds = surfaces.map(light)
-  const text = readable(ink(dark ? 6.7 : 13.5, true), backgrounds, dark)
-  const subtle = readable(ink(dark ? 30 : 46), backgrounds, dark)
-  const weak = css(ink(dark ? 60 : 64))
   const overlay = (amount: number) =>
     `color-mix(in srgb, ${dark ? "white" : "black"} ${round(amount * depth)}%, transparent)`
   const mix = (color: string, amount: number, under = css(base)) => `color-mix(in lab, ${color} ${amount}%, ${under})`
   const accentTone = read(accent)
-  const accentText = readable({ ...accentTone, l: dark ? 65 : 42, c: Math.min(accentTone.c, 70) }, backgrounds, dark)
-  const onAccent = luminance(parseHex(accent)!) > 0.179 ? "black" : "white"
+  const accentText = css({
+    ...accentTone,
+    l: white ? Math.max(77, base.l + 30) : Math.min(42, base.l - 30),
+    c: Math.min(accentTone.c, 70),
+  })
+  const onAccent = whiteInk(accentTone) ? "white" : "black"
   const focus = css({ ...accentTone, l: dark ? 72 : 48 })
   return {
-    ...statusTokens(surfaces[1]!, backgrounds, dark, depth, direction),
+    ...statusTokens(base, white, depth, direction),
     "color-scheme": dark ? "dark" : "light",
-    "--background-color-layer-0": css(base),
-    "--background-color-layer-1": css(surfaces[1]!),
-    "--background-color-layer-2": css(surfaces[2]!),
-    "--background-color-layer-3": css(surfaces[3]!),
     "--background-color-tint-subtle": overlay(dark ? 3 : 2),
     "--background-color-tint": overlay(dark ? 5 : 3.5),
     "--background-color-tint-strong": overlay(dark ? 9 : 7),
-    // In dark themes rest between the raised surface and the selected pill.
-    "--background-color-tint-subtle-solid": shade(middle || dark ? 11.6 : 3.13),
-    "--background-color-tint-solid": shade(middle || dark ? 18.5 : 5.93),
-    "--background-color-tint-strong-solid": shade(middle || dark ? 22 : 8.75),
+    "--background-color-tint-subtle-solid": shade(dark ? 4.47 : 4.17),
+    "--background-color-tint-solid": shade(dark ? 8.3 : 6.97),
+    "--background-color-tint-strong-solid": shade(dark ? 11.57 : 9.79),
     "--text-color-neutral-strong": text,
     "--text-color-neutral": text,
     "--text-color-neutral-subtle": subtle,
@@ -234,10 +226,38 @@ function valid(colors: ThemeColors) {
     Number.isFinite(colors.contrast)
   )
 }
+export function themeLayers(colors: ThemeColors): Record<string, string>[] {
+  if (!valid(colors)) return []
+  const contrast = clamp(colors.contrast)
+  const tones = surfaces(read(colors.background), contrast)
+  const fills = Object.fromEntries(
+    tones.map((tone, i) => [`--background-color-layer-${i}`, i ? css(tone) : colors.background]),
+  )
+  return tones.map((tone) => ({ ...fills, ...palette(tone, colors.accent, contrast) }))
+}
+
 export function themeTokens(colors: ThemeColors) {
-  if (!valid(colors)) return {}
-  return {
-    ...palette(read(colors.background), colors.accent, clamp(colors.contrast)),
-    "--background-color-layer-0": colors.background,
-  }
+  return themeLayers(colors)[0] ?? {}
+}
+
+// Bind only to explicit surface utilities, including materials rendered in a portal.
+// A nested layer 0 must reset every value changed by its parent.
+const scopes = [
+  ".bg-layer-0",
+  ".bg-layer-1",
+  '.bg-layer-2,.material-border,.material-default,.material-lg,.material-xl,[data-selected-layer="2"][data-selected],[data-outline-layer="2"]:has(>[data-variant="outline"])',
+  '.bg-layer-3,[data-selected-layer="3"]:is([data-state="active"],[data-state="on"])',
+]
+export function themeStyles(colors: ThemeColors) {
+  const layers = themeLayers(colors)
+  const root = layers[0]
+  if (!root) return ""
+  const local = Object.keys(root).filter((key) => layers.some((layer) => layer[key] !== root[key]))
+  const declarations = (layer: Record<string, string>, names: string[]) =>
+    names.map((k) => `${k}:${layer[k]};`).join("")
+  return (
+    declarations(root, Object.keys(root)) +
+    `@layer base{& :where(${scopes.join(",")}){color:var(--text-color-neutral)}}` +
+    layers.map((layer, i) => `& :where(${scopes[i]}){${declarations(layer, local)}}`).join("")
+  )
 }

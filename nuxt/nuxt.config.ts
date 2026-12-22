@@ -15,6 +15,9 @@ export default defineNuxtConfig({
   modules: [fileURLToPath(new URL("./modules/dokedu-ui", import.meta.url)), "@nuxt/fonts"],
   vite: {
     plugins: [tailwindcss()],
+    // The fallback transform can't see color-scheme declarations generated at
+    // runtime for nested surfaces. Keep native light-dark() in production.
+    css: { lightningcss: { exclude: 1 << 20 /* Features.LightDark */ } },
     optimizeDeps: { include: ["reka-ui"] },
   },
 })

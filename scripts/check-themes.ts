@@ -5,7 +5,7 @@ import { mkdirSync, readdirSync, writeFileSync, rmSync } from "node:fs"
 import { chromium, type Page } from "playwright"
 import { PNG } from "pngjs"
 
-import { themePresets, themeTokens } from "../vue/utils/theme-colors.ts"
+import { themePresets, themeLayers, themeStyles } from "../vue/utils/theme-colors.ts"
 
 const url = process.env.THEME_URL ?? "http://127.0.0.1:3917"
 const server = process.env.THEME_URL
@@ -21,6 +21,7 @@ const failures = new Set<string>()
 function check(ok: boolean, label: string) {
   if (!ok) failures.add(label)
 }
+const contrastNotes: Record<string, string[]> = {}
 const report: { page: string; changedPercent: number }[] = []
 async function open(page: Page, slug: string) {
   const response = await page.goto(`${url}/${slug === "index" ? "" : slug}`)
@@ -100,16 +101,26 @@ async function softButton(page: Page, scheme: string) {
 
 // Compare the painted outline with its panel, including the shadow.
 async function midtoneOutline(page: Page) {
-  const tokens = themeTokens({ background: "#808589", accent: "#ffd060", contrast: 42 })
-  const style = await page.addStyleTag({
-    content:
-      ":root:root:root{" +
-      Object.entries(tokens)
-        .map(([k, v]) => k + ":" + v)
-        .join(";") +
-      "}",
+  const colors = { background: "#808589", accent: "#ffd060", contrast: 42 }
+  const original = page.locator("style[data-hid=dokedu-colors]")
+  await original.evaluate((el: HTMLStyleElement) => {
+    el.sheet!.disabled = true
   })
+  const style = await page.addStyleTag({ content: ":root:root:root{" + themeStyles(colors) + "}" })
   try {
+    const actual = await page
+      .locator("main .bg-layer-1")
+      .first()
+      .evaluate((el) => {
+        const s = getComputedStyle(el)
+        return ["--background-color-layer-1", "--background-color-layer-2", "--text-color-neutral"].map((k) =>
+          parseFloat(s.getPropertyValue(k).split("(")[1]!),
+        )
+      })
+    check(
+      actual.every((n, i) => Math.abs(n - [64.01, 66.273, 100][i]!) < 0.01),
+      "midtone layer lightness or foreground",
+    )
     const button = page.locator("main [data-variant=outline]").first()
     const box = await button.boundingBox()
     assert(box)
@@ -128,6 +139,9 @@ async function midtoneOutline(page: Page) {
     )
   } finally {
     await style.evaluate((el) => el.remove())
+    await original.evaluate((el: HTMLStyleElement) => {
+      el.sheet!.disabled = false
+    })
   }
 }
 
@@ -141,87 +155,111 @@ async function custom(page: Page, scheme: "light" | "dark") {
   for (const preset of cases)
     for (const contrast of [0, 50, 100]) {
       const label = `${scheme} ${preset.name} ${contrast}`
-      const tokens = themeTokens({ ...preset, contrast })
-      const issues = await page.evaluate((values) => {
-        const root = document.documentElement
-        for (const [k, v] of Object.entries(values)) root.style.setProperty(k, String(v))
-        const ctx = document.createElement("canvas").getContext("2d")!
-        const probe = document.createElement("span")
-        document.body.append(probe)
-        function rgb(value: string) {
-          probe.style.color = value
-          ctx.fillStyle = getComputedStyle(probe).color
-          ctx.clearRect(0, 0, 1, 1)
-          ctx.fillRect(0, 0, 1, 1)
-          return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3))
-        }
-        const bg = (name: string) => rgb(`var(--background-color-${name})`)
-        const text = (name: string) => rgb(`var(--text-color-${name})`)
-        const lum = (v: number[]) =>
-          v.reduce(
-            (sum, n, i) =>
-              sum + [0.2126, 0.7152, 0.0722][i]! * (n <= 10 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4),
-            0,
+      const colors = { ...preset, contrast }
+      const layers = themeLayers(colors)
+      const issues = await page.evaluate(
+        ({ layers, css }) => {
+          const original = document.querySelector<HTMLStyleElement>("style[data-hid=dokedu-colors]")!.sheet!
+          original.disabled = true
+          const sheet = document.createElement("style")
+          sheet.textContent = ":root:root:root{" + css + "}"
+          document.head.append(sheet)
+          const ctx = document.createElement("canvas").getContext("2d")!
+          const probe = document.createElement("span")
+          const fixture = document.createElement("div")
+          fixture.style.position = "fixed"
+          document.body.append(fixture)
+          const errors: string[] = []
+          const warnings: string[] = []
+          function rgb(value: string) {
+            probe.style.color = value
+            ctx.fillStyle = getComputedStyle(probe).color
+            ctx.clearRect(0, 0, 1, 1)
+            ctx.fillRect(0, 0, 1, 1)
+            return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3))
+          }
+          const bg = (name: string) => rgb(`var(--background-color-${name})`)
+          const text = (name: string) => rgb(`var(--text-color-${name})`)
+          const lum = (v: number[]) =>
+            v.reduce(
+              (sum, n, i) =>
+                sum + [0.2126, 0.7152, 0.0722][i]! * (n <= 10 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4),
+              0,
+            )
+          const ratio = (a: number[], b: number[]) =>
+            (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
+          function scope(el: Element, index: number) {
+            const style = getComputedStyle(el)
+            for (const [key, value] of Object.entries(layers[index]!)) {
+              if (key.startsWith("--") && style.getPropertyValue(key).trim() !== value)
+                errors.push(`${el.tagName} layer ${index} ${key}`)
+            }
+          }
+          let parent = fixture
+          for (const i of [0, 1, 2, 3, 0]) {
+            const surface = document.createElement("div")
+            surface.className = `bg-layer-${i}`
+            parent.append(surface)
+            parent = surface
+            surface.append(probe)
+            scope(surface, i)
+            const base = bg(`layer-${i}`)
+            const verify = (name: string, foreground: number[], background = base) => {
+              const contrast = ratio(foreground, background)
+              if (contrast < 4.5) warnings.push(`${i} ${name} ${contrast.toFixed(2)}`)
+              if (contrast < 1.6) errors.push(`${i} ${name} nearly invisible`)
+            }
+            verify("primary", text("neutral"))
+            verify("secondary", text("neutral-subtle"))
+            verify("link", text("accent"))
+            verify("accent label", text("on-accent"), bg("accent"))
+            const states = (name: string, colors: number[][]) => {
+              for (let j = 1; j < colors.length; j++)
+                if (Math.max(...colors[j]!.map((n, k) => Math.abs(n - colors[j - 1]![k]!))) < 4)
+                  errors.push(`layer ${i} ${name} state ${j}`)
+            }
+            states("soft", [base, ...["tint-subtle-solid", "tint-solid", "tint-strong-solid"].map(bg)])
+            for (const tone of ["danger", "success", "warn", "attention", "info", "purple"]) {
+              const soft = ["subtle", "subtle-hover", "subtle-active"].map((state) => bg(`${tone}-${state}`))
+              for (const name of [tone, tone + "-strong"])
+                for (const fill of [base, ...soft]) verify(name, text(name), fill)
+              verify(tone + " solid", text("on-" + tone), bg(tone))
+              if (ratio(soft[0]!, base) > 1.55) errors.push(tone + " soft too bright/dark")
+              states(tone, [base, ...soft])
+            }
+            const edge = rgb("var(--shadow-ring-color)")
+            const expected = rgb(
+              getComputedStyle(surface).colorScheme === "dark"
+                ? "var(--radix-gray-a4)"
+                : "var(--border-color-neutral-subtle)",
+            )
+            if (edge.join() !== expected.join()) errors.push(`layer ${i} material edge`)
+          }
+          const aside = document.querySelector("aside")!
+          scope(aside, 0)
+          if (
+            getComputedStyle(aside).backgroundColor !== "rgba(0, 0, 0, 0)" &&
+            getComputedStyle(aside).backgroundColor !==
+              getComputedStyle(document.querySelector("header")!).backgroundColor
           )
-        const ratio = (a: number[], b: number[]) =>
-          (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
-        const errors: string[] = []
-        for (const layer of ["layer-0", "layer-1", "layer-2", "layer-3"]) {
-          if (ratio(text("accent"), bg(layer)) < 4.5) errors.push(`link on ${layer}`)
-          if (ratio(text("neutral"), bg(layer)) < 4.5) errors.push(`text on ${layer}`)
-          if (ratio(text("neutral-subtle"), bg(layer)) < 4.5) errors.push(`secondary on ${layer}`)
-        }
-        if (ratio(text("on-accent"), bg("accent")) < 4.5) errors.push("accent label")
-        for (const tone of ["danger", "success", "warn", "attention", "info", "purple"]) {
-          const soft = ["subtle", "subtle-hover", "subtle-active"].map((state) => bg(tone + "-" + state))
-          const surfaces = [...soft, ...[0, 1, 2, 3].map((n) => bg("layer-" + n))]
-          for (const label of [tone, tone + "-strong"]) {
-            if (surfaces.some((surface) => ratio(text(label), surface) < 4.5)) errors.push(label + " contrast")
-          }
-          if (ratio(text("on-" + tone), bg(tone)) < 4.5) errors.push(tone + " solid")
-          if (ratio(soft[0]!, bg("layer-1")) > 1.55) errors.push(tone + " soft too bright/dark")
-          const states = [bg("layer-1"), ...soft]
-          if (states.slice(1).some((state, i) => Math.max(...state.map((n, j) => Math.abs(n - states[i]![j]!))) < 4))
-            errors.push(tone + " states")
-        }
-        const colors = ["layer-1", "tint-subtle-solid", "tint-solid", "tint-strong-solid"].map(bg)
-        for (const layer of ["layer-0", "layer-2", "layer-3"]) {
-          const surface = bg(layer)
-          if (Math.max(...colors[1]!.map((v, j) => Math.abs(v - surface[j]!))) < 4) errors.push("soft on " + layer)
-        }
-        for (let i = 1; i < colors.length; i++) {
-          if (Math.max(...colors[i]!.map((v, j) => Math.abs(v - colors[i - 1]![j]!))) < 4)
-            errors.push(`soft state ${i}`)
-        }
-        const edge = rgb("var(--shadow-ring-color)")
-        const expected = rgb(
-          getComputedStyle(root).colorScheme === "dark" ? "var(--radix-gray-a4)" : "var(--border-color-neutral-subtle)",
-        )
-        if (edge.join() !== expected.join()) errors.push("material edge")
-        probe.style.color = "var(--shadow-ring-color)"
-        const material = document.querySelector("main .material-default")!
-        if (!getComputedStyle(material).boxShadow.includes(getComputedStyle(probe).color)) errors.push("control shadow")
-        const aside = document.querySelector("aside")!
-        if (
-          getComputedStyle(aside).backgroundColor !== "rgba(0, 0, 0, 0)" &&
-          getComputedStyle(aside).backgroundColor !==
-            getComputedStyle(document.querySelector("header")!).backgroundColor
-        )
-          errors.push("sidebar background")
-        for (const el of document.querySelectorAll(
-          "aside,main,.material-default,.material-lg,.material-xl,[aria-current=page],[role=option]",
-        )) {
-          const style = getComputedStyle(el)
-          for (const key of Object.keys(values).filter((k) => k.startsWith("--"))) {
-            if (style.getPropertyValue(key) !== getComputedStyle(root).getPropertyValue(key))
-              errors.push(`scoped ${key}`)
-          }
-        }
-        probe.remove()
-        for (const key of Object.keys(values)) root.style.removeProperty(key)
-        return [...new Set(errors)]
-      }, tokens)
-      if (issues.length) failures.add(`${label}: ${issues.join(", ")}`)
+            errors.push("sidebar background")
+          const material = document.querySelector("main .material-default")!
+          material.append(probe)
+          probe.style.color = "var(--shadow-ring-color)"
+          if (!getComputedStyle(material).boxShadow.includes(getComputedStyle(probe).color))
+            errors.push("control shadow")
+          for (const el of document.querySelectorAll("main .material-default,[role=listbox],[role=option]"))
+            scope(el, 2)
+          probe.remove()
+          fixture.remove()
+          sheet.remove()
+          original.disabled = false
+          return { errors: [...new Set(errors)], warnings: [...new Set(warnings)] }
+        },
+        { layers, css: themeStyles(colors) },
+      )
+      if (issues.errors.length) failures.add(`${label}: ${issues.errors.slice(0, 6).join(", ")}`)
+      if (issues.warnings.length) contrastNotes[label] = issues.warnings
     }
 }
 
@@ -261,6 +299,19 @@ async function run() {
           await softButton(page, scheme)
           if (scheme === "light") await midtoneOutline(page)
         }
+        if (slug === "segmented") {
+          const selected = page
+            .locator('main [data-selected-layer="3"]:is([data-state="on"],[data-state="active"])')
+            .first()
+          await selected.waitFor({ timeout: 4000 })
+          const token = await selected.evaluate((el) =>
+            getComputedStyle(el).getPropertyValue("--background-color-danger-subtle").trim(),
+          )
+          check(
+            token === themeLayers(themePresets[scheme][0]!)[3]!["--background-color-danger-subtle"],
+            name + " selection palette",
+          )
+        }
         if (slug === "input") {
           const field = page.locator("main input:not(:disabled)").first()
           await page.keyboard.press("Tab")
@@ -290,6 +341,17 @@ async function run() {
           await page.getByRole("button", { name: "Rename team" }).click()
           await page.getByRole("dialog").waitFor()
           await compare(page, name + "-open")
+          const panel = page.getByRole("dialog")
+          const local = await panel.evaluate((el) =>
+            [el, el.querySelector("input")!].map((e) =>
+              getComputedStyle(e).getPropertyValue("--background-color-danger-subtle").trim(),
+            ),
+          )
+          const expected = themeLayers(themePresets[scheme][0]!)[2]!["--background-color-danger-subtle"]
+          check(
+            local.every((value) => value === expected),
+            name + " dialog and nested field palettes",
+          )
           await page.keyboard.press("Escape")
         }
       }
@@ -298,6 +360,7 @@ async function run() {
   } finally {
     await browser.close()
   }
+  writeFileSync(`${out}/contrast.json`, JSON.stringify(contrastNotes, null, 2))
   report.sort((a, b) => b.changedPercent - a.changedPercent)
   writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2))
   console.log(

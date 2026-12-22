@@ -170,4 +170,12 @@ export * from "#/composables/use-table-selection"
 export * from "#/composables/use-table-sort"
 export * from "#/composables/use-toast"
 export type { TableSortDirection, TableAlign } from "#/utils/table"
-export { defaultTheme, themeTokens, themePresets, type ThemeColors, type ThemePair } from "#/utils/theme-colors"
+export {
+  defaultTheme,
+  themeLayers,
+  themeStyles,
+  themeTokens,
+  themePresets,
+  type ThemeColors,
+  type ThemePair,
+} from "#/utils/theme-colors"

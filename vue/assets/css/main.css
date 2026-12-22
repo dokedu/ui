@@ -11,6 +11,27 @@
 
   /* Blur stays black in both schemes. The ring inverts, acting as rim light on dark. */
   --shadow-layer-color: light-dark(oklch(0 0 0 / 0.04), oklch(0 0 0 / 0.3));
+}
+
+/* Resolve aliases where the surface changes. Inherited custom properties
+   otherwise retain the root's already computed border colors. */
+:root,
+:where(
+  .bg-layer-0,
+  .bg-layer-1,
+  .bg-layer-2,
+  .bg-layer-3,
+  .material-border,
+  .material-default,
+  .material-lg,
+  .material-xl,
+  [data-outline-layer="2"]:has(> [data-variant="outline"]),
+  [data-selected-layer="2"][data-selected],
+  [data-selected-layer="3"]:is([data-state="active"], [data-state="on"])
+) {
+  --divide-color-neutral-subtle: var(--border-color-neutral-subtle);
+  --divide-color-neutral: var(--border-color-neutral);
+
   /* Material edges: solid in light (a transparent edge shows whatever sits under it where materials overlap),
      transparent white in dark, where the shadow underneath darkens its bottom and the edge reads as lit from above */
   --shadow-ring-color: light-dark(var(--border-color-neutral-subtle), var(--radix-gray-a4));

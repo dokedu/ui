@@ -1,10 +1,8 @@
-import { themeTokens, type ThemeColors } from "#/utils/theme-colors"
+import { themeStyles, type ThemeColors } from "#/utils/theme-colors"
 
-function rule(mode: "light" | "dark", colors: ThemeColors) {
-  const declarations = Object.entries(themeTokens(colors))
-    .map(([name, value]) => `${name}:${value}`)
-    .join(";")
-  return `:root[data-theme="${mode}"]{${declarations}}@media(prefers-color-scheme:${mode}){:root:not([data-theme]){${declarations}}}`
+function rule(mode: "light" | "dark", colors: ThemeColors, auto = false) {
+  const block = `:root{${themeStyles(colors)}}`
+  return auto ? `@media(prefers-color-scheme:${mode}){${block}}` : block
 }
 
 // Applies the saved theme to <html> on every page, including the server render, whether or not the app shows a
@@ -17,7 +15,10 @@ export default defineNuxtPlugin(() => {
       ? [
           {
             key: "dokedu-colors",
-            textContent: rule("light", colors.value.light) + rule("dark", colors.value.dark),
+            textContent:
+              theme.value === "auto"
+                ? rule("light", colors.value.light, true) + rule("dark", colors.value.dark, true)
+                : rule(theme.value, colors.value[theme.value]),
           },
         ]
       : [],
