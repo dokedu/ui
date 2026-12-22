@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { mkdirSync, readdirSync, writeFileSync, rmSync } from "node:fs"
+import { readFileSync, mkdirSync, readdirSync, writeFileSync, rmSync } from "node:fs"
 
 import { chromium, type Page } from "playwright"
 import { PNG } from "pngjs"
@@ -41,7 +41,8 @@ async function open(page: Page, slug: string) {
   })
 }
 
-// Compare the same mounted UI with and without the generator. Small intentional
+const baseline = JSON.parse(readFileSync(new URL("./theme-baseline.json", import.meta.url), "utf8"))
+// Compare against the frozen v2.1 sRGB values on the same DOM. Small intentional
 // color differences are review signals; component behavior is tested separately.
 async function compare(page: Page, label: string) {
   const sheet = page.locator("style[data-hid=dokedu-colors]")
@@ -50,7 +51,19 @@ async function compare(page: Page, label: string) {
   await sheet.evaluate((el: HTMLStyleElement) => {
     el.sheet!.disabled = true
   })
+  const scheme = label.split("-")[0]!
+  const reference = await page.addStyleTag({
+    content:
+      ":root{color-scheme:" +
+      scheme +
+      ";" +
+      Object.entries(baseline[scheme])
+        .map(([k, v]) => k + ":" + v)
+        .join(";") +
+      "}",
+  })
   const original = await page.screenshot()
+  await reference.evaluate((el) => el.remove())
   await sheet.evaluate((el: HTMLStyleElement) => {
     el.sheet!.disabled = false
   })
@@ -157,6 +170,13 @@ async function custom(page: Page, scheme: "light" | "dark") {
       const label = `${scheme} ${preset.name} ${contrast}`
       const colors = { ...preset, contrast }
       const layers = themeLayers(colors)
+      for (const [index, layer] of layers.entries()) {
+        for (const key of Object.keys(baseline[scheme])) check(!!layer[key], `${label}: layer ${index} missing ${key}`)
+        check(
+          !/--radix-|light-dark\(|var\(/.test(Object.values(layer).join(";")),
+          `${label}: layer ${index} depends on external colors`,
+        )
+      }
       const issues = await page.evaluate(
         ({ layers, css }) => {
           const original = document.querySelector<HTMLStyleElement>("style[data-hid=dokedu-colors]")!.sheet!
@@ -227,10 +247,15 @@ async function custom(page: Page, scheme: "light" | "dark") {
               if (ratio(soft[0]!, base) > 1.55) errors.push(tone + " soft too bright/dark")
               states(tone, [base, ...soft])
             }
+            if (
+              getComputedStyle(surface).colorScheme === "dark" &&
+              !layers[i]!["--shadow-ring-color"]!.includes("white")
+            )
+              errors.push("dark rim light")
             const edge = rgb("var(--shadow-ring-color)")
             const expected = rgb(
               getComputedStyle(surface).colorScheme === "dark"
-                ? "var(--radix-gray-a4)"
+                ? layers[i]!["--shadow-ring-color"]!
                 : "var(--border-color-neutral-subtle)",
             )
             if (edge.join() !== expected.join()) errors.push(`layer ${i} material edge`)

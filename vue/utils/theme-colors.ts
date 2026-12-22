@@ -59,7 +59,7 @@ function surfaceDepth(contrast: number) {
   return 0.8 + (0.2 * effective) / 35
 }
 
-// Radix step 9 anchors the identity of each status. Derive the quiet fills
+// Each status keeps a fixed hue anchor. Derive the quiet fills
 // from the theme's surface so they don't bring a white or black panel with them.
 const statusSeeds = {
   danger: "#e5484d",
@@ -97,6 +97,7 @@ function statusTokens(surface: Tone, white: boolean, depth: number, direction: n
     const ring = css(tint(23, 0.56))
     const fill = { ...seed, l: amber ? seed.l : Math.min(seed.l, dark ? 42 : 46) }
     const solid = css(fill)
+    result[`--text-color-on-${name}`] = amber ? "#202020" : "white"
     result[`--background-color-${name}`] = solid
     result[`--background-color-${name}-strong`] = css(shift(fill, -5))
     result[`--background-color-${name}-subtle`] = css(rest)
@@ -168,6 +169,7 @@ function palette(base: Tone, accent: string, contrast: number) {
   const shade = (amount: number) => css(shift(base, direction * amount * depth, dark ? 0.5 * depth : 0))
   const overlay = (amount: number) =>
     `color-mix(in srgb, ${dark ? "white" : "black"} ${round(amount * depth)}%, transparent)`
+  const inverse = (amount: number) => `rgb(${dark ? "0 0 0" : "255 255 255"} / ${round(amount * depth)}%)`
   const mix = (color: string, amount: number, under = css(base)) => `color-mix(in lab, ${color} ${amount}%, ${under})`
   const accentTone = read(accent)
   const accentText = css({
@@ -180,6 +182,15 @@ function palette(base: Tone, accent: string, contrast: number) {
   return {
     ...statusTokens(base, white, depth, direction),
     "color-scheme": dark ? "dark" : "light",
+    "--shadow-layer-color": dark ? "rgb(0 0 0 / 30%)" : "rgb(0 0 0 / 4%)",
+    "--shadow-ring-color": dark ? overlay(10.5) : faint,
+    "--shadow-ring-strong-color": solid,
+    "--divide-color-neutral-subtle": faint,
+    "--divide-color-neutral": border,
+    "--background-color-overlay": "rgb(0 0 0 / 40%)",
+    "--background-color-tint-inverse-subtle": inverse(5),
+    "--background-color-tint-inverse": inverse(10),
+    "--background-color-tint-inverse-strong": inverse(15),
     "--background-color-tint-subtle": overlay(dark ? 3 : 2),
     "--background-color-tint": overlay(dark ? 5 : 3.5),
     "--background-color-tint-strong": overlay(dark ? 9 : 7),
@@ -233,7 +244,11 @@ export function themeLayers(colors: ThemeColors): Record<string, string>[] {
   const fills = Object.fromEntries(
     tones.map((tone, i) => [`--background-color-layer-${i}`, i ? css(tone) : colors.background]),
   )
-  return tones.map((tone) => ({ ...fills, ...palette(tone, colors.accent, contrast) }))
+  return tones.map((tone) => ({
+    ...fills,
+    "--ring-offset-color-layer-1": fills["--background-color-layer-1"]!,
+    ...palette(tone, colors.accent, contrast),
+  }))
 }
 
 export function themeTokens(colors: ThemeColors) {
@@ -248,16 +263,32 @@ const scopes = [
   '.bg-layer-2,.material-border,.material-default,.material-lg,.material-xl,[data-selected-layer="2"][data-selected],[data-outline-layer="2"]:has(>[data-variant="outline"])',
   '.bg-layer-3,[data-selected-layer="3"]:is([data-state="active"],[data-state="on"])',
 ]
-export function themeStyles(colors: ThemeColors) {
+
+// Nuxt serializes these rules for SSR and live edits. Plain Vue builds the
+// same rules into its Tailwind stylesheet for the two default themes.
+export function themeRules(colors: ThemeColors) {
   const layers = themeLayers(colors)
   const root = layers[0]
-  if (!root) return ""
-  const local = Object.keys(root).filter((key) => layers.some((layer) => layer[key] !== root[key]))
-  const declarations = (layer: Record<string, string>, names: string[]) =>
-    names.map((k) => `${k}:${layer[k]};`).join("")
-  return (
-    declarations(root, Object.keys(root)) +
-    `@layer base{& :where(${scopes.join(",")}){color:var(--text-color-neutral)}}` +
-    layers.map((layer, i) => `& :where(${scopes[i]}){${declarations(layer, local)}}`).join("")
-  )
+  if (!root) return []
+  // A custom theme may be applied over the standalone defaults. Reset all
+  // surface-dependent values, even if they coincide across this theme's layers.
+  const local = Object.keys(root).filter((key) => !key.startsWith("--background-color-layer-"))
+  return [
+    { selector: ":root", values: root },
+    ...layers.map((layer, i) => ({
+      selector: `:root :where(${scopes[i]})`,
+      values: Object.fromEntries(local.map((key) => [key, layer[key]!])),
+    })),
+  ]
+}
+
+export function themeStyles(colors: ThemeColors) {
+  return themeRules(colors)
+    .map(({ selector, values }) => {
+      const css = Object.entries(values)
+        .map(([k, v]) => `${k}:${v};`)
+        .join("")
+      return selector === ":root" ? css : `${selector.replace(":root", "&")}{${css}}`
+    })
+    .join("")
 }

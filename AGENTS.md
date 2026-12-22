@@ -49,8 +49,7 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
 
 ## Tokens
 
-- Colors: `vue/assets/css/radix-colors.css` (Radix scales), mapped to semantic tokens in
-  `vue/assets/css/main.css`.
+- Colors: `vue/utils/theme-colors.ts` generates every surface palette. `vue/assets/css/main.css` registers utility names only.
 - Tailwind's own palette is switched off: there is no `bg-red-500`. Use the semantic utilities:
   - surfaces: `bg-layer-0` (page), `bg-layer-1`, `bg-layer-2` (raised), `bg-layer-3` (selected inside a track); `bg-tint-subtle`, `bg-tint`,
     `bg-tint-strong` for hover and pressed
@@ -64,8 +63,7 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
   is fill, edge and shadow only; set the radius with `rounded-*` next to it. Their edge is a ring shadow, tuned
   through `--material-edge`, `--material-halo-color` and `--material-halo-width`.
 - Never write raw colors (hex, `oklch()`, `--radix-*`) or arbitrary color values in components. Add a token instead.
-- Dark mode: every token resolves through `light-dark()`. `data-theme="light|dark"` on any element forces a scheme for
-  that subtree; `useTheme()` sets it on `<html>`. No `dark:` utilities.
+- `useTheme()` selects one of two themes or follows the system. Surface brightness comes from the chosen background. No `dark:` utilities.
 - Floating panels animate with `motion-safe:data-[state=open]:animate-pop-in` and
   `motion-safe:data-[state=closed]:animate-pop-out`, from reka-ui's `--reka-*-transform-origin`.
 

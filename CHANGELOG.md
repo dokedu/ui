@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Theme colors now come from a single generator. Replace raw scale variables with semantic utilities. Replace `data-theme` overrides with `useTheme()` in Nuxt or `themeStyles()` in Vue.
+
 ## 2.1.0
 
 - Vue apps can import components by name from `@dokedu/ui/vue` and styles from `@dokedu/ui/style.css`.

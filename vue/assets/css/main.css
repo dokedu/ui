@@ -1,49 +1,154 @@
 @import "tailwindcss";
-@import "./radix-colors.css";
 @source "../../components";
 @source "../../utils";
 
-/* Every token reads its color through light-dark(), which resolves against the color-scheme in effect
-   where the token is used. `light dark` follows the system setting; data-theme forces a scheme for
-   the element it is set on and everything inside it. */
-:root {
-  color-scheme: light dark;
-
-  /* Blur stays black in both schemes. The ring inverts, acting as rim light on dark. */
-  --shadow-layer-color: light-dark(oklch(0 0 0 / 0.04), oklch(0 0 0 / 0.3));
+/* Register utility names only. The generator supplies every value. */
+@theme inline reference {
+  --background-color-layer-0: var(--background-color-layer-0);
+  --background-color-layer-1: var(--background-color-layer-1);
+  --background-color-layer-2: var(--background-color-layer-2);
+  --background-color-layer-3: var(--background-color-layer-3);
+  --background-color-tint-subtle: var(--background-color-tint-subtle);
+  --background-color-tint: var(--background-color-tint);
+  --background-color-tint-strong: var(--background-color-tint-strong);
+  --background-color-tint-subtle-solid: var(--background-color-tint-subtle-solid);
+  --background-color-tint-solid: var(--background-color-tint-solid);
+  --background-color-tint-strong-solid: var(--background-color-tint-strong-solid);
+  --background-color-tint-inverse-subtle: var(--background-color-tint-inverse-subtle);
+  --background-color-tint-inverse: var(--background-color-tint-inverse);
+  --background-color-tint-inverse-strong: var(--background-color-tint-inverse-strong);
+  --text-color-neutral-strong: var(--text-color-neutral-strong);
+  --text-color-neutral: var(--text-color-neutral);
+  --text-color-neutral-subtle: var(--text-color-neutral-subtle);
+  --text-color-neutral-weak: var(--text-color-neutral-weak);
+  --border-color-neutral-subtle: var(--border-color-neutral-subtle);
+  --border-color-neutral: var(--border-color-neutral);
+  --border-color-neutral-strong: var(--border-color-neutral-strong);
+  --divide-color-neutral-subtle: var(--divide-color-neutral-subtle);
+  --divide-color-neutral: var(--divide-color-neutral);
+  --ring-color-neutral-subtle: var(--ring-color-neutral-subtle);
+  --ring-color-neutral: var(--ring-color-neutral);
+  --ring-color-neutral-strong: var(--ring-color-neutral-strong);
+  --ring-color-focus: var(--ring-color-focus);
+  --ring-color-focus-subtle: var(--ring-color-focus-subtle);
+  --ring-offset-color-layer-1: var(--ring-offset-color-layer-1);
+  --background-color-neutral-subtle: var(--background-color-neutral-subtle);
+  --background-color-neutral: var(--background-color-neutral);
+  --background-color-neutral-strong: var(--background-color-neutral-strong);
+  --background-color-primary: var(--background-color-primary);
+  --text-color-on-primary: var(--text-color-on-primary);
+  --background-color-accent-subtle: var(--background-color-accent-subtle);
+  --background-color-accent-subtle-hover: var(--background-color-accent-subtle-hover);
+  --background-color-accent-subtle-active: var(--background-color-accent-subtle-active);
+  --background-color-accent: var(--background-color-accent);
+  --background-color-accent-strong: var(--background-color-accent-strong);
+  --text-color-accent: var(--text-color-accent);
+  --text-color-accent-strong: var(--text-color-accent-strong);
+  --text-color-on-accent: var(--text-color-on-accent);
+  --border-color-accent: var(--border-color-accent);
+  --border-color-accent-strong: var(--border-color-accent-strong);
+  --ring-color-accent-subtle: var(--ring-color-accent-subtle);
+  --ring-color-accent: var(--ring-color-accent);
+  --ring-color-accent-strong: var(--ring-color-accent-strong);
+  --background-color-purple-subtle: var(--background-color-purple-subtle);
+  --background-color-purple-subtle-hover: var(--background-color-purple-subtle-hover);
+  --background-color-purple-subtle-active: var(--background-color-purple-subtle-active);
+  --background-color-purple: var(--background-color-purple);
+  --background-color-purple-strong: var(--background-color-purple-strong);
+  --text-color-purple: var(--text-color-purple);
+  --text-color-purple-strong: var(--text-color-purple-strong);
+  --text-color-on-purple: var(--text-color-on-purple);
+  --border-color-purple: var(--border-color-purple);
+  --border-color-purple-strong: var(--border-color-purple-strong);
+  --ring-color-purple-subtle: var(--ring-color-purple-subtle);
+  --ring-color-purple: var(--ring-color-purple);
+  --ring-color-purple-strong: var(--ring-color-purple-strong);
+  --background-color-danger-subtle: var(--background-color-danger-subtle);
+  --background-color-danger-subtle-hover: var(--background-color-danger-subtle-hover);
+  --background-color-danger-subtle-active: var(--background-color-danger-subtle-active);
+  --background-color-danger: var(--background-color-danger);
+  --background-color-danger-strong: var(--background-color-danger-strong);
+  --text-color-danger: var(--text-color-danger);
+  --text-color-danger-strong: var(--text-color-danger-strong);
+  --text-color-danger-muted: var(--text-color-danger-muted);
+  --text-color-on-danger: var(--text-color-on-danger);
+  --border-color-danger: var(--border-color-danger);
+  --border-color-danger-strong: var(--border-color-danger-strong);
+  --ring-color-danger-subtle: var(--ring-color-danger-subtle);
+  --ring-color-danger: var(--ring-color-danger);
+  --ring-color-danger-strong: var(--ring-color-danger-strong);
+  --background-color-success-subtle: var(--background-color-success-subtle);
+  --background-color-success-subtle-hover: var(--background-color-success-subtle-hover);
+  --background-color-success-subtle-active: var(--background-color-success-subtle-active);
+  --background-color-success: var(--background-color-success);
+  --background-color-success-strong: var(--background-color-success-strong);
+  --text-color-success: var(--text-color-success);
+  --text-color-success-strong: var(--text-color-success-strong);
+  --text-color-on-success: var(--text-color-on-success);
+  --border-color-success: var(--border-color-success);
+  --border-color-success-strong: var(--border-color-success-strong);
+  --ring-color-success-subtle: var(--ring-color-success-subtle);
+  --ring-color-success: var(--ring-color-success);
+  --ring-color-success-strong: var(--ring-color-success-strong);
+  --background-color-warn-subtle: var(--background-color-warn-subtle);
+  --background-color-warn-subtle-hover: var(--background-color-warn-subtle-hover);
+  --background-color-warn-subtle-active: var(--background-color-warn-subtle-active);
+  --background-color-warn: var(--background-color-warn);
+  --background-color-warn-strong: var(--background-color-warn-strong);
+  --text-color-warn: var(--text-color-warn);
+  --text-color-warn-muted: var(--text-color-warn-muted);
+  --text-color-warn-strong: var(--text-color-warn-strong);
+  --text-color-on-warn: var(--text-color-on-warn);
+  --border-color-warn: var(--border-color-warn);
+  --border-color-warn-strong: var(--border-color-warn-strong);
+  --ring-color-warn-subtle: var(--ring-color-warn-subtle);
+  --ring-color-warn: var(--ring-color-warn);
+  --ring-color-warn-strong: var(--ring-color-warn-strong);
+  --background-color-attention-subtle: var(--background-color-attention-subtle);
+  --background-color-attention-subtle-hover: var(--background-color-attention-subtle-hover);
+  --background-color-attention-subtle-active: var(--background-color-attention-subtle-active);
+  --background-color-attention: var(--background-color-attention);
+  --background-color-attention-strong: var(--background-color-attention-strong);
+  --text-color-attention: var(--text-color-attention);
+  --text-color-attention-strong: var(--text-color-attention-strong);
+  --text-color-on-attention: var(--text-color-on-attention);
+  --border-color-attention: var(--border-color-attention);
+  --border-color-attention-strong: var(--border-color-attention-strong);
+  --ring-color-attention-subtle: var(--ring-color-attention-subtle);
+  --ring-color-attention: var(--ring-color-attention);
+  --ring-color-attention-strong: var(--ring-color-attention-strong);
+  --background-color-info-subtle: var(--background-color-info-subtle);
+  --background-color-info-subtle-hover: var(--background-color-info-subtle-hover);
+  --background-color-info-subtle-active: var(--background-color-info-subtle-active);
+  --background-color-info: var(--background-color-info);
+  --background-color-info-strong: var(--background-color-info-strong);
+  --text-color-info: var(--text-color-info);
+  --text-color-info-strong: var(--text-color-info-strong);
+  --text-color-on-info: var(--text-color-on-info);
+  --border-color-info: var(--border-color-info);
+  --border-color-info-strong: var(--border-color-info-strong);
+  --ring-color-info-subtle: var(--ring-color-info-subtle);
+  --ring-color-info: var(--ring-color-info);
+  --ring-color-info-strong: var(--ring-color-info-strong);
+  --background-color-overlay: var(--background-color-overlay);
 }
 
-/* Resolve aliases where the surface changes. Inherited custom properties
-   otherwise retain the root's already computed border colors. */
-:root,
-:where(
-  .bg-layer-0,
-  .bg-layer-1,
-  .bg-layer-2,
-  .bg-layer-3,
-  .material-border,
-  .material-default,
-  .material-lg,
-  .material-xl,
-  [data-outline-layer="2"]:has(> [data-variant="outline"]),
-  [data-selected-layer="2"][data-selected],
-  [data-selected-layer="3"]:is([data-state="active"], [data-state="on"])
-) {
-  --divide-color-neutral-subtle: var(--border-color-neutral-subtle);
-  --divide-color-neutral: var(--border-color-neutral);
-
-  /* Material edges: solid in light (a transparent edge shows whatever sits under it where materials overlap),
-     transparent white in dark, where the shadow underneath darkens its bottom and the edge reads as lit from above */
-  --shadow-ring-color: light-dark(var(--border-color-neutral-subtle), var(--radix-gray-a4));
-  --shadow-ring-strong-color: var(--border-color-neutral-strong);
-}
-
-[data-theme="light"] {
-  color-scheme: light;
-}
-
-[data-theme="dark"] {
-  color-scheme: dark;
+@layer base {
+  :where(
+    .bg-layer-0,
+    .bg-layer-1,
+    .bg-layer-2,
+    .bg-layer-3,
+    .material-border,
+    .material-default,
+    .material-lg,
+    .material-xl,
+    [data-outline-layer="2"]:has(> [data-variant="outline"]),
+    [data-selected-layer="2"][data-selected],
+    [data-selected-layer="3"]:is([data-state="active"], [data-state="on"])
+  ) {
+    color: var(--text-color-neutral);
+  }
 }
 
 @theme {
@@ -73,163 +178,6 @@
   --ease-in-out-quint: cubic-bezier(0.86, 0, 0.07, 1);
   --ease-in-out-expo: cubic-bezier(1, 0, 0, 1);
   --ease-in-out-circ: cubic-bezier(0.785, 0.135, 0.15, 0.86);
-
-  /* Layers and interaction */
-  --background-color-layer-0: light-dark(var(--radix-gray-2), var(--radix-gray-1));
-  --background-color-layer-1: light-dark(var(--radix-gray-1), var(--radix-gray-2));
-  --background-color-layer-2: light-dark(white, var(--radix-gray-3));
-  --background-color-layer-3: light-dark(white, var(--radix-gray-5));
-  --background-color-tint-subtle: var(--radix-gray-a2);
-  --background-color-tint: var(--radix-gray-a3);
-  --background-color-tint-strong: var(--radix-gray-a4);
-  --background-color-tint-subtle-solid: var(--radix-gray-3);
-  --background-color-tint-solid: var(--radix-gray-4);
-  --background-color-tint-strong-solid: var(--radix-gray-5);
-  /* The same overlays for inverted surfaces, like primary: near-black in light mode, near-white in dark */
-  --background-color-tint-inverse-subtle: light-dark(var(--radix-white-a1), var(--radix-black-a1));
-  --background-color-tint-inverse: light-dark(var(--radix-white-a2), var(--radix-black-a2));
-  --background-color-tint-inverse-strong: light-dark(var(--radix-white-a3), var(--radix-black-a3));
-
-  /* Text */
-  --text-color-neutral-strong: var(--radix-gray-12);
-  --text-color-neutral: var(--radix-gray-12);
-  --text-color-neutral-subtle: var(--radix-gray-11);
-  --text-color-neutral-weak: var(--radix-gray-9);
-
-  /* Borders, divides and rings. Rings sit one step above borders: borders rest, rings signal interaction. */
-  --border-color-neutral-subtle: var(--radix-gray-4);
-  --border-color-neutral: var(--radix-gray-6);
-  --border-color-neutral-strong: var(--radix-gray-7);
-  --divide-color-neutral-subtle: var(--border-color-neutral-subtle);
-  --divide-color-neutral: var(--border-color-neutral);
-  --ring-color-neutral-subtle: var(--radix-gray-6);
-  --ring-color-neutral: var(--radix-gray-7);
-  --ring-color-neutral-strong: var(--radix-gray-8);
-  --ring-color-focus: var(--radix-blue-9);
-  --ring-color-focus-subtle: var(--radix-blue-a5);
-  --ring-offset-color-layer-1: var(--background-color-layer-1);
-
-  /* Neutral fills between the tint steps and primary. Hover and pressed states stay on tint. */
-  --background-color-neutral-subtle: var(--radix-gray-6);
-  --background-color-neutral: var(--radix-gray-7);
-  --background-color-neutral-strong: var(--radix-gray-8);
-
-  /* Primary */
-  --background-color-primary: var(--radix-gray-12);
-  --text-color-on-primary: var(--radix-gray-1);
-
-  /* Accent */
-  --background-color-accent-subtle: var(--radix-blue-3);
-  --background-color-accent-subtle-hover: var(--radix-blue-4);
-  --background-color-accent-subtle-active: var(--radix-blue-5);
-  --background-color-accent: var(--radix-blue-9);
-  --background-color-accent-strong: var(--radix-blue-10);
-  /* Dark mode takes step 10: step 11 reads washed out on the dark layers */
-  --text-color-accent: light-dark(var(--radix-blue-11), var(--radix-blue-10));
-  --text-color-accent-strong: var(--radix-blue-12);
-  --text-color-on-accent: white;
-  --border-color-accent: var(--radix-blue-7);
-  --border-color-accent-strong: var(--radix-blue-8);
-  --ring-color-accent-subtle: var(--radix-blue-7);
-  --ring-color-accent: var(--radix-blue-8);
-  --ring-color-accent-strong: var(--radix-blue-9);
-
-  /* Purple */
-  --background-color-purple-subtle: var(--radix-purple-3);
-  --background-color-purple-subtle-hover: var(--radix-purple-4);
-  --background-color-purple-subtle-active: var(--radix-purple-5);
-  --background-color-purple: var(--radix-purple-9);
-  --background-color-purple-strong: var(--radix-purple-10);
-  --text-color-purple: var(--radix-purple-11);
-  --text-color-purple-strong: var(--radix-purple-12);
-  --text-color-on-purple: white;
-  --border-color-purple: var(--radix-purple-7);
-  --border-color-purple-strong: var(--radix-purple-8);
-  --ring-color-purple-subtle: var(--radix-purple-7);
-  --ring-color-purple: var(--radix-purple-8);
-  --ring-color-purple-strong: var(--radix-purple-9);
-
-  /* Danger */
-  --background-color-danger-subtle: var(--radix-red-3);
-  --background-color-danger-subtle-hover: var(--radix-red-4);
-  --background-color-danger-subtle-active: var(--radix-red-5);
-  --background-color-danger: var(--radix-red-9);
-  --background-color-danger-strong: var(--radix-red-10);
-  --text-color-danger: var(--radix-red-11);
-  --text-color-danger-strong: var(--radix-red-12);
-  /* Red pulled toward secondary text: names a failure inside a quiet row without shouting */
-  --text-color-danger-muted: color-mix(in oklch, var(--radix-red-11) 60%, var(--radix-gray-11));
-  --text-color-on-danger: white;
-  --border-color-danger: var(--radix-red-7);
-  --border-color-danger-strong: var(--radix-red-8);
-  --ring-color-danger-subtle: var(--radix-red-7);
-  --ring-color-danger: var(--radix-red-8);
-  --ring-color-danger-strong: var(--radix-red-9);
-
-  /* Success */
-  --background-color-success-subtle: var(--radix-green-3);
-  --background-color-success-subtle-hover: var(--radix-green-4);
-  --background-color-success-subtle-active: var(--radix-green-5);
-  --background-color-success: var(--radix-green-9);
-  --background-color-success-strong: var(--radix-green-10);
-  --text-color-success: var(--radix-green-11);
-  --text-color-success-strong: var(--radix-green-12);
-  --text-color-on-success: white;
-  --border-color-success: var(--radix-green-7);
-  --border-color-success-strong: var(--radix-green-8);
-  --ring-color-success-subtle: var(--radix-green-7);
-  --ring-color-success: var(--radix-green-8);
-  --ring-color-success-strong: var(--radix-green-9);
-
-  /* Warn (amber) */
-  --background-color-warn-subtle: var(--radix-amber-3);
-  --background-color-warn-subtle-hover: var(--radix-amber-4);
-  --background-color-warn-subtle-active: var(--radix-amber-5);
-  --background-color-warn: var(--radix-amber-9);
-  --background-color-warn-strong: var(--radix-amber-10);
-  --text-color-warn: var(--radix-amber-11);
-  --text-color-warn-muted: color-mix(in oklch, var(--radix-amber-11) 55%, var(--radix-gray-11));
-  --text-color-warn-strong: var(--radix-amber-12);
-  --text-color-on-warn: #202020;
-  --border-color-warn: var(--radix-amber-7);
-  --border-color-warn-strong: var(--radix-amber-8);
-  --ring-color-warn-subtle: var(--radix-amber-7);
-  --ring-color-warn: var(--radix-amber-8);
-  --ring-color-warn-strong: var(--radix-amber-9);
-
-  /* Attention (orange) */
-  --background-color-attention-subtle: var(--radix-orange-3);
-  --background-color-attention-subtle-hover: var(--radix-orange-4);
-  --background-color-attention-subtle-active: var(--radix-orange-5);
-  --background-color-attention: var(--radix-orange-9);
-  --background-color-attention-strong: var(--radix-orange-10);
-  --text-color-attention: var(--radix-orange-11);
-  --text-color-attention-strong: var(--radix-orange-12);
-  --text-color-on-attention: white;
-  --border-color-attention: var(--radix-orange-7);
-  --border-color-attention-strong: var(--radix-orange-8);
-  --ring-color-attention-subtle: var(--radix-orange-7);
-  --ring-color-attention: var(--radix-orange-8);
-  --ring-color-attention-strong: var(--radix-orange-9);
-
-  /* Info */
-  --background-color-info-subtle: var(--radix-blue-3);
-  --background-color-info-subtle-hover: var(--radix-blue-4);
-  --background-color-info-subtle-active: var(--radix-blue-5);
-  --background-color-info: var(--radix-blue-9);
-  --background-color-info-strong: var(--radix-blue-10);
-  /* Like accent: step 10 in dark mode, where step 11 reads washed out */
-  --text-color-info: light-dark(var(--radix-blue-11), var(--radix-blue-10));
-  --text-color-info-strong: var(--radix-blue-12);
-  --text-color-on-info: white;
-  --border-color-info: var(--radix-blue-7);
-  --border-color-info-strong: var(--radix-blue-8);
-  --ring-color-info-subtle: var(--radix-blue-7);
-  --ring-color-info: var(--radix-blue-8);
-  --ring-color-info-strong: var(--radix-blue-9);
-
-  /* Overlay */
-  --background-color-overlay: oklch(0 0 0 / 0.4);
 
   /* Floating panels (menus, popovers, tooltips) grow from their trigger: reka-ui sets data-state and
      --reka-*-transform-origin, and waits for the closing animation before it unmounts. */

@@ -1,7 +1,7 @@
-import { themeStyles, type ThemeColors } from "#/utils/theme-colors"
+import { defaultTheme, themeStyles, type ThemeColors } from "#/utils/theme-colors"
 
 function rule(mode: "light" | "dark", colors: ThemeColors, auto = false) {
-  const block = `:root{${themeStyles(colors)}}`
+  const block = `:root{${themeStyles(colors) || themeStyles(defaultTheme[mode])}}`
   return auto ? `@media(prefers-color-scheme:${mode}){${block}}` : block
 }
 
@@ -10,18 +10,11 @@ function rule(mode: "light" | "dark", colors: ThemeColors, auto = false) {
 export default defineNuxtPlugin(() => {
   const theme = useTheme()
   const colors = useThemeColors()
-  useHead(() => ({
-    style: colors.value
-      ? [
-          {
-            key: "dokedu-colors",
-            textContent:
-              theme.value === "auto"
-                ? rule("light", colors.value.light, true) + rule("dark", colors.value.dark, true)
-                : rule(theme.value, colors.value[theme.value]),
-          },
-        ]
-      : [],
-  }))
-  useHead({ htmlAttrs: { "data-theme": computed(() => (theme.value === "auto" ? undefined : theme.value)) } })
+  useHead(() => {
+    const pair = colors.value ?? defaultTheme
+    const mode = theme.value
+    const textContent =
+      mode === "auto" ? rule("light", pair.light, true) + rule("dark", pair.dark, true) : rule(mode, pair[mode])
+    return { style: [{ key: "dokedu-colors", textContent }] }
+  })
 })

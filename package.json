@@ -29,7 +29,7 @@
   },
   "exports": {
     "./vue": "./vue/index.ts",
-    "./style.css": "./vue/assets/css/main.css",
+    "./style.css": "./vue/assets/css/standalone.css",
     "./nuxt": "./nuxt/nuxt.config.ts",
     "./package.json": "./package.json"
   },

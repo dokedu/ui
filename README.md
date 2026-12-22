@@ -28,7 +28,9 @@ import "@dokedu/ui/style.css"
 - In Vite, use `@vitejs/plugin-vue` and `@tailwindcss/vite` (Tailwind 4). For SSR, set
   `ssr.noExternal: ["@dokedu/ui", "@dokedu/icons"]` so Vite compiles the `.vue` files.
 - Links use Vue Router when installed. Without a router, pass a URL string to `to`.
-- Set `data-theme="light"` or `data-theme="dark"` on an element to override the system theme.
+- The standalone stylesheet builds the two default themes with Tailwind. To switch themes at runtime,
+  set a style element’s text to `":root{" + themeStyles(colors) + "}"`, importing `themeStyles` from
+  `@dokedu/ui/vue`. Pass `{ background, accent, contrast }` with six-digit hex colors and contrast from 0 to 100.
 
 ### Nuxt
 
@@ -38,7 +40,8 @@ export default defineNuxtConfig({ extends: ["@dokedu/ui/nuxt"] })
 ```
 
 The layer registers the same components, composables and styles automatically. It uses `NuxtLink` for navigation
-and cookies for the theme and sidebar.
+and cookies for the theme and sidebar. `useTheme()` selects light, dark or auto. Set `useThemeColors().value`
+to a pair of themes to customize them. The background determines each surface’s brightness.
 
 ## Work on the kit
 
@@ -47,7 +50,7 @@ and cookies for the theme and sidebar.
 - `mise run dev` opens the kitchen (`playground/`) with every component.
 - After `pnpm exec playwright install --only-shell chromium` and `mise run build`, run `mise run theme:check`.
   Or set `THEME_URL` to a local kitchen. Limit pages with `THEME_ROUTES=button,select,input,dialog`.
-  Chromium compares initial desktop views with the generated stylesheet enabled and disabled on the same DOM.
+  Chromium compares initial desktop views against frozen 2.1 sRGB tokens on the same DOM.
   See `.data/theme-check/` for the report and differing screenshots. A change above 16 in any RGB channel
   over more than 1% of a viewport fails. Separate checks cover button states, keyboard focus, overlays,
   sidebar consistency and nested layer palettes. `contrast.json` flags ratios under 4.5:1 for review.
