@@ -13,6 +13,7 @@ pub enum Neutral {
     Violet,
     Terracotta,
     Slate,
+    Hue(u16),
 }
 
 pub(crate) struct Scale {
@@ -21,19 +22,41 @@ pub(crate) struct Scale {
 }
 
 impl Neutral {
+    pub(crate) const COUNT: usize = 366;
+    pub(crate) fn slot(self) -> usize {
+        match self {
+            Self::Hue(h) => 6 + usize::from(h % 360),
+            _ => Self::ALL.iter().position(|v| *v == self).unwrap(),
+        }
+    }
+    fn tint(self) -> Option<(f32, f32)> {
+        let (hue, chroma): (f32, f32) = match self {
+            Self::Gray => return None,
+            Self::Blue => (252., 0.126),
+            Self::Teal => (172., 0.102),
+            Self::Violet => (310., 0.114),
+            Self::Terracotta => (36., 0.121),
+            Self::Hue(h) => (f32::from(h % 360), 0.120),
+            Self::Slate => (248., 0.054),
+        };
+
+        Some((hue, chroma))
+    }
+    pub fn hue(self) -> Option<u16> {
+        self.tint().map(|(h, _)| h as u16)
+    }
+    // Show the seed at full strength, independently of subdued text tokens.
+    pub(crate) fn preview(self, dark: bool) -> Color {
+        let gray = Self::Gray.scale(dark).solid[8];
+        self.tint().map_or(gray, |(h, c)| strata::retint(gray, h, c))
+    }
     pub(crate) fn scale(self, dark: bool) -> &'static Scale {
-        static CACHE: [[OnceLock<Scale>; 2]; 6] = [const { [const { OnceLock::new() }; 2] }; 6];
-        CACHE[self as usize][dark as usize].get_or_init(|| {
+        static CACHE: [[OnceLock<Scale>; 2]; Neutral::COUNT] =
+            [const { [const { OnceLock::new() }; 2] }; Neutral::COUNT];
+        CACHE[self.slot()][dark as usize].get_or_init(|| {
             let scheme = if dark { Scheme::Dark } else { Scheme::Light };
             let mut scale = Scale { solid: GRAY.map(|c| c.resolve(scheme)), alpha: GRAY_A.map(|c| c.resolve(scheme)) };
-            let (hue, chroma): (f32, f32) = match self {
-                Self::Gray => return scale,
-                Self::Blue => (252., 0.126),
-                Self::Teal => (172., 0.102),
-                Self::Violet => (310., 0.114),
-                Self::Terracotta => (36., 0.121),
-                Self::Slate => (248., 0.054),
-            };
+            let Some((hue, chroma)) = self.tint() else { return scale };
             // Carry the original Radix lightness through OKLCH. Taper chroma
             // near white so text and light backgrounds remain close to neutral.
             // The middle steps serve both controls and weak text (step 9).

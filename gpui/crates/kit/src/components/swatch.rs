@@ -549,10 +549,49 @@ impl RenderOnce for NeutralChoice {
             _ => Hsla::transparent_black(),
         };
         let dot = |size| div().size(px(size)).rounded_full().flex().items_center().justify_center();
-        let fill = self.0.scale(scheme(w, cx) == strata::Scheme::Dark).solid[8];
+        let fill = self.0.preview(scheme(w, cx) == strata::Scheme::Dark);
         dot(34.)
             .border(px(1.5))
             .border_color(ring)
             .child(dot(26.).bg(fill).border_1().border_color(c.border).when(self.1, |el| el.child(Icon::Check)))
+    }
+}
+
+impl Swatch {
+    /// Hue spectrum for hosts that supply native slider input. The thumb
+    /// spans the full measured width, with 0° at the left and 359° at right.
+    pub fn spectrum(hue: Option<u16>, focused: bool) -> impl IntoElement {
+        Spectrum(hue, focused)
+    }
+}
+#[derive(IntoElement)]
+struct Spectrum(Option<u16>, bool);
+impl RenderOnce for Spectrum {
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
+        use gpui_kit::{linear_color_stop, linear_gradient, relative};
+        let c = colors(w, cx);
+        let dark = scheme(w, cx) == strata::Scheme::Dark;
+        let at = |h| crate::Neutral::Hue(h).preview(dark);
+        let track = div().flex().w_full().h(px(12.)).rounded_full().overflow_hidden().children((0..12).map(|i| {
+            div().flex_1().h_full().bg(linear_gradient(
+                90.,
+                linear_color_stop(at(i * 30), 0.),
+                linear_color_stop(at((i + 1) * 30), 1.),
+            ))
+        }));
+        div().relative().flex().items_center().w_full().h(px(32.)).child(track).when_some(self.0, |el, h| {
+            el.child(
+                div()
+                    .absolute()
+                    .left(relative(f32::from(h % 360) / 359.))
+                    .ml(px(-10.))
+                    .top(px(6.))
+                    .size(px(20.))
+                    .rounded_full()
+                    .border(px(2.))
+                    .border_color(if self.1 { c.accent.solid } else { c.fg })
+                    .bg(at(h)),
+            )
+        })
     }
 }

@@ -259,8 +259,9 @@ impl Neutral {
     pub const ALL: [Self; 6] = [Self::Gray, Self::Blue, Self::Teal, Self::Violet, Self::Terracotta, Self::Slate];
     fn resolved(self, scheme: Scheme) -> &'static Colors {
         use std::sync::OnceLock;
-        static CACHE: [[OnceLock<Colors>; 2]; 6] = [const { [const { OnceLock::new() }; 2] }; 6];
-        CACHE[self as usize][scheme as usize].get_or_init(|| Colors::resolve(scheme, self))
+        static CACHE: [[OnceLock<Colors>; 2]; Neutral::COUNT] =
+            [const { [const { OnceLock::new() }; 2] }; Neutral::COUNT];
+        CACHE[self.slot()][scheme as usize].get_or_init(|| Colors::resolve(scheme, self))
     }
     /// Semantic tokens for native window compositing.
     #[cfg(feature = "native-host")]
@@ -343,7 +344,7 @@ mod palette_tests {
     fn overlays_preserve_the_profile_and_status_colors_are_independent() {
         for scheme in [Scheme::Light, Scheme::Dark] {
             let gray = Neutral::Gray.resolved(scheme);
-            for n in Neutral::ALL {
+            for n in Neutral::ALL.into_iter().chain((0..360).map(Neutral::Hue)) {
                 let c = n.resolved(scheme);
                 assert_eq!(gray.accent.solid, c.accent.solid);
                 assert_eq!(gray.danger.text, c.danger.text);
