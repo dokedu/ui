@@ -49,5 +49,10 @@ jobs:
       - name: Build the kitchen
         run: mise run build
 
+      - name: Check theme interactions and compare kitchen surfaces
+        run: |
+          pnpm exec playwright install --with-deps --only-shell chromium
+          mise run theme:check
+
       - name: Check the tarball holds only git-tracked files
         run: node scripts/check-pack.ts

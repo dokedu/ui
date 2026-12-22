@@ -1,4 +1,4 @@
-import { convertLabToLch, convertLchToLab, convertRgbToLab, parseHex } from "culori/fn"
+import { convertLabToLch, convertLabToRgb, convertLchToLab, convertRgbToLab, parseHex } from "culori/fn"
 
 const dokedu = { name: "Dokedu", light: "#f9f9f9", dark: "#111111", accent: "#0090ff", contrast: 50 }
 const seeds = [
@@ -20,12 +20,28 @@ function presets(mode: "light" | "dark") {
 export const themePresets = { light: presets("light"), dark: presets("dark") }
 export const defaultTheme = { light: themePresets.light[0]!, dark: themePresets.dark[0]! }
 
-function luminance(hex: string) {
-  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
-    const x = parseInt(hex.slice(i, i + 2), 16) / 255
+function luminance({ r, g, b }: { r: number; g: number; b: number }) {
+  const linear = (v: number) => {
+    const x = clamp(v, 1)
     return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+}
+function light(tone: Tone) {
+  return luminance(convertLabToRgb(convertLchToLab(tone)))
+}
+// Keep a single text token readable against every layer, allowing a small
+// margin for browser gamut mapping and rounding to 8-bit channels.
+function readable(ink: Tone, backgrounds: number[], dark: boolean) {
+  const worst = dark ? Math.max(...backgrounds) : Math.min(...backgrounds)
+  const target = dark ? 100 : 0
+  for (let i = 0; i < 20; i++) {
+    const t = i / 20
+    const candidate = { ...ink, l: ink.l + (target - ink.l) * t, c: ink.c * (1 - t) }
+    const ratio = (light(candidate) + 0.05) / (worst + 0.05)
+    if ((dark ? ratio : 1 / ratio) >= 4.65) return css(candidate)
+  }
+  return css({ l: target, c: 0 })
 }
 
 type Tone = { l: number; c: number; h?: number }
@@ -62,7 +78,9 @@ function selection(base: Tone, accent: Tone) {
 }
 
 function surfaceDepth(contrast: number) {
-  return (contrast - 0.75 * Math.max(0, contrast - 30)) / 30
+  // Preserve state separation even at minimum contrast. Normalize at 50.
+  const effective = contrast - 0.75 * Math.max(0, contrast - 30)
+  return 0.8 + (0.2 * effective) / 35
 }
 
 function palette(base: Tone, accent: string, contrast: number) {
@@ -70,49 +88,54 @@ function palette(base: Tone, accent: string, contrast: number) {
   // Past 30, surface separation grows slowly while borders grow faster.
   const extra = Math.max(0, contrast - 30)
   const depth = surfaceDepth(contrast)
-  const strength = (contrast + 0.4 * extra) * (dark ? 0.08 : -0.09)
+  const strength = (0.55 + (0.45 * (contrast + 0.4 * extra)) / 58) * (dark ? 4.84 : -5.22)
   const edge = (amount: number) =>
     css({ ...base, l: base.l + strength * amount, c: base.c ? base.c + strength * (dark ? 0.5 : 1) : 0 })
   // Match the kit’s light gray steps 4, 6, 7 and 8 at default contrast.
-  const faint = edge(dark ? 2 : 1.14)
+  const faint = edge(dark ? 2.48 : 1.14)
   const border = edge(dark ? 4 : 2.15)
-  const solid = edge(dark ? 5 : 2.9)
-  const strong = edge(dark ? 7 : 4.22)
+  const solid = edge(dark ? 5.27 : 2.9)
+  const strong = edge(dark ? 7.37 : 4.22)
 
   const distance = ((3 + (100 - contrast) / 70) / 4) * (0.5 + Math.abs(base.l - 50) / 100)
   // Pull the foreground toward black or white on mid-tone surfaces.
   const legibility = clamp(Math.abs(base.l - 50) / 30, 1)
-  const ink = (amount: number, neutral = false) =>
-    css({
-      l: dark ? 100 - amount * distance * legibility : amount * distance * legibility,
-      c: neutral || !base.c ? 0 : (base.c / 2 + 1) * legibility,
-      h: base.h,
-    })
-  const text = ink(dark ? 0 : 10, true)
-  const subtle = ink(40)
-  const weak = ink(66)
+  const ink = (amount: number, neutral = false) => ({
+    l: dark ? 100 - amount * distance * legibility : amount * distance * legibility,
+    c: neutral || !base.c ? 0 : (base.c / 2 + 1) * legibility,
+    h: base.h,
+  })
   const shade = (amount: number) => css(shift(base, (dark ? 1 : -1) * amount * depth, dark ? 0.5 * depth : 0))
-  const layer = css(shift(base, (dark ? 2 : 1) * depth, dark ? 0.5 * depth : 0))
-  const raised = css(shift(base, (dark ? 4.125 : 8) * depth, dark ? 0.5 * depth : 0))
+  const surfaces = [
+    base,
+    ...(dark ? [3.7, 8.17, 15.27] : [1.04, 3.2, 5]).map((amount) =>
+      shift(base, amount * depth, dark ? 0.5 * depth : 0),
+    ),
+  ]
+  const backgrounds = surfaces.map(light)
+  const text = readable(ink(dark ? 6.7 : 13.5, true), backgrounds, dark)
+  const subtle = readable(ink(dark ? 30 : 46), backgrounds, dark)
+  const weak = css(ink(dark ? 60 : 64))
   const overlay = (amount: number) =>
     `color-mix(in srgb, ${dark ? "white" : "black"} ${round(amount * depth)}%, transparent)`
   const mix = (color: string, amount: number, under = css(base)) => `color-mix(in lab, ${color} ${amount}%, ${under})`
   const accentTone = read(accent)
-  const accentText = css({ ...accentTone, l: dark ? 78 : 35, c: Math.min(accentTone.c, 70) })
-  const onAccent = luminance(accent) > 0.179 ? "black" : "white"
+  const accentText = readable({ ...accentTone, l: dark ? 65 : 42, c: Math.min(accentTone.c, 70) }, backgrounds, dark)
+  const onAccent = luminance(parseHex(accent)!) > 0.179 ? "black" : "white"
   const focus = css({ ...accentTone, l: dark ? 72 : 48 })
   return {
     "color-scheme": dark ? "dark" : "light",
     "--background-color-layer-0": css(base),
-    "--background-color-layer-1": layer,
-    "--background-color-layer-2": raised,
-    "--background-color-layer-3": css(shift(base, 8 * depth, dark ? 0.5 * depth : 0)),
+    "--background-color-layer-1": css(surfaces[1]!),
+    "--background-color-layer-2": css(surfaces[2]!),
+    "--background-color-layer-3": css(surfaces[3]!),
     "--background-color-tint-subtle": overlay(dark ? 3 : 2),
     "--background-color-tint": overlay(dark ? 5 : 3.5),
     "--background-color-tint-strong": overlay(dark ? 9 : 7),
-    "--background-color-tint-subtle-solid": shade(2),
-    "--background-color-tint-solid": shade(dark ? 4.25 : 3.5),
-    "--background-color-tint-strong-solid": shade(dark ? 6 : 5.5),
+    // In dark themes rest between the raised surface and the selected pill.
+    "--background-color-tint-subtle-solid": shade(dark ? 11.6 : 3.13),
+    "--background-color-tint-solid": shade(dark ? 18.5 : 5.93),
+    "--background-color-tint-strong-solid": shade(dark ? 22 : 8.75),
     "--text-color-neutral-strong": text,
     "--text-color-neutral": text,
     "--text-color-neutral-subtle": subtle,
@@ -120,15 +143,11 @@ function palette(base: Tone, accent: string, contrast: number) {
     "--border-color-neutral-subtle": faint,
     "--border-color-neutral": border,
     "--border-color-neutral-strong": solid,
-    "--divide-color-neutral-subtle": faint,
-    "--divide-color-neutral": border,
     "--ring-color-neutral-subtle": border,
     "--ring-color-neutral": solid,
     "--ring-color-neutral-strong": strong,
     "--ring-color-focus": focus,
     "--ring-color-focus-subtle": mix(accent, 24, "transparent"),
-    "--shadow-ring-color": dark ? border : faint,
-    "--shadow-ring-strong-color": solid,
     "--background-color-neutral-subtle": border,
     "--background-color-neutral": solid,
     "--background-color-neutral-strong": strong,

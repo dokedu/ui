@@ -45,6 +45,12 @@ and cookies for the theme and sidebar.
 - `vue/` holds the shared components, composables and tokens. Export new components from `vue/index.ts`.
 - `nuxt/` registers them in Nuxt. `mise run typecheck` checks Vue without Nuxt globals first, then the kitchen.
 - `mise run dev` opens the kitchen (`playground/`) with every component.
+- After `pnpm exec playwright install --only-shell chromium` and `mise run build`, run `mise run theme:check`.
+  Or set `THEME_URL` to a local kitchen. Limit pages with `THEME_ROUTES=button,select,input,dialog`.
+  Chromium compares initial desktop views with the generated stylesheet enabled and disabled on the same DOM.
+  See `.data/theme-check/` for the report and differing screenshots. A change above 16 in any RGB channel
+  over more than 1% of a viewport fails. Separate checks cover button states, keyboard focus, overlays,
+  sidebar consistency and contrast across presets. This does not compare changes to the underlying layout or CSS.
 - `AGENTS.md` has the tokens, conventions and how to add a component.
 - `CHANGELOG.md` lists breaking changes and how to migrate.
 
