@@ -120,7 +120,7 @@ useEventListener(
       </div>
     </header>
     <div class="flex min-h-0 flex-1">
-      <aside data-theme-sidebar class="hidden w-60 shrink-0 lg:flex">
+      <aside class="hidden w-60 shrink-0 lg:flex">
         <d-scroll-area class="flex-1">
           <div class="px-3 py-8"><k-navigation /></div>
         </d-scroll-area>
