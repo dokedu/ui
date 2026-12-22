@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { appearance } = defineProps<{ appearance: ReturnType<typeof useKitchenTheme> }>()
-const { prefs, custom, editing, choose, add, remove, canAdd, options, systemOptions } = appearance
+const { prefs, custom, editing, choose, add, remove, canAdd, options, customOptions, systemOptions } = appearance
 // Reka caches the selected text. Refresh on rename, keeping focus when selection changes.
 const names = computed(() => JSON.stringify(prefs.value.custom.map((t) => t.name)))
 const confirming = ref(false)
@@ -34,28 +34,29 @@ function pick(field: "background" | "accent", event: Event) {
       </d-button>
     </d-popover-trigger>
     <d-popover-content align="end" class="w-80 space-y-4 p-4!">
-      <div class="flex items-end gap-2">
-        <d-field label="Interface theme">
-          <k-theme-select
-            :key="names"
-            :model-value="prefs.choice === 'custom' ? `saved:${prefs.selected}` : prefs.choice"
-            :options="options"
-            @update:model-value="choose"
-          />
-        </d-field>
-        <d-button v-if="prefs.choice === 'custom'" @click="editing = !editing">{{
-          editing ? "Done" : "Edit"
-        }}</d-button>
-        <d-button v-if="canAdd" aria-label="New custom theme" @click="add">
-          <template #leading><d-icon-plus /></template>
-        </d-button>
-      </div>
+      <d-field label="Interface theme">
+        <k-theme-select :model-value="prefs.choice" :options="options" @update:model-value="choose" />
+      </d-field>
       <template v-if="prefs.choice === 'auto'">
         <d-field v-for="slot in slots" :key="slot" :label="slot === 'light' ? 'Light appearance' : 'Dark appearance'">
           <k-theme-select v-model="prefs.system[slot]" :options="systemOptions(slot)" />
         </d-field>
       </template>
       <template v-if="prefs.choice === 'custom' && custom">
+        <div class="flex items-end gap-2">
+          <d-field label="Custom themes">
+            <k-theme-select
+              :key="names"
+              :model-value="`saved:${prefs.selected}`"
+              :options="customOptions"
+              @update:model-value="prefs.selected = Number($event.split(':')[1])"
+            />
+          </d-field>
+          <d-button @click="editing = !editing">{{ editing ? "Done" : "Edit" }}</d-button>
+          <d-button v-if="canAdd" aria-label="New custom theme" @click="add">
+            <template #leading><d-icon-plus /></template>
+          </d-button>
+        </div>
         <div v-if="editing" class="space-y-3">
           <d-field label="Theme name">
             <d-input v-model="custom.name" maxlength="24" placeholder="Custom theme" />
@@ -95,7 +96,7 @@ function pick(field: "background" | "accent", event: Event) {
               }}</span>
             </div></d-field
           >
-          <div class="flex items-center justify-between">
+          <div v-if="prefs.custom.length > 1" class="flex items-center justify-between">
             <d-button variant="ghost" tone="danger" @click="confirming ? remove() : (confirming = true)">{{
               confirming ? "Confirm deletion" : "Delete theme"
             }}</d-button>

@@ -95,18 +95,15 @@ export function useKitchenTheme() {
     while (prefs.value.custom.some((t) => t.name === `Custom ${n}`)) n++
     prefs.value.custom.push({ name: `Custom ${n}`, background, accent, contrast })
     prefs.value.selected = prefs.value.custom.length - 1
-    prefs.value.choice = "custom"
     editing.value = true
   }
   function choose(value: string) {
     editing.value = false
-    if (value.startsWith("saved:")) {
-      prefs.value.selected = Number(value.slice(6))
-      prefs.value.choice = "custom"
-    } else prefs.value.choice = value
+    if (value === "custom" && !custom.value) add()
+    prefs.value.choice = value
   }
   function remove() {
-    if (!custom.value) return
+    if (prefs.value.custom.length < 2) return
     const index = prefs.value.selected
     for (const slot of ["light", "dark"] as const) {
       const key = prefs.value.system[slot]
@@ -116,8 +113,7 @@ export function useKitchenTheme() {
       else if (id > index) prefs.value.system[slot] = `saved:${id - 1}`
     }
     prefs.value.custom.splice(index, 1)
-    prefs.value.selected = Math.max(0, Math.min(index, prefs.value.custom.length - 1))
-    if (!custom.value) prefs.value.choice = "auto"
+    prefs.value.selected = Math.min(index, prefs.value.custom.length - 1)
     editing.value = false
   }
   const customOptions = computed(() =>
@@ -127,7 +123,11 @@ export function useKitchenTheme() {
       colors,
     })),
   )
-  const options = computed(() => [{ value: "auto", label: "System preference" }, ...customOptions.value, ...presets])
+  const options = computed(() => [
+    { value: "auto", label: "System preference" },
+    ...presets,
+    { value: "custom", label: "Custom", colors: custom.value ?? current.value },
+  ])
   const systemOptions = (slot: Mode) => [...presets.filter((p) => p.mode === slot), ...customOptions.value]
-  return { prefs, custom, editing, choose, add, remove, canAdd, options, systemOptions }
+  return { prefs, custom, editing, choose, add, remove, canAdd, options, customOptions, systemOptions }
 }
