@@ -21,7 +21,6 @@ const { label, bordered = false } = defineProps<{ label: string; bordered?: bool
 
 <template>
   <nav
-    data-theme-sidebar
     :aria-label="label"
     class="flex h-full w-(--sidebar-width,16rem) shrink-0 flex-col text-neutral-strong"
     :class="bordered && 'border-r border-neutral-subtle'"

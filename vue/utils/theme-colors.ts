@@ -163,36 +163,3 @@ export function themeTokens(colors: ThemeColors) {
     "--background-color-layer-0": colors.background,
   }
 }
-
-// CSS nesting keeps teleported menus in the active theme. Only emit overrides
-// for values that change relative to the parent surface.
-export function themeStyles(colors: ThemeColors) {
-  if (!valid(colors)) return ""
-  const root = themeTokens(colors)
-  const base = read(colors.background)
-  const contrast = clamp(colors.contrast)
-  const depth = surfaceDepth(contrast)
-  const dark = base.l <= 50
-  const sidebar = shift(base, (dark ? -3.25 : -3.5) * depth)
-  const menu = shift(base, 8 * depth, dark ? 0.5 * depth : 0)
-  const declarations = (tokens: Record<string, string>, parent: Record<string, string> = {}) =>
-    Object.entries(tokens)
-      .filter(([k, v]) => v !== parent[k])
-      .map(([k, v]) => `${k}:${v};`)
-      .join("")
-  function surface(selector: string, tone: Tone) {
-    const tokens = palette(tone, colors.accent, contrast)
-    return `& :where(${selector}){${declarations(tokens, root)}background-color:var(--background-color-layer-0);${rows(tone, tokens)}}`
-  }
-  function rows(tone: Tone, parent: Record<string, string>) {
-    const selected = selection(tone, read(colors.accent))
-    const tokens = palette(selected, colors.accent, contrast)
-    return `& :where([data-slot="table-row"][data-selected],[role="option"][data-state="checked"],[data-theme-sidebar] [aria-current="page"]){${declarations(tokens, parent)}background-color:var(--background-color-layer-0);&:hover,&[data-highlighted]{background-color:var(--background-color-tint-solid);}}`
-  }
-  return (
-    declarations(root) +
-    rows(base, root) +
-    surface("[data-theme-sidebar]", sidebar) +
-    surface(".material-lg,.material-xl", menu)
-  )
-}

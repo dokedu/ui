@@ -1,7 +1,9 @@
-import { themeStyles, type ThemeColors } from "#/utils/theme-colors"
+import { themeTokens, type ThemeColors } from "#/utils/theme-colors"
 
 function rule(mode: "light" | "dark", colors: ThemeColors) {
-  const declarations = themeStyles(colors)
+  const declarations = Object.entries(themeTokens(colors))
+    .map(([name, value]) => `${name}:${value}`)
+    .join(";")
   return `:root[data-theme="${mode}"]{${declarations}}@media(prefers-color-scheme:${mode}){:root:not([data-theme]){${declarations}}}`
 }
 
