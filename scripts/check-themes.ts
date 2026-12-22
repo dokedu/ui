@@ -98,6 +98,39 @@ async function softButton(page: Page, scheme: string) {
   }
 }
 
+// Compare the painted outline with its panel, including the shadow.
+async function midtoneOutline(page: Page) {
+  const tokens = themeTokens({ background: "#808589", accent: "#ffd060", contrast: 42 })
+  const style = await page.addStyleTag({
+    content:
+      ":root:root:root{" +
+      Object.entries(tokens)
+        .map(([k, v]) => k + ":" + v)
+        .join(";") +
+      "}",
+  })
+  try {
+    const button = page.locator("main [data-variant=outline]").first()
+    const box = await button.boundingBox()
+    assert(box)
+    const { data } = PNG.sync.read(
+      await page.screenshot({
+        clip: { x: Math.floor(box.x) - 6, y: Math.floor(box.y + box.height / 2), width: 12, height: 1 },
+      }),
+    )
+    const gray = Array.from({ length: 12 }, (_, i) => (data[i * 4]! + data[i * 4 + 1]! + data[i * 4 + 2]!) / 3)
+    const outside = gray[0]!,
+      inside = gray[11]!,
+      edge = Math.min(...gray)
+    check(
+      outside - edge >= 6 && outside - edge <= 18 && inside - outside >= 3 && inside - outside <= 9,
+      `midtone outline: panel ${outside}, edge ${edge}, fill ${inside}`,
+    )
+  } finally {
+    await style.evaluate((el) => el.remove())
+  }
+}
+
 async function custom(page: Page, scheme: "light" | "dark") {
   const cases = [
     ...themePresets[scheme],
@@ -224,7 +257,10 @@ async function run() {
         const name = `${scheme}-${slug}`
         if (process.env.DEBUG_THEME) console.log(name)
         await compare(page, name)
-        if (slug === "button") await softButton(page, scheme)
+        if (slug === "button") {
+          await softButton(page, scheme)
+          if (scheme === "light") await midtoneOutline(page)
+        }
         if (slug === "input") {
           const field = page.locator("main input:not(:disabled)").first()
           await page.keyboard.press("Tab")

@@ -146,7 +146,10 @@ function palette(base: Tone, accent: string, contrast: number) {
   const edge = (amount: number) =>
     css({ ...base, l: base.l + strength * amount, c: base.c ? base.c + strength * (dark ? 0.5 : 1) : 0 })
   // Match the kit’s light gray steps 4, 6, 7 and 8 at default contrast.
-  const faint = edge(dark ? 2.48 : 1.14)
+  // A midtone panel already lifts away from the page. Reduce the extra
+  // darkening of its edge, fading back to the default near white.
+  const softness = dark ? 0 : clamp((82 - base.l) / 22, 1)
+  const faint = edge(dark ? 2.48 : 1.14 - 0.72 * softness)
   const border = edge(dark ? 4 : 2.15)
   const solid = edge(dark ? 5.27 : 2.9)
   const strong = edge(dark ? 7.37 : 4.22)
@@ -162,7 +165,7 @@ function palette(base: Tone, accent: string, contrast: number) {
   const shade = (amount: number) => css(shift(base, direction * amount * depth, dark ? 0.5 * depth : 0))
   const surfaces = [
     base,
-    ...(middle || dark ? [3.7, 8.17, 15.27] : [1.04, 3.2, 5]).map((amount) =>
+    ...(middle || dark ? [3.7, 8.17 - 2.27 * softness, 15.27] : [1.04, 3.2, 5]).map((amount) =>
       shift(base, (middle && dark ? -1 : 1) * amount * depth, dark ? 0.5 * depth : 0),
     ),
   ]
