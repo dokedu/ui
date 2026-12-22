@@ -26,13 +26,18 @@ function luminance(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-function palette(base: string, accent: string, contrast: number, dark: boolean) {
+function palette(base: string, accent: string, contrast: number) {
+  const y = luminance(base)
+  const dark = y < 0.179
+  const middle = Math.min(1, Math.max(0, dark ? (y - 0.025) / 0.105 : (0.65 - y) / 0.42))
   const factor = 0.55 + contrast * 0.009
 
   const shade = (offset: number) =>
-    `oklch(from ${base} calc(clamp(${dark ? "0.15, l, 0.27" : "0.86, l, 0.9821"}) + ${offset * factor}) min(c, 0.068) h)`
-  const ink = (lightness: number, chroma: number) =>
-    `oklch(from ${base} ${dark ? 1 - lightness : lightness} calc(min(c,0.068) * ${chroma}) h)`
+    `oklch(from ${base} calc(l + ${offset * factor * (dark ? 1 - 1.65 * middle : 1)}) c h)`
+  const ink = (lightness: number, chroma: number) => {
+    const distance = lightness * (1 - middle)
+    return `oklch(from ${base} ${dark ? 1 - distance : distance} calc(min(c,0.068) * ${chroma * (1 - middle)}) h)`
+  }
   const text = ink((dark ? 0.101 : 0.2935) - contrast * 0.001, 0)
   const subtle = ink((dark ? 0.28 : 0.553) - contrast * 0.001, 0.5)
   const weak = ink((dark ? 0.502 : 0.683) - contrast * 0.0008, 0.38)
@@ -45,7 +50,8 @@ function palette(base: string, accent: string, contrast: number, dark: boolean) 
   const onAccent = luminance(accent) > 0.179 ? "black" : "white"
   const focus = `oklch(from ${accent} ${dark ? 0.76 : 0.51} c h)`
   return {
-    "--background-color-layer-0": shade(0),
+    "color-scheme": dark ? "dark" : "light",
+    "--background-color-layer-0": base,
     "--background-color-layer-1": layer,
     "--background-color-layer-2": raised,
     "--background-color-layer-3": shade(dark ? 0.1356 : 0.05),
@@ -92,19 +98,12 @@ function palette(base: string, accent: string, contrast: number, dark: boolean) 
   }
 }
 
-export function themeTokens(theme: ThemePair) {
-  function resolve(colors: ThemeColors, dark: boolean) {
-    if (
-      !colors ||
-      ![colors.background, colors.accent].every((c) => typeof c === "string" && /^#[a-f0-9]{6}$/i.test(c)) ||
-      !Number.isFinite(colors.contrast)
-    )
-      return
-    return palette(colors.background, colors.accent, Math.max(0, Math.min(100, colors.contrast)), dark)
-  }
-  const day = resolve(theme.light, false)
-  const night = resolve(theme.dark, true)
-  if (!day || !night) return {}
-  const names = Object.keys(day) as (keyof typeof day)[]
-  return Object.fromEntries(names.map((name) => [name, `light-dark(${day[name]}, ${night[name]})`]))
+export function themeTokens(colors: ThemeColors) {
+  if (
+    !colors ||
+    ![colors.background, colors.accent].every((c) => typeof c === "string" && /^#[a-f0-9]{6}$/i.test(c)) ||
+    !Number.isFinite(colors.contrast)
+  )
+    return {}
+  return palette(colors.background, colors.accent, Math.max(0, Math.min(100, colors.contrast)))
 }

@@ -1,4 +1,11 @@
-import { themeTokens } from "#/utils/theme-colors"
+import { themeTokens, type ThemeColors } from "#/utils/theme-colors"
+
+function rule(mode: "light" | "dark", colors: ThemeColors) {
+  const declarations = Object.entries(themeTokens(colors))
+    .map(([k, v]) => k + ":" + v)
+    .join(";")
+  return `:root[data-theme="${mode}"]{${declarations}}@media(prefers-color-scheme:${mode}){:root:not([data-theme]){${declarations}}}`
+}
 
 // Applies the saved theme to <html> on every page, including the server render, whether or not the app shows a
 // theme control
@@ -10,12 +17,7 @@ export default defineNuxtPlugin(() => {
       ? [
           {
             key: "dokedu-colors",
-            textContent:
-              ":root{" +
-              Object.entries(themeTokens(colors.value))
-                .map(([k, v]) => k + ":" + v)
-                .join(";") +
-              "}",
+            textContent: rule("light", colors.value.light) + rule("dark", colors.value.dark),
           },
         ]
       : [],

@@ -31,7 +31,7 @@ function pick(field: "background" | "accent", event: Event) {
     </d-popover-trigger>
     <d-popover-content align="end" class="w-80 p-4!">
       <div class="flex items-center justify-between">
-        <h2 class="font-medium">{{ mode === "light" ? "Light theme" : "Dark theme" }}</h2>
+        <h2 class="font-medium">Theme</h2>
         <d-button size="sm" variant="ghost" @click="model = { ...defaultTheme[mode] }">Reset</d-button>
       </div>
       <div class="mt-3 mb-4 flex justify-between">
