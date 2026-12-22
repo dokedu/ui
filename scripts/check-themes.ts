@@ -101,6 +101,8 @@ async function softButton(page: Page, scheme: string) {
 async function custom(page: Page, scheme: "light" | "dark") {
   const cases = [
     ...themePresets[scheme],
+    { background: scheme === "light" ? "#81878d" : "#556677", accent: "#417cff", name: "midtone" },
+    ...(scheme === "light" ? [{ background: "#afb8c1", accent: "#ffd060", name: "blue-gray" }] : []),
     { background: scheme === "dark" ? "#050f0d" : "#eff8ff", accent: "#ffd060", name: "custom" },
   ]
   for (const preset of cases)
@@ -137,6 +139,18 @@ async function custom(page: Page, scheme: "light" | "dark") {
           if (ratio(text("neutral-subtle"), bg(layer)) < 4.5) errors.push(`secondary on ${layer}`)
         }
         if (ratio(text("on-accent"), bg("accent")) < 4.5) errors.push("accent label")
+        for (const tone of ["danger", "success", "warn", "attention", "info", "purple"]) {
+          const soft = ["subtle", "subtle-hover", "subtle-active"].map((state) => bg(tone + "-" + state))
+          const surfaces = [...soft, ...[0, 1, 2, 3].map((n) => bg("layer-" + n))]
+          for (const label of [tone, tone + "-strong"]) {
+            if (surfaces.some((surface) => ratio(text(label), surface) < 4.5)) errors.push(label + " contrast")
+          }
+          if (ratio(text("on-" + tone), bg(tone)) < 4.5) errors.push(tone + " solid")
+          if (ratio(soft[0]!, bg("layer-1")) > 1.55) errors.push(tone + " soft too bright/dark")
+          const states = [bg("layer-1"), ...soft]
+          if (states.slice(1).some((state, i) => Math.max(...state.map((n, j) => Math.abs(n - states[i]![j]!))) < 4))
+            errors.push(tone + " states")
+        }
         const colors = ["layer-1", "tint-subtle-solid", "tint-solid", "tint-strong-solid"].map(bg)
         for (const layer of ["layer-0", "layer-2", "layer-3"]) {
           const surface = bg(layer)

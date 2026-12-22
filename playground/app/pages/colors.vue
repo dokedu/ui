@@ -14,10 +14,7 @@ const scales = [
 </script>
 
 <template>
-  <k-page
-    title="Colors"
-    description="Custom surfaces, text and borders are generated directly. Status colors use the Radix scales."
-  >
+  <k-page title="Colors" description="Surfaces, text, borders and status colors adapt to the selected theme.">
     <section class="space-y-3">
       <h2 id="scales" class="scroll-mt-10 text-lg font-medium text-neutral-strong select-none">Reference scales</h2>
       <div class="space-y-3">

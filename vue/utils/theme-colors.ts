@@ -37,7 +37,7 @@ function readable(ink: Tone, backgrounds: number[], dark: boolean) {
   const target = dark ? 100 : 0
   for (let i = 0; i < 20; i++) {
     const t = i / 20
-    const candidate = { ...ink, l: ink.l + (target - ink.l) * t, c: ink.c * (1 - t) }
+    const candidate = { ...ink, l: ink.l + (target - ink.l) * t, c: ink.c * Math.sqrt(1 - t) }
     const ratio = (light(candidate) + 0.05) / (worst + 0.05)
     if ((dark ? ratio : 1 / ratio) >= 4.65) return css(candidate)
   }
@@ -58,7 +58,7 @@ function read(hex: string) {
 // tint when a pale surface would otherwise hit white, or a dark one black.
 function shift(base: Tone, delta: number, chroma = 0): Tone {
   const room = delta > 0 ? 100 - base.l : base.l
-  const limit = base.c > 0 ? room * 0.45 : room
+  const limit = base.c > 0 ? room * 0.85 : room
   return {
     l: base.l + Math.sign(delta) * Math.min(limit, Math.abs(delta)),
     c: base.c ? Math.max(0, base.c + chroma) : 0,
@@ -83,8 +83,62 @@ function surfaceDepth(contrast: number) {
   return 0.8 + (0.2 * effective) / 35
 }
 
+// Radix step 9 anchors the identity of each status. Derive the quiet fills
+// from the theme's surface so they don't bring a white or black panel with them.
+const statusSeeds = {
+  danger: "#e5484d",
+  success: "#30a46c",
+  warn: "#ffc53d",
+  attention: "#f76b15",
+  info: "#0090ff",
+  purple: "#8e4ec6",
+}
+function statusTokens(surface: Tone, backgrounds: number[], dark: boolean, depth: number, direction: number) {
+  const result: Record<string, string> = {}
+  const base = convertLchToLab(surface)
+  for (const [name, hex] of Object.entries(statusSeeds)) {
+    const seed = read(hex)
+    const pigment = convertLchToLab(seed)
+    const tint = (offset: number, weight: number) =>
+      convertLabToLch({
+        l: clamp(surface.l + direction * offset * depth),
+        a: base.a * (1 - weight) + pigment.a * weight,
+        b: base.b * (1 - weight) + pigment.b * weight,
+      })
+    // Amber needs more pigment near white to retain a yellow warning tint.
+    const amber = name === "warn"
+    const yellow = amber ? clamp((surface.l - 80) / 20, 1) : 0
+    const rest = tint(dark ? 6 : 3.5 - yellow, 0.15 + 0.16 * yellow)
+    const hover = tint(dark ? 9 : 6, 0.22 + 0.16 * yellow)
+    const pressed = tint(dark ? 12 : 8.5, 0.29 + 0.16 * yellow)
+    const behind = [...backgrounds, ...[rest, hover, pressed].map(light)]
+    const label = (l: number, c: number) => readable({ l, c, h: seed.h }, behind, dark)
+    const border = css(tint(16, 0.43))
+    const ring = css(tint(23, 0.56))
+    const fill = { ...seed, l: amber ? seed.l : Math.min(seed.l, dark ? 42 : 46) }
+    const solid = css(fill)
+    result[`--background-color-${name}`] = solid
+    result[`--background-color-${name}-strong`] = css(shift(fill, -5))
+    result[`--background-color-${name}-subtle`] = css(rest)
+    result[`--background-color-${name}-subtle-hover`] = css(hover)
+    result[`--background-color-${name}-subtle-active`] = css(pressed)
+    result[`--text-color-${name}`] = label(dark ? 78 : 45, Math.min(seed.c, 58))
+    result[`--text-color-${name}-strong`] = label(dark ? 91 : 24, 32)
+    if (name === "danger" || amber) result[`--text-color-${name}-muted`] = label(dark ? 74 : 42, 25)
+    result[`--border-color-${name}`] = border
+    result[`--border-color-${name}-strong`] = ring
+    result[`--ring-color-${name}-subtle`] = border
+    result[`--ring-color-${name}`] = ring
+    result[`--ring-color-${name}-strong`] = solid
+  }
+  return result
+}
+
 function palette(base: Tone, accent: string, contrast: number) {
-  const dark = base.l <= 50
+  const dark = light(base) < 0.179
+  // On midtones, move surfaces away from the foreground to preserve contrast.
+  const middle = dark ? base.l > 28 : base.l < 68
+  const direction = (dark ? 1 : -1) * (middle ? -1 : 1)
   // Past 30, surface separation grows slowly while borders grow faster.
   const extra = Math.max(0, contrast - 30)
   const depth = surfaceDepth(contrast)
@@ -105,11 +159,11 @@ function palette(base: Tone, accent: string, contrast: number) {
     c: neutral || !base.c ? 0 : (base.c / 2 + 1) * legibility,
     h: base.h,
   })
-  const shade = (amount: number) => css(shift(base, (dark ? 1 : -1) * amount * depth, dark ? 0.5 * depth : 0))
+  const shade = (amount: number) => css(shift(base, direction * amount * depth, dark ? 0.5 * depth : 0))
   const surfaces = [
     base,
-    ...(dark ? [3.7, 8.17, 15.27] : [1.04, 3.2, 5]).map((amount) =>
-      shift(base, amount * depth, dark ? 0.5 * depth : 0),
+    ...(middle || dark ? [3.7, 8.17, 15.27] : [1.04, 3.2, 5]).map((amount) =>
+      shift(base, (middle && dark ? -1 : 1) * amount * depth, dark ? 0.5 * depth : 0),
     ),
   ]
   const backgrounds = surfaces.map(light)
@@ -124,6 +178,7 @@ function palette(base: Tone, accent: string, contrast: number) {
   const onAccent = luminance(parseHex(accent)!) > 0.179 ? "black" : "white"
   const focus = css({ ...accentTone, l: dark ? 72 : 48 })
   return {
+    ...statusTokens(surfaces[1]!, backgrounds, dark, depth, direction),
     "color-scheme": dark ? "dark" : "light",
     "--background-color-layer-0": css(base),
     "--background-color-layer-1": css(surfaces[1]!),
@@ -133,9 +188,9 @@ function palette(base: Tone, accent: string, contrast: number) {
     "--background-color-tint": overlay(dark ? 5 : 3.5),
     "--background-color-tint-strong": overlay(dark ? 9 : 7),
     // In dark themes rest between the raised surface and the selected pill.
-    "--background-color-tint-subtle-solid": shade(dark ? 11.6 : 3.13),
-    "--background-color-tint-solid": shade(dark ? 18.5 : 5.93),
-    "--background-color-tint-strong-solid": shade(dark ? 22 : 8.75),
+    "--background-color-tint-subtle-solid": shade(middle || dark ? 11.6 : 3.13),
+    "--background-color-tint-solid": shade(middle || dark ? 18.5 : 5.93),
+    "--background-color-tint-strong-solid": shade(middle || dark ? 22 : 8.75),
     "--text-color-neutral-strong": text,
     "--text-color-neutral": text,
     "--text-color-neutral-subtle": subtle,
