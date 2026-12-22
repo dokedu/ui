@@ -73,10 +73,11 @@ function palette(base: Tone, accent: string, contrast: number) {
   const strength = (contrast + 0.4 * extra) * (dark ? 0.08 : -0.09)
   const edge = (amount: number) =>
     css({ ...base, l: base.l + strength * amount, c: base.c ? base.c + strength * (dark ? 0.5 : 1) : 0 })
-  const faint = edge(dark ? 2 : 1)
-  const border = edge(dark ? 4 : 3.5)
-  const solid = edge(5)
-  const strong = edge(dark ? 7 : 9)
+  // Match the kit’s light gray steps 4, 6, 7 and 8 at default contrast.
+  const faint = edge(dark ? 2 : 1.14)
+  const border = edge(dark ? 4 : 2.15)
+  const solid = edge(dark ? 5 : 2.9)
+  const strong = edge(dark ? 7 : 4.22)
 
   const distance = ((3 + (100 - contrast) / 70) / 4) * (0.5 + Math.abs(base.l - 50) / 100)
   // Pull the foreground toward black or white on mid-tone surfaces.
@@ -126,7 +127,7 @@ function palette(base: Tone, accent: string, contrast: number) {
     "--ring-color-neutral-strong": strong,
     "--ring-color-focus": focus,
     "--ring-color-focus-subtle": mix(accent, 24, "transparent"),
-    "--shadow-ring-color": border,
+    "--shadow-ring-color": dark ? border : faint,
     "--shadow-ring-strong-color": solid,
     "--background-color-neutral-subtle": border,
     "--background-color-neutral": solid,
