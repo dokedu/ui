@@ -123,9 +123,17 @@ pub(crate) fn outline_surface(
         })
 }
 
-/// Covers a disabled field so clicks can't reach the editor inside (which would focus it). Add it last.
+/// Block clicks that would focus the disabled editor, but let wheel and
+/// trackpad events reach the surrounding scroll area. Add this last.
 pub(crate) fn disabled_shield() -> gpui_kit::Stateful<gpui_kit::Div> {
-    gpui_kit::div().id("disabled").absolute().top_0().left_0().size_full().occlude().cursor_not_allowed()
+    gpui_kit::div()
+        .id("disabled")
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+        .block_mouse_except_scroll()
+        .cursor_not_allowed()
 }
 
 /// An icon at a size other than the standard 16px, for small affordances inside fields (steppers,

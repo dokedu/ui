@@ -314,3 +314,45 @@ fn dragging_the_textarea_grip_adds_rows_but_never_shrinks_below_them(cx: &mut Te
 }
 
 mod support;
+
+#[gpui_kit::test]
+fn disabled_field_allows_parent_scrolling(cx: &mut TestAppContext) {
+    let scroll = gpui_kit::ScrollHandle::new();
+    let (window, field) = support::open(cx, |cx| {
+        dokedu_ui::init(cx);
+        let handle = scroll.clone();
+        gpui_kit::open_window(WindowOptions::default(), cx, move |w, cx| {
+            cx.new(|cx| ScrollFixture { handle, field: cx.new(|cx| InputState::new(w, cx)) })
+        })
+    });
+    let field = field.read_with(cx, |v, _| v.field.clone());
+    for direction in [-1., 1.] {
+        let before = scroll.offset().y;
+        turn(cx, window, |w, cx| {
+            w.scroll(
+                id("input", field.entity_id()),
+                gpui_kit::ScrollDelta::Pixels(point(px(0.), px(10. * direction))),
+                cx,
+            )
+        });
+        assert!(
+            (scroll.offset().y - before) * direction > px(0.),
+            "the page must keep scrolling over a disabled input"
+        );
+    }
+    turn(cx, window, |w, cx| w.click(id("input", field.entity_id()), cx));
+    turn(cx, window, |w, cx| assert!(!field.read(cx).focus_handle(cx).is_focused(w)));
+}
+struct ScrollFixture {
+    handle: gpui_kit::ScrollHandle,
+    field: Entity<InputState>,
+}
+impl Render for ScrollFixture {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Screen::new().child(
+            ScrollArea::new("fields").track_scroll(&self.handle).h(px(160.)).w(px(320.)).child(
+                Stack::column().h(px(500.)).flex_none().pt(Space::S4).child(Input::new(&self.field).disabled(true)),
+            ),
+        )
+    }
+}
