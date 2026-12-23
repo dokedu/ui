@@ -77,7 +77,7 @@ const {
 }>()
 
 // Not defineModel: its update event would include undefined, so v-model on a plain ref wouldn't type-check
-const emit = defineEmits<{ "update:modelValue": [value: V] }>()
+const emit = defineEmits<{ "update:modelValue": [value: V]; highlight: [value: string | number | undefined] }>()
 const open = defineModel<boolean>("open", { default: false })
 defineSlots<{
   default?: () => unknown
@@ -98,6 +98,7 @@ const selected = computed(() => {
 
 <template>
   <ComboboxRoot
+    @highlight="emit('highlight', Array.isArray($event?.value) ? undefined : $event?.value)"
     :model-value="modelValue"
     @update:model-value="emit('update:modelValue', $event as V)"
     v-model:open="open"
