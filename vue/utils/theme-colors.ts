@@ -3,11 +3,11 @@ import { convertLabToLch, convertLchToLab, convertRgbToLab, parseHex } from "cul
 const dokedu = { name: "Dokedu", light: "#f9f9f9", dark: "#111111", accent: "#0090ff", contrast: 50 }
 const seeds = [
   dokedu,
-  { name: "Iris", light: "#e4def7", dark: "#242133", accent: "#8366e8" },
-  { name: "Ocean", light: "#d8e8f4", dark: "#172531", accent: "#358bd4" },
-  { name: "Pine", light: "#d6e8df", dark: "#172b25", accent: "#279875" },
-  { name: "Sand", light: "#efe1c9", dark: "#30281e", accent: "#d59029" },
-  { name: "Rose", light: "#f7e0e5", dark: "#321e28", accent: "#d85479" },
+  { name: "Iris", light: "#e3e0ec", dark: "#24222b", accent: "#8366e8" },
+  { name: "Ocean", light: "#dfe7ec", dark: "#1e242a", accent: "#358bd4" },
+  { name: "Pine", light: "#dde6e1", dark: "#202926", accent: "#279875" },
+  { name: "Sand", light: "#e9e2d6", dark: "#2d2924", accent: "#d59029" },
+  { name: "Rose", light: "#eee3e5", dark: "#2b2126", accent: "#d85479" },
   { name: "Graphite", light: "#eeeeee", dark: "#191919", accent: "#626976" },
 ]
 
