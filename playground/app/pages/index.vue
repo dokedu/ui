@@ -83,6 +83,7 @@ const foundations = [
           <k-logo mark class="size-12 sm:size-14" />
           <h1 class="translate-y-[0.07em] text-5xl font-semibold tracking-tight sm:text-6xl">Dokedu UI</h1>
         </div>
+        <k-theme-switcher labels class="relative" />
       </div>
 
       <k-bento-tile>

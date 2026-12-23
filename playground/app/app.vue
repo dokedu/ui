@@ -50,9 +50,9 @@ useEventListener(
             @highlight="highlight"
           >
             <template #trigger>
-              <d-button spread aria-label="Search documentation" class="max-sm:size-8! max-sm:justify-center! sm:w-56">
+              <d-button spread aria-label="Search documentation" class="w-32 sm:w-56">
                 <template #leading><d-icon-search /></template>
-                <span class="hidden text-neutral-weak sm:block">Search…</span>
+                <span class="text-neutral-weak">Search…</span>
                 <template #trailing><d-kbd :keys="['mod', 'k']" size="sm" class="max-sm:hidden!" /></template>
               </d-button>
             </template>
@@ -89,13 +89,14 @@ useEventListener(
             </d-command-list>
             <d-command-empty>No results found.</d-command-empty>
           </d-command>
-          <k-theme-switcher />
+          <div class="hidden sm:block"><k-theme-switcher /></div>
           <d-drawer v-model:open="mobileOpen">
             <d-drawer-trigger
               ><d-button class="lg:hidden" size="sm" aria-label="Open navigation"
                 ><template #leading><d-icon-more-horizontal /></template></d-button
             ></d-drawer-trigger>
             <d-drawer-content side="left" size="sm" title="Dokedu UI">
+              <k-theme-switcher class="mb-4" />
               <k-navigation @navigate="mobileOpen = false" />
             </d-drawer-content>
           </d-drawer>

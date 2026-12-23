@@ -143,15 +143,11 @@ export function useKitchenTheme() {
       colors,
     })),
   )
-  const modes = computed(
-    () =>
-      [
-        { value: "auto", label: "System", colors: pair.value[activeMode.value] },
-        { value: "light", label: "Light", colors: pair.value.light },
-        { value: "dark", label: "Dark", colors: pair.value.dark },
-      ] as const,
-  )
-  const quickOptions = computed(() => [modes.value[0], ...customOptions.value, ...presets])
+  const quickOptions = computed(() => [
+    { value: "auto", label: "System", colors: pair.value[activeMode.value] },
+    ...customOptions.value,
+    ...presets,
+  ])
   const systemOptions = (slot: Mode) => [...presets.filter((p) => p.mode === slot), ...customOptions.value]
   return {
     preview,
@@ -165,7 +161,6 @@ export function useKitchenTheme() {
     canAdd,
     appearance,
     switchMode,
-    modes,
     quickOptions,
     customOptions,
     systemOptions,
