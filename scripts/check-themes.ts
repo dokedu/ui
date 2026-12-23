@@ -207,6 +207,11 @@ async function interactionFills(page: Page, slug: string, scheme: "light" | "dar
       const pressed = await read()
       await page.mouse.move(0, 0)
       await page.mouse.up()
+      if (scheme === "light") {
+        const lightness = (color: string) => parseFloat(color.split("(")[1]!)
+        const change = lightness(hover[0]!) - lightness(pressed[0]!)
+        check(change >= 1 && change <= 2, `${kind} hover to press: ${change} L*`)
+      }
       const layer = kind === "ghost" ? 1 : 2
       const palette = themeLayers(theme)[layer]!
       for (const [state, paint] of [

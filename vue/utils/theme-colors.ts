@@ -211,7 +211,7 @@ function palette(base: Tone, accent: string, contrast: number) {
     "--background-color-tint-inverse": inverse(10),
     "--background-color-tint-inverse-strong": inverse(15),
     "--background-color-surface-hover": shade(dark ? 4.25 : 3.5),
-    "--background-color-surface-pressed": shade(dark ? 8 : 7),
+    "--background-color-surface-pressed": shade(dark ? 8 : 5.25),
     "--background-color-tint-subtle": overlay(dark ? 3 : 2),
     "--background-color-tint": overlay(dark ? 5 : 3.5),
     "--background-color-tint-strong": overlay(dark ? 9 : 7),
