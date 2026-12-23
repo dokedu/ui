@@ -19,7 +19,10 @@ function update(value: string) {
 </script>
 
 <template>
-  <div class="w-full [&>label]:bg-(--swatch) [&>label>span]:text-(--ink)" :style="{ '--swatch': color, '--ink': ink }">
+  <div
+    class="relative w-full [&>label]:bg-(--swatch) [&>label>span]:text-(--ink)"
+    :style="{ '--swatch': color, '--ink': ink }"
+  >
     <d-input
       :model-value="draft"
       :aria-label="label + ' hex'"
@@ -51,6 +54,15 @@ function update(value: string) {
         </button>
       </template>
     </d-input>
-    <input ref="picker" hidden type="color" :value="color" @input="update(($event.target as HTMLInputElement).value)" />
+    <!-- The browser positions its picker from this input's bounds. Keep it in layout. -->
+    <input
+      ref="picker"
+      class="pointer-events-none absolute inset-0 size-full opacity-0"
+      tabindex="-1"
+      aria-hidden="true"
+      type="color"
+      :value="color"
+      @input="update(($event.target as HTMLInputElement).value)"
+    />
   </div>
 </template>

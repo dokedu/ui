@@ -407,6 +407,12 @@ async function themePicker(page: Page) {
   await page.emulateMedia({ colorScheme: "light" })
   await background("#e9e2d6")
   await choose("Interface theme", "Custom")
+  for (const label of ["Accent", "Background"]) {
+    const row = page.locator('[data-slot="settings-row"]').filter({ has: page.getByLabel(label + " hex") })
+    const field = await row.locator("label.material-default").boundingBox()
+    assert(field && field.width > 0 && field.height > 0)
+    assert.deepEqual(await row.locator('input[type="color"]').boundingBox(), field, label + " picker anchor")
+  }
   await page.getByLabel("Theme name").fill("Evening")
   await page.getByLabel("Background hex").fill("#808589")
   await page.keyboard.press("Tab")
