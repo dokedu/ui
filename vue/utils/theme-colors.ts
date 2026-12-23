@@ -149,7 +149,16 @@ function palette(base: Tone, accent: string, contrast: number) {
   // A midtone panel already lifts away from the page. Reduce the extra
   // darkening of its edge, fading back to the default near white.
   const softness = dark ? 0 : clamp((82 - base.l) / 22, 1)
-  const faint = edge(dark ? 2.48 : 1.45 + 0.12 * softness)
+  const faintStep = dark ? 2.48 : 1.45 + 0.12 * softness
+  const faint = edge(faintStep)
+  // Convert the target edge's L* change to a fraction of the distance
+  // to white or black. A translucent ring keeps the underlying surface hue.
+  const room = dark ? 100 - base.l : base.l
+  const rimStep = dark ? 1.9 : 1.15 * 1.09
+  const rim = (step: number) => {
+    const alpha = clamp((Math.abs(strength) * step) / room, 1)
+    return `color-mix(in srgb, ${dark ? "white" : "black"} ${round(100 * alpha)}%, transparent)`
+  }
   const border = edge(dark ? 4 : 2.15)
   const solid = edge(dark ? 5.27 : 2.9)
   const strong = edge(dark ? 7.37 : 4.22)
@@ -183,7 +192,8 @@ function palette(base: Tone, accent: string, contrast: number) {
     ...statusTokens(base, white, depth, direction),
     "color-scheme": dark ? "dark" : "light",
     "--shadow-layer-color": dark ? "rgb(0 0 0 / 30%)" : "rgb(0 0 0 / 4%)",
-    "--shadow-ring-color": dark ? overlay(10.5) : faint,
+    "--shadow-ring-color": rim(rimStep),
+    "--shadow-ring-thin-color": rim(dark ? 3 : 2.25 * 1.09),
     "--shadow-ring-strong-color": solid,
     "--divide-color-neutral-subtle": faint,
     "--divide-color-neutral": border,

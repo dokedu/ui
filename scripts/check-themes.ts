@@ -177,6 +177,9 @@ async function custom(page: Page, scheme: "light" | "dark") {
           `${label}: layer ${index} depends on external colors`,
         )
       }
+      for (const token of ["--shadow-ring-color", "--shadow-ring-thin-color"]) {
+        check(new Set(layers.map((l) => l[token])).size > 1, `${label}: fixed opacity for ${token}`)
+      }
       const issues = await page.evaluate(
         ({ layers, css }) => {
           const original = document.querySelector<HTMLStyleElement>("style[data-hid=dokedu-colors]")!.sheet!
@@ -247,18 +250,15 @@ async function custom(page: Page, scheme: "light" | "dark") {
               if (ratio(soft[0]!, base) > 1.55) errors.push(tone + " soft too bright/dark")
               states(tone, [base, ...soft])
             }
-            if (
-              getComputedStyle(surface).colorScheme === "dark" &&
-              !layers[i]!["--shadow-ring-color"]!.includes("white")
-            )
-              errors.push("dark rim light")
-            const edge = rgb("var(--shadow-ring-color)")
-            const expected = rgb(
-              getComputedStyle(surface).colorScheme === "dark"
-                ? layers[i]!["--shadow-ring-color"]!
-                : "var(--border-color-neutral-subtle)",
-            )
-            if (edge.join() !== expected.join()) errors.push(`layer ${i} material edge`)
+            const dark = getComputedStyle(surface).colorScheme === "dark"
+            const opacity = (key: string) => {
+              const edge = rgb(`var(${key})`)
+              if (!edge.every((n) => n === (dark ? 255 : 0))) errors.push(`layer ${i} rim polarity`)
+              return ctx.getImageData(0, 0, 1, 1).data[3]!
+            }
+            const normal = opacity("--shadow-ring-color")
+            const thin = opacity("--shadow-ring-thin-color")
+            if (normal <= 0 || thin <= normal || thin >= 255) errors.push(`layer ${i} rim opacity`)
           }
           const aside = document.querySelector("aside")!
           scope(aside, 0)
@@ -270,7 +270,9 @@ async function custom(page: Page, scheme: "light" | "dark") {
             errors.push("sidebar background")
           const material = document.querySelector("main .material-default")!
           material.append(probe)
-          probe.style.color = "var(--shadow-ring-color)"
+          probe.style.color = matchMedia("(min-resolution: 2dppx)").matches
+            ? "var(--shadow-ring-thin-color)"
+            : "var(--shadow-ring-color)"
           if (!getComputedStyle(material).boxShadow.includes(getComputedStyle(probe).color))
             errors.push("control shadow")
           for (const el of document.querySelectorAll("main .material-default,[role=listbox],[role=option]"))
@@ -406,6 +408,26 @@ async function run() {
   }
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
   try {
+    if (!process.env.THEME_ROUTES || process.env.THEME_ROUTES.split(",").includes("button")) {
+      const retina = await browser.newPage({ deviceScaleFactor: 2, reducedMotion: "reduce" })
+      await open(retina, "button")
+      const button = retina.locator("main [data-variant=outline]").first()
+      const shadow = await button
+        .locator(".material-default")
+        .first()
+        .evaluate((el) => getComputedStyle(el).boxShadow)
+      check(shadow.includes("0px 0px 0px 0.5px"), "Retina material hairline")
+      await retina.keyboard.press("Tab")
+      await button.focus()
+      check(await button.evaluate((el) => getComputedStyle(el).outlineWidth === "2px"), "Retina button focus outline")
+      await open(retina, "input")
+      const field = retina.locator("main input:not(:disabled)").first()
+      await retina.keyboard.press("Tab")
+      await field.focus()
+      const focused = await field.evaluate((el) => getComputedStyle(el.closest(".material-default")!).boxShadow)
+      check(!focused.startsWith("rgba(0, 0, 0, 0)") && focused.includes("0px 0px 0px 1px"), "Retina input focus edge")
+      await retina.close()
+    }
     for (const scheme of ["dark", "light"] as const) {
       const page = await browser.newPage({
         colorScheme: scheme,

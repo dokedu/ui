@@ -299,39 +299,36 @@
   --inset-shadow-border: inset 0 0 0 1px var(--shadow-ring-color);
 }
 
-/* Materials: a raised surface with a 1px edge drawn as a ring shadow, so it never shifts layout.
+/* Materials: a raised surface with an edge drawn as a ring shadow, so it never shifts layout.
    Components tune the edge and an optional halo (focus, invalid) through --material-edge,
    --material-halo-color and --material-halo-width. border has no shadow; default, lg and xl add the matching one.
    No radius: it depends on the element's size and nesting, so pair a material with a rounded-* utility. */
 @utility material-border {
   background-color: var(--background-color-layer-2);
-  box-shadow:
-    0 0 0 1px var(--material-edge, var(--shadow-ring-color)),
+  --material-rim: 0 0 0 1px var(--shadow-ring-color);
+  @media (min-resolution: 2dppx) {
+    --material-rim: 0 0 0 0.5px var(--shadow-ring-thin-color);
+  }
+  /* Interactive edges stay a full pixel wide, including on Retina. */
+  --material-outline:
+    0 0 0 1px var(--material-edge, transparent), var(--material-rim),
     0 0 0 calc(1px + var(--material-halo-width, 0px)) var(--material-halo-color, transparent);
+  box-shadow: var(--material-outline);
 }
 
 @utility material-default {
-  background-color: var(--background-color-layer-2);
-  box-shadow:
-    0 0 0 1px var(--material-edge, var(--shadow-ring-color)),
-    0 0 0 calc(1px + var(--material-halo-width, 0px)) var(--material-halo-color, transparent),
-    var(--shadow-sm);
+  @apply material-border;
+  box-shadow: var(--material-outline), var(--shadow-sm);
 }
 
 @utility material-lg {
-  background-color: var(--background-color-layer-2);
-  box-shadow:
-    0 0 0 1px var(--material-edge, var(--shadow-ring-color)),
-    0 0 0 calc(1px + var(--material-halo-width, 0px)) var(--material-halo-color, transparent),
-    var(--shadow-lg);
+  @apply material-border;
+  box-shadow: var(--material-outline), var(--shadow-lg);
 }
 
 @utility material-xl {
-  background-color: var(--background-color-layer-2);
-  box-shadow:
-    0 0 0 1px var(--material-edge, var(--shadow-ring-color)),
-    0 0 0 calc(1px + var(--material-halo-width, 0px)) var(--material-halo-color, transparent),
-    var(--shadow-xl);
+  @apply material-border;
+  box-shadow: var(--material-outline), var(--shadow-xl);
 }
 
 /* Subtracts the next avatar's silhouette, grown by the seam gap, so the seam is a real hole. Set --avatar-overlap,
