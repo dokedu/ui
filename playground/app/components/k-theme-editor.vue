@@ -2,8 +2,6 @@
 // Theme choices and their live editor share the toolbar’s preferences.
 const { prefs, custom, editing, choose, add, remove, canAdd, options, customOptions, systemOptions } =
   inject(kitchenThemeKey)!
-// Reka caches the selected text. Refresh on rename, keeping focus when selection changes.
-const names = computed(() => JSON.stringify(prefs.value.custom.map((t) => t.name)))
 const confirming = ref(false)
 watch([editing, custom], () => {
   confirming.value = false
@@ -23,13 +21,9 @@ const contrast = computed({
 
 <template>
   <d-settings-group>
-    <d-settings-row
-      title="Interface theme"
-      description="Choose a color scheme or create your own."
-      control-layout="responsive"
-    >
+    <d-settings-row title="Interface theme" description="Choose or customize a theme." control-layout="responsive">
       <template #control>
-        <div class="w-52">
+        <div class="max-w-full">
           <k-theme-select :model-value="prefs.choice" :options="options" @update:model-value="choose" />
         </div>
       </template>
@@ -47,52 +41,58 @@ const contrast = computed({
       </d-settings-row>
     </template>
     <template v-if="prefs.choice === 'custom' && custom">
-      <d-settings-row
-        title="Custom themes"
-        :description="editing ? 'Changes are saved automatically.' : undefined"
-        control-layout="responsive"
-      >
+      <d-settings-row v-if="!editing" title="Custom themes" control-layout="responsive">
         <template #control>
           <div class="flex w-full min-w-0 items-center gap-2">
             <k-theme-select
-              :key="names"
               :model-value="`saved:${prefs.selected}`"
               :options="customOptions"
               @update:model-value="prefs.selected = Number($event.split(':')[1])"
             />
-            <d-button @click="editing = !editing">{{ editing ? "Done" : "Edit" }}</d-button>
+            <d-button @click="editing = true">Edit</d-button>
             <d-button v-if="canAdd" aria-label="New custom theme" @click="add"
               ><template #leading><d-icon-plus /></template
             ></d-button>
           </div>
         </template>
       </d-settings-row>
-      <template v-if="editing">
-        <d-settings-row title="Theme name" control-layout="responsive">
-          <template #control>
-            <div class="flex w-full items-center gap-2">
-              <k-theme-sample :colors="custom" />
-              <d-input v-model="custom.name" maxlength="24" placeholder="Custom theme" />
-            </div>
-          </template>
-        </d-settings-row>
-        <d-settings-row v-for="[key, label] in fields" :key="key" :title="label" control-layout="responsive">
-          <template #control><k-theme-color v-model="custom[key]" :label="label" /></template>
-        </d-settings-row>
-        <d-settings-row title="Contrast" control-layout="responsive">
-          <template #control>
-            <div class="flex w-full items-center gap-3">
-              <d-slider v-model="contrast" /><span class="w-7 text-right text-neutral-subtle tabular-nums">{{
-                custom.contrast
-              }}</span>
-            </div>
-          </template>
-        </d-settings-row>
-        <div v-if="prefs.custom.length > 1" class="flex items-center justify-end gap-2 px-4 py-3">
+      <template v-else>
+        <d-settings-row
+          :title="`Edit “${customOptions[prefs.selected]?.label}”`"
+          description="Changes are saved automatically."
+        />
+        <div role="group" aria-label="Theme colors" class="space-y-2 py-1 [&_label]:text-neutral-subtle">
+          <d-settings-row title="Theme name" control-layout="responsive">
+            <template #control>
+              <div class="flex w-full items-center gap-2">
+                <k-theme-sample class="h-8!" :colors="custom" />
+                <d-input v-model="custom.name" maxlength="24" placeholder="Custom theme" />
+              </div>
+            </template>
+          </d-settings-row>
+          <d-settings-row v-for="[key, label] in fields" :key="key" :title="label" control-layout="responsive">
+            <template #control><k-theme-color v-model="custom[key]" :label="label" /></template>
+          </d-settings-row>
+          <d-settings-row title="Contrast" control-layout="responsive">
+            <template #control>
+              <div class="flex w-full items-center gap-3">
+                <d-slider v-model="contrast" /><span class="w-7 text-right text-neutral-subtle tabular-nums">{{
+                  custom.contrast
+                }}</span>
+              </div>
+            </template>
+          </d-settings-row>
+        </div>
+        <div class="flex items-center gap-2 p-4">
           <d-button v-if="confirming" variant="ghost" @click="confirming = false">Cancel</d-button>
-          <d-button variant="ghost" tone="danger" @click="confirming ? remove() : (confirming = true)">{{
-            confirming ? "Confirm deletion" : "Delete theme"
-          }}</d-button>
+          <d-button
+            v-if="prefs.custom.length > 1"
+            variant="ghost"
+            tone="danger"
+            @click="confirming ? remove() : (confirming = true)"
+            >{{ confirming ? "Confirm deletion" : "Delete theme" }}</d-button
+          >
+          <d-button v-if="!confirming" class="ml-auto" variant="solid" @click="editing = false">Done</d-button>
         </div>
       </template>
     </template>
