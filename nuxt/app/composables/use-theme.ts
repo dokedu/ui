@@ -1,6 +1,4 @@
-// Light, dark or the system setting. Stored in a cookie rather than localStorage so the server renders the right
-// data-theme and theme controls from the start; reading it only on the client made both flash on reload.
-// "auto" sets no attribute and the tokens follow the system through light-dark().
+// SSR and hydration select the same theme. Auto follows the system preference.
 export type Theme = "auto" | "light" | "dark"
 
 export function useTheme() {

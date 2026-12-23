@@ -3,10 +3,6 @@
 const { groups } = useKitchen()
 useHead({ title: "Dokedu UI" })
 
-const theme = useTheme()
-const setTheme = (value: string) => {
-  if (value === "auto" || value === "light" || value === "dark") theme.value = value
-}
 const workspace = ref("")
 const notify = ref(true)
 const archived = ref(false)
@@ -61,8 +57,8 @@ const highlighted = new Set(["calendar", "sparkles", "globe", "map-pin", "layers
 const foundations = [
   {
     to: "/colors",
-    title: "Colors",
-    description: "Semantic tokens that switch with the theme.",
+    title: "Colors & themes",
+    description: "Customize themes and preview semantic colors.",
   },
   {
     to: "/typography",
@@ -87,11 +83,7 @@ const foundations = [
           <k-logo mark class="size-12 sm:size-14" />
           <h1 class="translate-y-[0.07em] text-5xl font-semibold tracking-tight sm:text-6xl">Dokedu UI</h1>
         </div>
-        <d-segmented class="relative" :model-value="theme" aria-label="Theme" @update:model-value="setTheme">
-          <d-segmented-item value="auto">Auto</d-segmented-item>
-          <d-segmented-item value="light">Light</d-segmented-item>
-          <d-segmented-item value="dark">Dark</d-segmented-item>
-        </d-segmented>
+        <k-theme-switcher labels class="relative" />
       </div>
 
       <k-bento-tile>

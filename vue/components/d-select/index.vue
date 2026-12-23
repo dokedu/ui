@@ -78,15 +78,23 @@ const field = inject(fieldKey, undefined)
       class="group group/button relative isolate flex w-full min-w-0 items-center text-left text-sm text-neutral-strong outline-none select-none rounded-lg disabled:pointer-events-none disabled:opacity-40 not-aria-invalid:focus-visible:[--material-edge:var(--ring-color-focus)] not-aria-invalid:focus-visible:[--material-halo-color:var(--ring-color-focus-subtle)] not-aria-invalid:focus-visible:[--material-halo-width:2px] aria-invalid:[--material-edge:var(--ring-color-danger)] aria-invalid:[--material-halo-color:var(--ring-color-danger-subtle)] aria-invalid:[--material-halo-width:2px]"
       :class="size === 'md' ? 'h-8 gap-2 px-2.5' : 'h-7 gap-1.5 px-2'"
     >
-      <span aria-hidden="true" :class="[buttonStyles.surface, buttonStyles.outline]" />
-      <span v-if="$slots.leading" class="flex shrink-0 items-center justify-center text-neutral-weak [&>svg]:size-4">
+      <!-- A native label also puts its control in :hover. Only paint hover when the pointer is over the trigger itself. -->
+      <span
+        aria-hidden="true"
+        :class="buttonStyles.surface"
+        class="group-enabled/button:pointer-events-auto material-default hover:bg-surface-hover group-active/button:bg-surface-pressed"
+      />
+      <span
+        v-if="$slots.leading"
+        class="pointer-events-none flex shrink-0 items-center justify-center text-neutral-weak [&>svg]:size-4"
+      >
         <slot name="leading" />
       </span>
       <SelectValue
         :placeholder="placeholder"
         class="min-w-0 flex-1 truncate group-data-placeholder:text-neutral-weak"
       />
-      <d-chevron-up-down class="size-4 shrink-0 text-neutral-weak" />
+      <d-chevron-up-down class="pointer-events-none size-4 shrink-0 text-neutral-weak" />
     </SelectTrigger>
     <SelectPortal>
       <SelectContent

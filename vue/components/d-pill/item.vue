@@ -8,6 +8,7 @@ const slots = defineSlots<{ default?: () => unknown; leading?: () => unknown; tr
 <template>
   <button
     type="button"
+    data-selected-layer="3"
     class="relative inline-flex h-full cursor-default items-center justify-center gap-1 rounded-lg text-sm text-nowrap text-neutral-subtle outline-none select-none hover:text-neutral-strong focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-focus data-disabled:pointer-events-none data-disabled:opacity-40 data-[state=active]:text-neutral-strong data-[state=on]:text-neutral-strong not-group-data-animated/pill:data-[state=active]:bg-layer-3 not-group-data-animated/pill:data-[state=active]:shadow-[inset_0_0_0_1px_var(--shadow-ring-color),var(--shadow-sm)] not-group-data-animated/pill:data-[state=on]:bg-layer-3 not-group-data-animated/pill:data-[state=on]:shadow-[inset_0_0_0_1px_var(--shadow-ring-color),var(--shadow-sm)]"
     :class="
       slots.default

@@ -27,3 +27,7 @@ run = ["pnpm exec oxlint", "node scripts/lint-custom.ts"]
 
 [tasks."lint:fix"]
 run = "pnpm exec oxlint --fix"
+
+[tasks."theme:check"]
+description = "Check kitchen colors after build, or set THEME_URL to a running kitchen"
+run = "node scripts/check-themes.ts"

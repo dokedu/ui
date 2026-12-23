@@ -29,7 +29,7 @@
   },
   "exports": {
     "./vue": "./vue/index.ts",
-    "./style.css": "./vue/assets/css/main.css",
+    "./style.css": "./vue/assets/css/standalone.css",
     "./nuxt": "./nuxt/nuxt.config.ts",
     "./package.json": "./package.json"
   },
@@ -46,16 +46,21 @@
     "@nuxt/kit": "4.6.3",
     "@tailwindcss/vite": "4.3.3",
     "@vueuse/core": "15.0.0",
+    "culori": "4.0.2",
     "reka-ui": "2.11.0",
     "tailwindcss": "4.3.3",
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
+    "@types/culori": "4.0.1",
     "@types/node": "^26.6.5",
+    "@types/pngjs": "6.0.5",
     "@vue/content-mapper": "4.0.0-alpha.0",
     "nuxt": "4.6.3",
     "oxfmt": "0.75.0",
     "oxlint": "1.90.0",
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0",
     "typescript": "7.1.0-beta",
     "vue": "3.5.44"
   },

@@ -64,6 +64,7 @@ const button = computed(() => [
         <PaginationListItem
           v-if="item.type === 'page'"
           :value="item.value"
+          v-bind="{ 'data-selected-layer': '2' }"
           :class="[button, 'data-selected:text-neutral-strong data-selected:material-default']"
         >
           {{ item.value }}

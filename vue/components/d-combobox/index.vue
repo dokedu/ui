@@ -52,6 +52,7 @@ const {
   anchor,
   align = "center",
   originX,
+  contentClass,
 } = defineProps<{
   /** One value, or a list with `multiple` */
   modelValue?: V
@@ -71,10 +72,12 @@ const {
   align?: "start" | "center" | "end"
   /** With `anchor`: where the panel grows from, in px from its left edge, e.g. the center of the trigger */
   originX?: number
+  /** Size the portal independently of a compact trigger. */
+  contentClass?: string
 }>()
 
 // Not defineModel: its update event would include undefined, so v-model on a plain ref wouldn't type-check
-const emit = defineEmits<{ "update:modelValue": [value: V] }>()
+const emit = defineEmits<{ "update:modelValue": [value: V]; highlight: [value: string | number | undefined] }>()
 const open = defineModel<boolean>("open", { default: false })
 defineSlots<{
   default?: () => unknown
@@ -95,6 +98,7 @@ const selected = computed(() => {
 
 <template>
   <ComboboxRoot
+    @highlight="emit('highlight', Array.isArray($event?.value) ? undefined : $event?.value)"
     :model-value="modelValue"
     @update:model-value="emit('update:modelValue', $event as V)"
     v-model:open="open"
@@ -142,11 +146,12 @@ const selected = computed(() => {
         :side-offset="6"
         :collision-padding="8"
         :style="originX === undefined ? undefined : { '--origin-x': `${originX}px` }"
-        :class="
+        :class="[
+          contentClass,
           originX === undefined
             ? 'origin-(--reka-combobox-content-transform-origin)'
-            : 'origin-[var(--origin-x)_top] data-[side=top]:origin-[var(--origin-x)_bottom]'
-        "
+            : 'origin-[var(--origin-x)_top] data-[side=top]:origin-[var(--origin-x)_bottom]',
+        ]"
         class="z-50 flex max-h-[min(20rem,var(--reka-combobox-content-available-height))] w-[max(12rem,var(--reka-combobox-trigger-width))] flex-col overflow-hidden text-sm text-neutral-strong outline-none rounded-xl material-lg motion-safe:data-[state=closed]:animate-pop-out motion-safe:data-[state=open]:animate-pop-in"
       >
         <div class="shrink-0 border-b border-neutral-subtle p-1">
