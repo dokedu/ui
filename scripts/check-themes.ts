@@ -378,7 +378,8 @@ async function themePicker(page: Page) {
   const manage = async () => {
     await trigger.click()
     await page.getByRole("option", { name: "Manage themes…" }).click()
-    await page.getByRole("dialog", { name: "Manage themes" }).waitFor()
+    await page.waitForURL("**/colors")
+    await page.getByRole("heading", { name: "Colors & themes", level: 1 }).waitFor()
   }
   const combo = (name: string) => page.getByRole("combobox", { name, exact: true })
   async function choose(name: string, value: string) {
@@ -448,6 +449,11 @@ async function themePicker(page: Page) {
   await open(page, "button")
   const shortcut = await page.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta+k" : "Control+k"))
   const command = page.locator("[data-command] input")
+  await page.keyboard.press(shortcut)
+  await command.fill("manage themes")
+  await command.press("Enter")
+  await page.waitForURL("**/colors")
+  await command.waitFor({ state: "hidden" })
   await page.keyboard.press(shortcut)
   await command.fill("theme")
   await command.press("ArrowDown")

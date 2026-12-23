@@ -57,8 +57,8 @@ const highlighted = new Set(["calendar", "sparkles", "globe", "map-pin", "layers
 const foundations = [
   {
     to: "/colors",
-    title: "Colors",
-    description: "Semantic tokens that switch with the theme.",
+    title: "Colors & themes",
+    description: "Customize themes and preview semantic colors.",
   },
   {
     to: "/typography",

@@ -54,7 +54,7 @@ const categories: Record<string, string[]> = {
   Layout: ["app-shell", "content-shell", "sidebar", "settings"],
 }
 
-const titles: Record<string, string> = { "input-otp": "Input OTP" }
+const titles: Record<string, string> = { colors: "Colors & themes", "input-otp": "Input OTP" }
 
 export function useKitchen() {
   const router = useRouter()

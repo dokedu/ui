@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const appearance = useKitchenTheme()
+provide(kitchenThemeKey, appearance)
 const { preview, selected, quickOptions } = appearance
 function highlight(value?: string) {
   preview.value = quickOptions.value.find((option) => `theme:${option.value}` === value)?.colors
@@ -62,6 +63,7 @@ useEventListener(
                   v-for="page in group.pages"
                   :key="page.path"
                   :to="page.path"
+                  :value="page.path === '/colors' ? 'colors appearance' : undefined"
                   :keywords="[group.title]"
                   >{{ page.title }}</d-command-item
                 >
@@ -82,11 +84,12 @@ useEventListener(
                     ><d-icon-check class="size-4 text-neutral"
                   /></template>
                 </d-command-item>
+                <d-command-item to="/colors" value="manage themes">Manage themes…</d-command-item>
               </d-command-group>
             </d-command-list>
             <d-command-empty>No results found.</d-command-empty>
           </d-command>
-          <k-theme-editor :appearance="appearance" />
+          <k-theme-switcher />
           <d-drawer v-model:open="mobileOpen">
             <d-drawer-trigger
               ><d-button class="lg:hidden" size="sm" aria-label="Open navigation"

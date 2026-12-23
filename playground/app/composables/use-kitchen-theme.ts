@@ -164,3 +164,5 @@ export function useKitchenTheme() {
     systemOptions,
   }
 }
+
+export const kitchenThemeKey: InjectionKey<ReturnType<typeof useKitchenTheme>> = Symbol("kitchen-theme")
