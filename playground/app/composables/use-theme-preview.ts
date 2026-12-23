@@ -55,5 +55,5 @@ export function useThemePreview() {
       onFocus: () => highlight(colors),
     }
   }
-  return { open, itemEvents, highlight, clear }
+  return { open, itemEvents, clear }
 }

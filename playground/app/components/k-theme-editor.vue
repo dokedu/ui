@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // Theme choices and their live editor share the toolbar’s preferences.
-const { prefs, custom, editing, choose, add, remove, canAdd, options, customOptions, systemOptions } =
-  inject(kitchenThemeKey)!
+const { prefs, custom, editing, add, remove, canAdd, customOptions, systemOptions } = inject(kitchenThemeKey)!
+onBeforeUnmount(() => {
+  editing.value = false
+})
 const confirming = ref(false)
 watch([editing, custom], () => {
   confirming.value = false
@@ -21,26 +23,24 @@ const contrast = computed({
 
 <template>
   <d-settings-group>
-    <d-settings-row title="Interface theme" description="Choose or customize a theme." control-layout="responsive">
+    <d-settings-row
+      v-for="slot in slots"
+      :key="slot"
+      :title="slot === 'light' ? 'Light theme' : 'Dark theme'"
+      control-layout="responsive"
+    >
       <template #control>
-        <div class="max-w-full">
-          <k-theme-select :model-value="prefs.choice" :options="options" @update:model-value="choose" />
-        </div>
+        <div class="w-52"><k-theme-select v-model="prefs.system[slot]" :options="systemOptions(slot)" /></div>
       </template>
     </d-settings-row>
-    <template v-if="prefs.choice === 'auto'">
-      <d-settings-row
-        v-for="slot in slots"
-        :key="slot"
-        :title="slot === 'light' ? 'Light appearance' : 'Dark appearance'"
-        control-layout="responsive"
+    <d-settings-row v-if="!custom" title="Custom themes" control-layout="responsive">
+      <template #control
+        ><d-button aria-label="New custom theme" @click="add"
+          ><template #leading><d-icon-plus /></template>New theme</d-button
+        ></template
       >
-        <template #control>
-          <div class="w-52"><k-theme-select v-model="prefs.system[slot]" :options="systemOptions(slot)" /></div>
-        </template>
-      </d-settings-row>
-    </template>
-    <template v-if="prefs.choice === 'custom' && custom">
+    </d-settings-row>
+    <template v-else>
       <d-settings-row v-if="!editing" title="Custom themes" control-layout="responsive">
         <template #control>
           <div class="flex w-full min-w-0 items-center gap-2">
@@ -59,7 +59,7 @@ const contrast = computed({
       <template v-else>
         <d-settings-row
           :title="`Edit “${customOptions[prefs.selected]?.label}”`"
-          description="Changes are saved automatically."
+          description="Changes save automatically. Assign this theme above to keep using it."
         />
         <div role="group" aria-label="Theme colors" class="space-y-2 py-1 [&_label]:text-neutral-subtle">
           <d-settings-row title="Theme name" control-layout="responsive">
@@ -85,13 +85,9 @@ const contrast = computed({
         </div>
         <div class="flex items-center gap-2 p-4">
           <d-button v-if="confirming" variant="ghost" @click="confirming = false">Cancel</d-button>
-          <d-button
-            v-if="prefs.custom.length > 1"
-            variant="ghost"
-            tone="danger"
-            @click="confirming ? remove() : (confirming = true)"
-            >{{ confirming ? "Confirm deletion" : "Delete theme" }}</d-button
-          >
+          <d-button variant="ghost" tone="danger" @click="confirming ? remove() : (confirming = true)">{{
+            confirming ? "Confirm deletion" : "Delete theme"
+          }}</d-button>
           <d-button v-if="!confirming" class="ml-auto" variant="solid" @click="editing = false">Done</d-button>
         </div>
       </template>

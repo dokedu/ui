@@ -1,4 +1,4 @@
-import { defaultTheme, themePresets, type ThemeColors } from "#/utils/theme-colors"
+import { defaultTheme, themePresets, themeTokens, type ThemeColors } from "#/utils/theme-colors"
 
 type Mode = "light" | "dark"
 type Saved = ThemeColors & { name: string }
@@ -36,7 +36,7 @@ function migrate(pair: typeof defaultTheme, mode: Mode | "auto"): Preferences {
   const current = mode === "auto" ? "auto" : system[mode]
   return {
     system,
-    choice: current.startsWith("saved:") ? "custom" : current,
+    choice: mode,
     selected: current === "saved:1" ? 1 : 0,
     custom,
   }
@@ -74,27 +74,36 @@ export function useKitchenTheme() {
     light: resolve(prefs.value.system.light, "light"),
     dark: resolve(prefs.value.system.dark, "dark"),
   }))
-  const current = computed(() =>
-    prefs.value.choice === "auto"
-      ? pair.value[activeMode.value]
-      : prefs.value.choice === "custom"
-        ? (custom.value ?? defaultTheme.light)
-        : resolve(prefs.value.choice, "light"),
+  function slotFor(key: string): Mode {
+    const preset = presets.find((p) => p.value === key)
+    if (preset) return preset.mode
+    return themeTokens(resolve(key, "light"))["color-scheme"] === "dark" ? "dark" : "light"
+  }
+  // Older cookies stored a preset or "custom" directly as the interface choice.
+  const legacy = prefs.value.choice
+  if (legacy !== "auto" && legacy !== "light" && legacy !== "dark") {
+    const key = legacy === "custom" ? `saved:${prefs.value.selected}` : legacy
+    const slot = slotFor(key)
+    prefs.value.system[slot] = key
+    prefs.value.choice = slot
+  }
+  const appearance = computed<Mode | "auto">(() =>
+    prefs.value.choice === "dark" ? "dark" : prefs.value.choice === "light" ? "light" : "auto",
   )
+  const activeSlot = computed(() => (appearance.value === "auto" ? activeMode.value : appearance.value))
+  const current = computed(() => pair.value[activeSlot.value])
   const preview = ref<ThemeColors>()
-  const selected = computed(() =>
-    prefs.value.choice === "custom" ? `saved:${prefs.value.selected}` : prefs.value.choice,
-  )
+  const selected = computed(() => (appearance.value === "auto" ? "auto" : prefs.value.system[activeSlot.value]))
   watchEffect(() => {
-    // Previews change the rendered pair only. Keep both preference cookies intact.
-    if (preview.value) {
-      colors.value = { light: preview.value, dark: preview.value }
-      return
-    }
-    const next = prefs.value.choice === "auto" ? "auto" : prefs.value.choice.startsWith("dark:") ? "dark" : "light"
-    if (mode.value !== next) mode.value = next
-    colors.value = prefs.value.choice === "auto" ? pair.value : { light: current.value, dark: current.value }
+    // Previewing or editing a theme never changes the assigned appearance.
+    if (mode.value !== appearance.value) mode.value = appearance.value
+    const sample = preview.value ?? (editing.value ? custom.value : undefined)
+    colors.value = sample ? { light: sample, dark: sample } : pair.value
   })
+  function switchMode(value: Mode | "auto") {
+    editing.value = false
+    prefs.value.choice = value
+  }
   // Keep the entire SSR preference within the browser cookie size limit.
   const canAdd = computed(() => prefs.value.custom.length < 8)
   function add() {
@@ -107,16 +116,14 @@ export function useKitchenTheme() {
     editing.value = true
   }
   function choose(value: string) {
-    editing.value = false
-    if (value.startsWith("saved:")) {
-      prefs.value.selected = Number(value.slice(6))
-      value = "custom"
-    }
-    if (value === "custom" && !custom.value) add()
-    prefs.value.choice = value
+    if (value === "auto") return switchMode("auto")
+    const slot = slotFor(value)
+    if (value.startsWith("saved:")) prefs.value.selected = Number(value.slice(6))
+    prefs.value.system[slot] = value
+    switchMode(slot)
   }
   function remove() {
-    if (prefs.value.custom.length < 2) return
+    if (!prefs.value.custom.length) return
     const index = prefs.value.selected
     for (const slot of ["light", "dark"] as const) {
       const key = prefs.value.system[slot]
@@ -126,7 +133,7 @@ export function useKitchenTheme() {
       else if (id > index) prefs.value.system[slot] = `saved:${id - 1}`
     }
     prefs.value.custom.splice(index, 1)
-    prefs.value.selected = Math.min(index, prefs.value.custom.length - 1)
+    prefs.value.selected = Math.max(0, Math.min(index, prefs.value.custom.length - 1))
     editing.value = false
   }
   const customOptions = computed(() =>
@@ -136,17 +143,15 @@ export function useKitchenTheme() {
       colors,
     })),
   )
-  const systemOption = computed(() => ({
-    value: "auto",
-    label: "System preference",
-    colors: pair.value[activeMode.value],
-  }))
-  const quickOptions = computed(() => [systemOption.value, ...customOptions.value, ...presets])
-  const options = computed(() => [
-    systemOption.value,
-    ...presets,
-    { value: "custom", label: "Custom", colors: custom.value ?? current.value },
-  ])
+  const modes = computed(
+    () =>
+      [
+        { value: "auto", label: "System", colors: pair.value[activeMode.value] },
+        { value: "light", label: "Light", colors: pair.value.light },
+        { value: "dark", label: "Dark", colors: pair.value.dark },
+      ] as const,
+  )
+  const quickOptions = computed(() => [modes.value[0], ...customOptions.value, ...presets])
   const systemOptions = (slot: Mode) => [...presets.filter((p) => p.mode === slot), ...customOptions.value]
   return {
     preview,
@@ -158,7 +163,9 @@ export function useKitchenTheme() {
     add,
     remove,
     canAdd,
-    options,
+    appearance,
+    switchMode,
+    modes,
     quickOptions,
     customOptions,
     systemOptions,
