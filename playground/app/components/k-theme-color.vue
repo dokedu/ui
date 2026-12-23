@@ -1,45 +1,56 @@
 <script setup lang="ts">
-// Keep the hex value editable over the native color picker.
-import { fieldKey } from "#/utils/field"
+// Let d-input own the field and focus states. Only complete hex values update the live theme.
 import { themeTokens } from "#/utils/theme-colors"
 
 const { label } = defineProps<{ label: string }>()
 const color = defineModel<string>({ required: true })
-const field = inject(fieldKey)
+const picker = useTemplateRef("picker")
+const draft = ref(color.value)
+watch(color, (value) => {
+  draft.value = value
+})
 const ink = computed(
   () => themeTokens({ background: color.value, accent: color.value, contrast: 50 })["--text-color-on-accent"],
 )
-function pick(event: Event) {
-  const input = event.target as HTMLInputElement
-  const value = input.value.trim().replace(/^([a-f0-9]{6})$/i, "#$1")
-  if (/^#[a-f0-9]{6}$/i.test(value)) color.value = value
-  if (event.type === "change") input.value = color.value
+function update(value: string) {
+  draft.value = value
+  if (/^#?[a-f0-9]{6}$/i.test(value)) color.value = value.startsWith("#") ? value : `#${value}`
 }
 </script>
 
 <template>
-  <div
-    class="relative flex h-8 w-full items-center gap-2 rounded-lg px-2.5 ring-1 ring-neutral-subtle ring-inset focus-within:ring-2 focus-within:ring-focus"
-    :style="{ backgroundColor: color, color: ink }"
-  >
-    <d-icon-pipette class="size-4" />
-    <input
-      type="color"
-      :id="field?.id"
-      :aria-label="label"
-      :value="color"
-      class="absolute inset-0 size-full opacity-0"
-      @input="pick"
-    />
-    <input
-      class="relative w-18 font-mono text-xs uppercase outline-none"
+  <div class="w-full [&>label]:bg-(--swatch) [&>label>span]:text-(--ink)" :style="{ '--swatch': color, '--ink': ink }">
+    <d-input
+      :model-value="draft"
       :aria-label="label + ' hex'"
       maxlength="7"
       spellcheck="false"
-      :value="color"
-      @input="pick"
-      @change="pick"
-    />
-    <d-chevron-up-down class="ml-auto size-4 pointer-events-none" />
+      class="uppercase text-(--ink)!"
+      @update:model-value="update"
+      @blur="draft = color"
+    >
+      <template #leading>
+        <button
+          type="button"
+          :aria-label="'Pick ' + label.toLowerCase() + ' color'"
+          class="flex h-8 items-center"
+          @click.prevent="picker?.click()"
+        >
+          <d-icon-pipette class="size-4" />
+        </button>
+      </template>
+      <template #trailing>
+        <button
+          type="button"
+          tabindex="-1"
+          :aria-label="'Open ' + label.toLowerCase() + ' picker'"
+          class="flex h-8 items-center"
+          @click.prevent="picker?.click()"
+        >
+          <d-chevron-up-down class="size-4" />
+        </button>
+      </template>
+    </d-input>
+    <input ref="picker" hidden type="color" :value="color" @input="update(($event.target as HTMLInputElement).value)" />
   </div>
 </template>
