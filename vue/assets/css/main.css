@@ -8,6 +8,8 @@
   --background-color-layer-1: var(--background-color-layer-1);
   --background-color-layer-2: var(--background-color-layer-2);
   --background-color-layer-3: var(--background-color-layer-3);
+  --background-color-surface-hover: var(--background-color-surface-hover);
+  --background-color-surface-pressed: var(--background-color-surface-pressed);
   --background-color-tint-subtle: var(--background-color-tint-subtle);
   --background-color-tint: var(--background-color-tint);
   --background-color-tint-strong: var(--background-color-tint-strong);

@@ -183,6 +183,57 @@ async function midtoneOutline(page: Page) {
   }
 }
 
+async function interactionFills(page: Page, slug: string, scheme: "light" | "dark") {
+  const theme = { background: scheme === "light" ? "#eddbf0" : "#321e28", accent: "#ffd060", contrast: 50 }
+  const sheet = page.locator("style[data-hid=dokedu-colors]")
+  const saved = await sheet.textContent()
+  await sheet.evaluate((el, css) => {
+    el.textContent = `:root{${css}}`
+  }, themeStyles(theme))
+  try {
+    const controls = slug === "button" ? ["outline", "ghost"] : ["option"]
+    for (const kind of controls) {
+      const target =
+        kind === "option" ? page.getByRole("option").first() : page.locator(`main [data-variant=${kind}]`).first()
+      const fill = kind === "option" ? target : target.locator(":scope > span").first()
+      const read = () =>
+        fill.evaluate((el) => {
+          const s = getComputedStyle(el)
+          return [s.backgroundColor, s.backgroundImage]
+        })
+      await target.hover()
+      const hover = await read()
+      await page.mouse.down()
+      const pressed = await read()
+      await page.mouse.move(0, 0)
+      await page.mouse.up()
+      const layer = kind === "ghost" ? 1 : 2
+      const palette = themeLayers(theme)[layer]!
+      for (const [state, paint] of [
+        ["hover", hover],
+        ["pressed", pressed],
+      ] as const) {
+        const expected = palette[`--background-color-surface-${state}`]!
+        const actual = paint[0]!
+        const lch = (s: string) => s.match(/[\d.]+/g)?.map(Number) ?? []
+        const [, chroma, hue] = lch(palette[`--background-color-layer-${layer}`]!)
+        const [, c, h] = lch(actual)
+        check(
+          actual.startsWith("lch(") &&
+            paint[1] === "none" &&
+            c! >= chroma! - 0.01 &&
+            Math.abs(h! - hue!) < 0.01 &&
+            lch(expected).every((n, i) => Math.abs(n - lch(actual)[i]!) < 0.01),
+          `${scheme} ${kind} ${state}: ${paint} expected ${expected}`,
+        )
+      }
+    }
+  } finally {
+    await sheet.evaluate((el, s) => {
+      el.textContent = s
+    }, saved)
+  }
+}
 async function custom(page: Page, scheme: "light" | "dark") {
   const cases = [
     ...themePresets[scheme],
@@ -471,6 +522,7 @@ async function run() {
         await compare(page, name)
         if (slug === "button") {
           await softButton(page, scheme)
+          await interactionFills(page, slug, scheme)
           if (scheme === "light") await midtoneOutline(page)
         }
         if (slug === "segmented") {
@@ -508,6 +560,7 @@ async function run() {
           await page.getByRole("listbox").waitFor()
           await compare(page, name + "-open")
           await custom(page, scheme)
+          await interactionFills(page, slug, scheme)
           await page.keyboard.press("Escape")
           await page.getByRole("listbox").waitFor({ state: "hidden" })
         }

@@ -182,7 +182,9 @@ function palette(base: Tone, accent: string, contrast: number) {
   const text = label(dark ? 6.7 * neutralDark : 10, true)
   const subtle = label(40 - 10 * neutralDark)
   const weak = label(66 - 6 * neutralDark)
-  const shade = (amount: number) => css(shift(base, direction * amount * depth, dark ? 0.5 * depth : 0))
+  // Move through the surface's LCH hue instead of compositing gray over
+  // a tinted fill. A small chroma lift keeps dark highlights from washing out.
+  const shade = (amount: number) => css(shift(base, direction * amount * depth, dark && base.c ? 0.5 * depth : 0))
   const overlay = (amount: number) =>
     `color-mix(in srgb, ${dark ? "white" : "black"} ${round(amount * depth)}%, transparent)`
   const inverse = (amount: number) => `rgb(${dark ? "0 0 0" : "255 255 255"} / ${round(amount * depth)}%)`
@@ -208,6 +210,8 @@ function palette(base: Tone, accent: string, contrast: number) {
     "--background-color-tint-inverse-subtle": inverse(5),
     "--background-color-tint-inverse": inverse(10),
     "--background-color-tint-inverse-strong": inverse(15),
+    "--background-color-surface-hover": shade(dark ? 4.25 : 3.5),
+    "--background-color-surface-pressed": shade(dark ? 8 : 7),
     "--background-color-tint-subtle": overlay(dark ? 3 : 2),
     "--background-color-tint": overlay(dark ? 5 : 3.5),
     "--background-color-tint-strong": overlay(dark ? 9 : 7),

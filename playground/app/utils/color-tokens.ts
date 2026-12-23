@@ -61,6 +61,8 @@ export const colorGroups: ColorGroup[] = [
     title: "Tints",
     description: "Transparent interaction overlays and their opaque counterparts.",
     tokens: [
+      token("bg-surface-hover", "Hover fill derived from the current surface."),
+      token("bg-surface-pressed", "Pressed fill derived from the current surface."),
       token("bg-tint-subtle", "Quiet hover overlay on any background layer."),
       token("bg-tint", "Hover, active, or selected overlay."),
       token("bg-tint-strong", "Pressed or emphasized overlay."),

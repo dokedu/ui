@@ -21,7 +21,10 @@ const {
 defineSlots<{ default?: () => unknown; leading?: () => unknown; trailing?: () => unknown }>()
 
 const tones = {
-  neutral: { item: "text-neutral-strong data-highlighted:bg-tint", icon: "text-neutral-subtle" },
+  neutral: {
+    item: "text-neutral-strong data-highlighted:bg-surface-hover data-highlighted:active:bg-surface-pressed",
+    icon: "text-neutral-subtle",
+  },
   danger: { item: "text-danger data-highlighted:bg-danger-subtle-hover", icon: "text-danger" },
   success: { item: "text-success data-highlighted:bg-success-subtle-hover", icon: "text-success" },
   warning: { item: "text-warn data-highlighted:bg-warn-subtle-hover", icon: "text-warn" },

@@ -48,12 +48,11 @@ export const buttonStyles = {
   surface:
     "pointer-events-none absolute inset-0 -z-10 rounded-[inherit] transition-[inset] duration-100 ease-out motion-safe:group-active/button:inset-px motion-reduce:transition-none",
   // Fills for the surface. Outline is shared with the field-like triggers (d-select, d-combobox)
-  outline:
-    "material-default [--outline-hover:linear-gradient(var(--background-color-tint-subtle),var(--background-color-tint-subtle))] group-hover/button:bg-(image:--outline-hover) group-active/button:[--outline-hover:linear-gradient(var(--background-color-tint),var(--background-color-tint))]",
+  outline: "material-default group-hover/button:bg-surface-hover group-active/button:bg-surface-pressed",
   // Ghost is split from its text, so a ghost box can keep the fill with text of its own
   ghost: {
     neutral:
-      "group-hover/button:bg-tint group-active/button:bg-tint-strong group-data-[state=open]/button:bg-tint group-data-[state=on]/button:bg-tint-strong group-data-[state=active]/button:bg-tint-strong",
+      "group-hover/button:bg-surface-hover group-active/button:bg-surface-pressed group-data-[state=open]/button:bg-surface-hover group-data-[state=on]/button:bg-surface-pressed group-data-[state=active]/button:bg-surface-pressed",
     danger:
       "group-hover/button:bg-danger-subtle-hover group-active/button:bg-danger-subtle-active group-data-[state=open]/button:bg-danger-subtle-hover",
     success:
