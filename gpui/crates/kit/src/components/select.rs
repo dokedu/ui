@@ -19,13 +19,13 @@
 
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     Anchor, App, ElementId, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, RenderOnce,
     SharedString, StatefulInteractiveElement as _, Styled, Window,
     base::{self, TestSupportExt as _},
     div, px,
 };
-use strata::{Layout, LayoutStyle};
 
 pub use crate::components::listbox::SelectOption;
 

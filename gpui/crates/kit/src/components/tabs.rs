@@ -17,11 +17,11 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, halo};
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString,
     Styled, Window, base, div, prelude::*, px,
 };
-use strata::{Layout, LayoutStyle, halo};
 
 use crate::components::icon::icon_svg;
 use crate::components::pill::{ChangeHandler, Indicator, Pill, PillItem};

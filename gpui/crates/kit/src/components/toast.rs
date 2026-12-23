@@ -26,6 +26,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::base::{ElementExt as _, TestSupportExt as _};
 use gpui_kit::{
     Anchor, Animation, AnimationExt as _, App, ElementId, FocusHandle, Global, InteractiveElement as _, IntoElement,
@@ -33,7 +34,6 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled, Subscription, Task, Window, anchored, base, deferred, div, point,
     prelude::*, px,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Button, Variant};
 use crate::components::icon::{Icon, icon_svg};

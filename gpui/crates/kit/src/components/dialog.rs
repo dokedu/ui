@@ -19,12 +19,12 @@ use crate::typography::BodyText as _;
 use std::cell::Cell;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ElementId, FocusHandle, Global, InteractiveElement as _, IntoElement, ParentElement, Pixels,
     RenderOnce, SharedString, StatefulInteractiveElement as _, Styled, Window, base, div, prelude::*, px,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Button, Variant};
 use crate::components::icon::Icon;

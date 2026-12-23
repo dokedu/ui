@@ -11,11 +11,11 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, drop_shadow, halo};
 use gpui_kit::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled, Window,
     base, div, prelude::*, px,
 };
-use strata::{Layout, LayoutStyle, drop_shadow, halo};
 
 use crate::components::control::{DISABLED_OPACITY, dimmed, faded, focus_handle, inline_label};
 use crate::components::field::FieldControl;
@@ -185,7 +185,7 @@ impl RenderOnce for Switch {
         } else if position >= 1. {
             c.primary
         } else {
-            strata::mix_oklch(rest, c.primary, position)
+            foundation::mix_oklch(rest, c.primary, position)
         };
         let fill = if off { dimmed(&c, fill) } else { fill };
         let thumb_el = div()

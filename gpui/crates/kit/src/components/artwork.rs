@@ -1,8 +1,8 @@
 //! A monochrome illustration drawn from the application's asset source.
 use super::layout::fg_color;
 use crate::{theme::colors, tokens::Fg};
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{App, IntoElement, RenderOnce, Styled, Window, svg};
-use strata::{Layout, LayoutStyle};
 
 #[derive(IntoElement)]
 pub struct Artwork {

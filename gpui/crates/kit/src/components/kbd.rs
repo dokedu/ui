@@ -8,8 +8,8 @@
 //! Button::new("search", "Search").trailing(Kbd::new(["mod", "k"]))
 //! ```
 
+use foundation::{Layout, LayoutStyle, edge};
 use gpui_kit::{App, Div, IntoElement, ParentElement as _, Pixels, RenderOnce, SharedString, Styled, Window, div, px};
-use strata::{Layout, LayoutStyle, edge};
 
 use crate::theme::{Colors, colors};
 use crate::tokens::{Radius, Size};

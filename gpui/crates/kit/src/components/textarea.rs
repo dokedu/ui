@@ -12,13 +12,13 @@
 //! ```
 
 use crate::typography::BodyText as _;
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, AppContext as _, Context, DragMoveEvent, ElementId, Empty, Entity, EntityId, Focusable as _,
     InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Render, RenderOnce, SharedString,
     StatefulInteractiveElement as _, Styled, Window, base::TestSupportExt as _, base::input::Textarea as BaseTextarea,
     div, prelude::*, px, svg,
 };
-use strata::{Layout, LayoutStyle};
 
 pub use gpui_kit::base::input::TextareaState;
 

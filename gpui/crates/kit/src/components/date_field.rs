@@ -3,12 +3,12 @@ use crate::{
     theme::colors,
     tokens::{Radius, Size, TextSize},
 };
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, Entity, FocusHandle, FontFeatures, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
     SharedString, StatefulInteractiveElement as _, Styled, Window, base::TestSupportExt as _, div,
     prelude::FluentBuilder as _, px,
 };
-use strata::{Layout, LayoutStyle};
 
 use super::{
     Calendar, FieldControl, Icon, Popover, SideAlign, TimeGranularity,

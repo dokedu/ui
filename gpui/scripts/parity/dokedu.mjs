@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 // Captures Dokedu UI kitchen pages as full-page screenshots in a private headless Chrome, for comparison
-// with Strata's kitchen. Never touches the user's browser profile.
+// with GPUI's kitchen. Never touches the user's browser profile.
 //
 //   node scripts/parity/dokedu.mjs <out-dir> <light|dark> <slug>...
 //   DOKEDU_EVAL='<js>' runs on each page before the capture (open a menu, check a box, ...)
@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 //   DOKEDU_VIEWPORT=1 captures the whole 1280x880 window instead of the article column
 //
 // Needs the Dokedu kitchen running at DOKEDU_URL (default http://localhost:3000). Writes
-// <out-dir>/<slug>-<scheme>.png, cropped to the page's main column so it lines up with Strata's capture.
+// <out-dir>/<slug>-<scheme>.png, cropped to the page's main column so it lines up with GPUI's capture.
 import { resolve } from "node:path"
 
 const [outDir, scheme, ...slugs] = process.argv.slice(2)

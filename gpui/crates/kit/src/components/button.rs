@@ -9,11 +9,11 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, halo_corners, over};
 use gpui_kit::{
     App, ClickEvent, Corners, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
     RenderOnce, SharedString, StatefulInteractiveElement as _, Styled, Window, base, div, prelude::*, px,
 };
-use strata::{Layout, LayoutStyle, halo_corners, over};
 
 use crate::components::avatar::Avatar;
 use crate::components::icon::{Chevron, ChevronDirection, Icon, icon_svg, spinner};

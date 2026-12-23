@@ -18,12 +18,12 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, ParentElement, Pixels, RenderOnce,
     SharedString, StatefulInteractiveElement as _, Styled, Window, base, div, prelude::*, px,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle};
 
 use gpui_kit::base::TestSupportExt as _;
 

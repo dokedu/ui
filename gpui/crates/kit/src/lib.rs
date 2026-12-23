@@ -1,4 +1,4 @@
-//! Dokedu UI for GPUI, built on Strata: Radix color scales mapped to semantic tokens,
+//! Dokedu UI for GPUI, with Radix color scales mapped to semantic tokens,
 //! materials for raised surfaces, and components with shared `size`, `tone` and `variant` props.
 //!
 //! Apps compose screens from the components here and position them with [`Layout`]. They never set
@@ -72,7 +72,7 @@ pub use typography::{BodySize, Typography, UiFont};
 pub mod tokens;
 
 pub use components::*;
-pub use strata::Layout;
+pub use foundation::Layout;
 pub use theme::{SchemeChoice, scheme, scheme_choice, set_scheme};
 pub use tokens::{Easing, Fg, Layer, Material, Radius, Size, Space, TextSize, Tone, Weight};
 
@@ -82,7 +82,7 @@ use gpui_kit::App;
 pub mod prelude {
     pub use crate::components::*;
     pub use crate::tokens::*;
-    pub use strata::Layout;
+    pub use foundation::Layout;
 }
 
 /// Sets up the kit. Call once at startup, before opening windows.

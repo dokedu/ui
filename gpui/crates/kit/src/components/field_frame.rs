@@ -2,8 +2,8 @@
 //! hover, and a 2px halo when focused or invalid (danger). Like Dokedu's `material-small` with
 //! its focus and `aria-invalid` states. Kit-internal.
 
+use foundation::halo;
 use gpui_kit::{Hsla, InteractiveElement, ParentElement, Pixels, SharedString, Styled, Svg, prelude::*, px, svg};
-use strata::halo;
 
 use crate::theme::Colors;
 use crate::tokens::{Material, Size};
@@ -94,8 +94,8 @@ pub(crate) fn outline_surface(
         selected.then_some(c.ring_strong)
     };
     let stronger = c.shadow_ring_strong;
-    let hovered = strata::over(c.tint_subtle, c.layer[2]);
-    let pressed = strata::over(c.tint, c.layer[2]);
+    let hovered = foundation::over(c.tint_subtle, c.layer[2]);
+    let pressed = foundation::over(c.tint, c.layer[2]);
     gpui_kit::div()
         .id("surface")
         .absolute()

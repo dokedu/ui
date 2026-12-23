@@ -1,11 +1,11 @@
 //! An inset or flat application frame. A narrow window moves navigation into a drawer.
 use super::{Button, ContentShell, Drawer, DrawerSide, DrawerSize, Icon, ResizeHandle, Sidebar, Variant};
 use crate::theme::colors;
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, RenderOnce, SharedString, Styled,
     Window, base, div, px,
 };
-use strata::{Layout, LayoutStyle};
 
 #[derive(Default)]
 struct State {

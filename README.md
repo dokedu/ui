@@ -42,7 +42,7 @@ and cookies for the theme and sidebar.
 
 ## Native Rust apps
 
-[The GPUI workspace](gpui/README.md) contains Strata, the `dokedu-ui` crate and a native kitchen.
+[The GPUI workspace](gpui/README.md) contains the foundation, the `dokedu-ui` crate and a native kitchen.
 Run `mise run gpui:dev` to open it and `mise run gpui:check` to test it.
 
 ## Work on the kit

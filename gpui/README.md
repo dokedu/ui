@@ -1,6 +1,6 @@
 # Dokedu UI for GPUI
 
-The native Rust workspace lives alongside the Vue kit. `crates/strata` provides layout, spacing, color math and
+The native Rust workspace lives alongside the Vue kit. `crates/foundation` provides layout, spacing, color math and
 shadow helpers. `crates/kit` exposes the `dokedu-ui` crate, which owns semantic tokens, typography, component
 appearance and interaction. `apps/kitchen` demonstrates the public API.
 

@@ -15,6 +15,7 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString,
     Styled, Window,
@@ -22,7 +23,6 @@ use gpui_kit::{
     prelude::*,
     px, svg,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::control::{
     DISABLED_OPACITY, IndicatorState, choice_indicator, dimmed, focus_handle, inline_label,

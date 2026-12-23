@@ -12,11 +12,11 @@
 
 use std::{rc::Rc, time::Duration};
 
+use foundation::{Layout, LayoutStyle, LightDark, edge, halo};
 use gpui_kit::{
     AnyElement, App, ElementId, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled,
     Transformation, Window, base, div, prelude::*, px, svg,
 };
-use strata::{Layout, LayoutStyle, LightDark, edge, halo};
 
 use crate::components::hover::Hover;
 use crate::components::icon::Icon;
@@ -184,7 +184,7 @@ enum Kind {
 }
 
 impl ColorToken {
-    fn resolve(self, c: &Colors, scheme: strata::Scheme) -> (Hsla, Kind) {
+    fn resolve(self, c: &Colors, scheme: foundation::Scheme) -> (Hsla, Kind) {
         use ColorToken::*;
         match self {
             Layer(layer) => (c.layer[layer as usize], Kind::Fill),
@@ -196,8 +196,8 @@ impl ColorToken {
             TintStrongSolid => (c.tint_strong_solid, Kind::Fill),
             TintInverseSubtle | TintInverse | TintInverseStrong => {
                 let ink = match scheme {
-                    strata::Scheme::Light => c.accent.on_solid,
-                    strata::Scheme::Dark => c.overlay,
+                    foundation::Scheme::Light => c.accent.on_solid,
+                    foundation::Scheme::Dark => c.overlay,
                 };
                 let alpha = match self {
                     TintInverseSubtle => 0.05,
@@ -549,7 +549,7 @@ impl RenderOnce for NeutralChoice {
             _ => Hsla::transparent_black(),
         };
         let dot = |size| div().size(px(size)).rounded_full().flex().items_center().justify_center();
-        let fill = self.0.preview(scheme(w, cx) == strata::Scheme::Dark);
+        let fill = self.0.preview(scheme(w, cx) == foundation::Scheme::Dark);
         dot(34.)
             .border(px(1.5))
             .border_color(ring)
@@ -570,7 +570,7 @@ impl RenderOnce for Spectrum {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         use gpui_kit::{linear_color_stop, linear_gradient, relative};
         let c = colors(w, cx);
-        let dark = scheme(w, cx) == strata::Scheme::Dark;
+        let dark = scheme(w, cx) == foundation::Scheme::Dark;
         let at = |h| crate::Neutral::Hue(h).preview(dark);
         let track = div().flex().w_full().h(px(12.)).rounded_full().overflow_hidden().children((0..12).map(|i| {
             div().flex_1().h_full().bg(linear_gradient(

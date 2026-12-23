@@ -24,6 +24,7 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels,
     RenderOnce, SharedString, Styled, Window,
@@ -32,7 +33,6 @@ use gpui_kit::{
     prelude::*,
     px, svg,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Button, Slot, Variant, end_padding};
 use crate::components::combobox::{Combobox, ComboboxAction};

@@ -8,9 +8,9 @@
 //!     .action(Button::new("compose", "Compose").variant(Variant::Solid))
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{AnyElement, App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled, Window, div, px};
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle};
 
 use crate::components::{Icon, Text, ToneIcon, ToneIconSize, ToneIconVariant};
 use crate::tokens::{Fg, TextSize, Weight};

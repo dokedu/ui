@@ -13,11 +13,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, Bounds, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, RenderOnce,
     SharedString, StatefulInteractiveElement as _, Styled, Window, base, deferred, div, prelude::*, px,
 };
-use strata::{Layout, LayoutStyle};
 
 use gpui_kit::base::{ElementExt as _, TestSupportExt as _};
 

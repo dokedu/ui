@@ -4,8 +4,8 @@
 //! IconSquare::new(Icon::Users)
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{App, IntoElement, ParentElement as _, RenderOnce, Styled as _, Window, div, px};
-use strata::{Layout, LayoutStyle};
 
 use crate::components::icon::{Icon, icon_svg};
 use crate::theme::colors;

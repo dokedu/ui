@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/strata", "crates/kit", "apps/kitchen", "apps/violations"]
+members = ["crates/foundation", "crates/kit", "apps/kitchen", "apps/violations"]
 default-members = ["apps/kitchen"]
 
 [workspace.package]
@@ -11,7 +11,7 @@ version = "0.1.0"
 [workspace.dependencies]
 # GPUI Kit 1.1 uses this legacy feature name for Zed’s official gpui 0.3.0.
 gpui-kit = { version = "=1.1.0", default-features = false, features = ["gpui-pre"] }
-strata = { path = "crates/strata" }
+foundation = { package = "dokedu-ui-foundation", path = "crates/foundation" }
 dokedu-ui = { path = "crates/kit" }
 
 [workspace.lints.clippy]
@@ -29,5 +29,5 @@ opt-level = 2
 [profile.dev.package.dokedu-ui]
 opt-level = 1
 
-[profile.dev.package.strata]
+[profile.dev.package.dokedu-ui-foundation]
 opt-level = 1

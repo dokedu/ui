@@ -3,7 +3,7 @@
 
 #![allow(dead_code, reason = "the whole palette stays available to the theme, used or not")]
 
-use strata::LightDark;
+use foundation::LightDark;
 
 pub(crate) const AMBER: [LightDark; 12] = [
     LightDark::new(0xfefdfbff, 0x16120cff),

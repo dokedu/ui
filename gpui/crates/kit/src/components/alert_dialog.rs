@@ -19,12 +19,12 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, base,
     div, prelude::*, px,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Button, Variant};
 use crate::components::dialog::{DialogSize, heading, modal_focus, modal_motion, modal_stack};

@@ -1,7 +1,7 @@
 //! The kit's semantic colors, resolved per scheme. Components read these; apps never see a color.
 
+use foundation::{LightDark, Scheme, drop_shadow, halo, hex, mix_oklch};
 use gpui_kit::{App, BoxShadow, Div, Global, Hsla, Pixels, Window};
-use strata::{LightDark, Scheme, drop_shadow, halo, hex, mix_oklch};
 
 use crate::palette::*;
 use crate::tokens::{Material, Shadow, Tone};
@@ -250,7 +250,7 @@ impl Colors {
 
     /// `material_edge` for an element whose corners differ, like a button inside a button group.
     pub fn material_edge_corners(&self, radii: gpui_kit::Corners<Pixels>, color: Option<Hsla>) -> Div {
-        strata::halo_corners(radii, 0., 1., color.unwrap_or(self.shadow_ring))
+        foundation::halo_corners(radii, 0., 1., color.unwrap_or(self.shadow_ring))
     }
 }
 
@@ -354,7 +354,7 @@ mod palette_tests {
                 assert_ne!(gray.layer[0], c.layer[0]);
                 let s = n.scale(scheme == Scheme::Dark);
                 for (target, overlay) in s.solid.into_iter().zip(s.alpha) {
-                    let actual: gpui_kit::Rgba = strata::over(overlay, s.solid[0]).into();
+                    let actual: gpui_kit::Rgba = foundation::over(overlay, s.solid[0]).into();
                     let expected: gpui_kit::Rgba = target.into();
                     for d in [actual.r - expected.r, actual.g - expected.g, actual.b - expected.b] {
                         assert!(d.abs() < 0.004);

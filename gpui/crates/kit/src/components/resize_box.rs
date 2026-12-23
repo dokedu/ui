@@ -6,12 +6,12 @@
 //! ResizeBox::new("preview").width(px(448.)).min_width(px(96.)).child(Breadcrumb::new("trail")...)
 //! ```
 
+use foundation::{Layout, LayoutStyle, edge};
 use gpui_kit::{
     AnyElement, App, CursorStyle, ElementId, InteractiveElement as _, IntoElement, MouseButton, MouseMoveEvent,
     MouseUpEvent, ParentElement, Pixels, RenderOnce, Styled, Window, base::TestSupportExt as _, canvas, div, px, svg,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle, edge};
 
 use crate::theme::colors;
 use crate::tokens::Radius;

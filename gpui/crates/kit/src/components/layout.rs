@@ -1,12 +1,12 @@
 //! Layout primitives: the building blocks apps compose screens from instead of styling `div`s.
 
+use foundation::{Layout, LayoutStyle, Space};
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::{
     AnyElement, App, ElementId, Font, FontFeatures, FontStyle, IntoElement, ParentElement, RenderOnce, SharedString,
     Styled, StyledText, TextRun, Window, div, prelude::*,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle, Space};
 
 use super::wrapped_text::WrappedText;
 use crate::theme::colors;

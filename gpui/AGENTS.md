@@ -1,12 +1,12 @@
-# Strata
+# Dokedu UI for GPUI
 
 A foundation for consistent, agent-friendly UI kits and desktop apps on GPUI. Behavior (focus, keyboard,
-accessibility, text editing) comes from `gpui-base`; Strata adds tokens, layout rules and guardrails; a kit
+accessibility, text editing) comes from `gpui-base`; the foundation adds tokens, layout rules and guardrails; a kit
 built on it owns the look; apps compose the kit.
 
 ## Layout
 
-- `crates/strata`: the foundation. Color math (OKLCH mixing, light/dark pairs), the `Space` scale, shadow
+- `crates/foundation`: the foundation. Color math (OKLCH mixing, light/dark pairs), the `Space` scale, shadow
   builders, and the `Layout` trait. No components, no colors of its own.
 - `crates/kit`: the `dokedu-ui` crate. Radix scales (`palette.rs`, generated) mapped to
   semantic tokens (`theme.rs`), public design vocabulary (`tokens.rs`), components (`components/`), icons and
@@ -21,9 +21,9 @@ built on it owns the look; apps compose the kit.
   first, for screenshots without clicks.
 - `scripts/screenshot.sh <slug> <light|dark> <out.png> [KITCHEN_OPEN=dialog]`: screenshot one kitchen page. Captures only
   that kitchen's window (by process id), never the whole screen, so it's safe with other kitchens open.
-- `scripts/parity/compare.sh <light|dark> <slug>...`: Dokedu's kitchen page (left) next to Strata's (right), full
+- `scripts/parity/compare.sh <light|dark> <slug>...`: Dokedu's kitchen page (left) next to GPUI's (right), full
   length, split into parts at `target/parity/<slug>-<scheme>-<n>.png`. Needs Dokedu's kitchen at localhost:3000. Use
-  `DOKEDU_EVAL='<js>'` (run on the Dokedu page) and `KITCHEN_OPEN=...` (Strata) to compare open states.
+  `DOKEDU_EVAL='<js>'` (run on the Dokedu page) and `KITCHEN_OPEN=...` (GPUI) to compare open states.
   Never re-read a regenerated image under the same path: image tools may cache by path and show the old one.
   `compare.sh` writes new, timestamped names on every run.
 - `scripts/fps.sh <slug> [debug|release]`: median frame time of a kitchen page, redrawing continuously off-screen.
@@ -48,9 +48,9 @@ built on it owns the look; apps compose the kit.
   can't restyle them. Apply the caller's layout last: `self.layout.apply(root)`.
 - Read colors with `theme::colors(window, cx)` inside `render`; never hardcode a color in a component.
 - Never draw an outline with a spread shadow: GPUI keeps the element's radius on outer shadows (CSS grows it), so
-  corners come out thick and halos don't line up. Material edges, focus rings and halos are `strata::halo` ring
-  elements outside the element (its parent needs `relative`); borders inside a panel are `strata::edge`.
-- `BoxShadow::blur_radius` is a Gaussian sigma, half a CSS blur. Build shadows with `strata::drop_shadow`, which
+  corners come out thick and halos don't line up. Material edges, focus rings and halos are `foundation::halo` ring
+  elements outside the element (its parent needs `relative`); borders inside a panel are `foundation::edge`.
+- `BoxShadow::blur_radius` is a Gaussian sigma, half a CSS blur. Build shadows with `foundation::drop_shadow`, which
   takes CSS values.
 - Buttons keep their fill on a surface layer behind the label: hover recolors it, pressing insets it by 1px.
 - Shared props stay consistent: `size: Size` (`Lg | Md | Sm`, 36/32/28px), `tone: Tone`, `variant`, `disabled`.
@@ -66,7 +66,7 @@ built on it owns the look; apps compose the kit.
 
 ## Performance
 
-- Dependencies build optimized even in debug (`[profile.dev.package."*"]`), and kit/strata at opt-level 1:
+- Dependencies build optimized even in debug (`[profile.dev.package."*"]`), and kit/foundation at opt-level 1:
   unoptimized GPUI is too slow to judge UI performance.
 - Views re-render on every scroll step and the whole element tree is rebuilt, so cost scales with element count.
   Window long collections: build only the visible items, with spacers for the rest (see `pages/icons.rs`;

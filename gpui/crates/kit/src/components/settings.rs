@@ -1,11 +1,11 @@
 //! Settings pages, section headings and cards. Responsive rows use the card's measured width.
 use super::{Stack, Surface, Text};
 use crate::{Fg, Material, Radius, Space, TextSize, Tone, Weight, theme::colors};
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
     base::ElementExt as _, div, px,
 };
-use strata::{Layout, LayoutStyle};
 
 macro_rules! container {
     ($name:ident) => {

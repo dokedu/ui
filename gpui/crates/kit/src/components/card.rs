@@ -11,11 +11,11 @@
 //!     .footer(Button::new("save", "Save").variant(Variant::Solid))
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, px,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle};
 
 use crate::components::wrapped_text::WrappedText;
 use crate::theme::colors;

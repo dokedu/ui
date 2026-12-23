@@ -12,12 +12,12 @@
 
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, halo};
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, InteractiveElement as _, IntoElement, ParentElement, RenderOnce,
     SharedString, Styled, Window, base, div, prelude::*, px,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle, halo};
 
 use crate::theme::colors;
 use crate::tokens::{Radius, Tone};

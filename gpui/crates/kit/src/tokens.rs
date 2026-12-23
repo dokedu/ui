@@ -2,7 +2,7 @@
 
 use gpui_kit::{FontWeight, Pixels, px, rems};
 
-pub use strata::Space;
+pub use foundation::Space;
 
 /// A color role shared by every component that has one (`Button`, `Badge`, `Text`, ...).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

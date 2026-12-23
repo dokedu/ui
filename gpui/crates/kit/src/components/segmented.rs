@@ -10,8 +10,8 @@
 //!     .on_change(cx.listener(|this, ix: &usize, _, cx| { this.theme = *ix; cx.notify() }))
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{App, ElementId, IntoElement, RenderOnce, Window};
-use strata::{Layout, LayoutStyle};
 
 use crate::components::pill::{ChangeHandler, Pill, PillItem};
 use crate::tokens::Size;

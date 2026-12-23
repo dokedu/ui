@@ -1,4 +1,4 @@
-# Guardrails for apps built on a Strata kit. The kit and the foundation opt out at their crate root
+# Guardrails for apps built on Dokedu UI. The kit and the foundation opt out at their crate root
 # (with a reason), because they are where visual styles are defined. Everywhere else, these calls are
 # errors: change the kit instead.
 disallowed-methods = [

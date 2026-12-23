@@ -10,6 +10,7 @@ use super::{
 };
 use crate::typography::BodyText as _;
 use crate::{Material, Radius, Tone, theme::colors};
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, Context, ElementId, Entity, Focusable as _, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled, Subscription, Window,
@@ -22,7 +23,6 @@ use gpui_kit::{
     px,
 };
 use std::rc::Rc;
-use strata::{Layout, LayoutStyle};
 
 type Handler = Rc<dyn Fn(&mut Window, &mut App)>;
 

@@ -8,12 +8,12 @@
 //!         .child(Stack::column().p(Space::S4).gap(Space::S3).children(rows)))
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
     Window, base::ElementExt as _, div, prelude::*, px,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle};
 
 use crate::theme::colors;
 use crate::tokens::{Material, Radius};

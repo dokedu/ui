@@ -1,6 +1,6 @@
-//! Strata: the foundation for consistent, agent-friendly UI kits on GPUI.
+//! Layout and color primitives for Dokedu UI on GPUI.
 //!
-//! A kit built on Strata owns its tokens and components. Strata supplies the parts every kit needs:
+//! The component kit owns tokens and components. This crate supplies
 //! color math and light/dark pairs, the spacing scale, shadow builders, and the [`Layout`] trait, which
 //! lets apps position a component without restyling it. Behavior (focus, keyboard, accessibility) comes
 //! from `gpui-base`.

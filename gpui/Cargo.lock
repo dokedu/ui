@@ -1519,12 +1519,19 @@ dependencies = [
 name = "dokedu-ui"
 version = "0.1.0"
 dependencies = [
+ "dokedu-ui-foundation",
  "gpui-kit",
  "jiff 0.2.46",
  "serde",
  "serde_json",
  "smallvec",
- "strata",
+]
+
+[[package]]
+name = "dokedu-ui-foundation"
+version = "0.1.0"
+dependencies = [
+ "gpui-kit",
 ]
 
 [[package]]
@@ -6369,13 +6376,6 @@ name = "str_indices"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d08889ec5408683408db66ad89e0e1f93dff55c73a4ccc71c427d5b277ee47e6"
-
-[[package]]
-name = "strata"
-version = "0.1.0"
-dependencies = [
- "gpui-kit",
-]
 
 [[package]]
 name = "strict-num"

@@ -1,5 +1,5 @@
-// Puts two screenshots side by side, Dokedu left and Strata right, trimming empty rows at the bottom of
-// each (the Strata capture comes from a tall window):
+// Puts two screenshots side by side, Dokedu left and GPUI right, trimming empty rows at the bottom of
+// each (the GPUI capture comes from a tall window):
 //   swift scripts/parity/compose.swift <out.png> <left.png> <right.png> [max-height-px]
 // With a max height, the output is split into numbered parts: out-1.png, out-2.png, ...
 //   swift scripts/parity/compose.swift --stack <out.png> <top.png> <bottom.png> <top-height-px> <bottom-skip-px>

@@ -12,6 +12,7 @@
 //! let budget = cx.new(|_| SliderState::new().step(5.).default_value((20., 80.)));
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, ElementId, Entity, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, RenderOnce,
     SharedString, Styled, Window,
@@ -20,7 +21,6 @@ use gpui_kit::{
     prelude::*,
     px, relative,
 };
-use strata::{Layout, LayoutStyle};
 
 pub use gpui_kit::base::slider::{SliderEvent, SliderState, SliderValue};
 

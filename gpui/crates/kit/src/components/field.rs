@@ -10,11 +10,11 @@
 //!     .control(Input::new(&self.email))
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString,
     StatefulInteractiveElement as _, Styled, Window, base::TestSupportExt as _, div, px,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::wrapped_text::WrappedText;
 use crate::theme::colors;

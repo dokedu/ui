@@ -9,11 +9,11 @@
 
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, halo};
 use gpui_kit::{
     App, ClickEvent, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString,
     Styled, Window, base, div, prelude::*, px, rems,
 };
-use strata::{Layout, LayoutStyle, halo};
 
 use crate::components::icon::{Icon, icon_svg};
 

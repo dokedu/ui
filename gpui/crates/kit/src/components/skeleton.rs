@@ -6,8 +6,8 @@
 //! Skeleton::circle().w(px(32.))
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{App, IntoElement, RenderOnce, Styled, Window, div, px};
-use strata::{Layout, LayoutStyle};
 
 use crate::components::motion::pulse;
 use crate::theme::colors;

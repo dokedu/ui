@@ -7,13 +7,13 @@
 //! ```
 
 use crate::typography::BodyText as _;
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, ClipboardItem, ElementId, Entity, Focusable as _, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, RenderOnce, SharedString, Styled, Window,
     base::input::{Input as BaseInput, InputBase, InputState},
     div, px,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Button, Variant};
 use crate::components::field_frame::{FieldState, blur_on_outside, editor_style, field_frame, field_size};

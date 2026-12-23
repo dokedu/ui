@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Side-by-side parity captures: Dokedu's kitchen page (left) and Strata's (right), full length.
+# Side-by-side parity captures: Dokedu's kitchen page (left) and GPUI's (right), full length.
 #   scripts/parity/compare.sh <light|dark> <slug>...
 # Writes target/parity/<slug>-<scheme>-<run>-<n>.png (split into parts about 2400px tall) and prints the paths.
 # <run> is a timestamp: every run gets new file names, because image viewers (and agent tools) may cache by
 # path and show a stale capture.
 # Needs the Dokedu kitchen at DOKEDU_URL (default http://localhost:3000). Neither capture touches the
-# user's browser or screen: Dokedu renders in a private headless Chrome, Strata in an off-screen window.
+# user's browser or screen: Dokedu renders in a private headless Chrome, GPUI in an off-screen window.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 scheme=$1; shift
 node=${NODE:-node}
-mkdir -p target/parity/dokedu target/parity/strata
+mkdir -p target/parity/dokedu target/parity/gpui
 "$node" scripts/parity/dokedu.mjs target/parity/dokedu "$scheme" "$@" >/dev/null
 for slug in "$@"; do
   # Same article width as Dokedu's capture (2x pixels)
@@ -18,7 +18,7 @@ for slug in "$@"; do
   # Tall enough for the whole page (Dokedu's length plus headroom), at least 6000px
   height=$(( $(sips -g pixelHeight "target/parity/dokedu/$slug-$scheme.png" | awk '/pixelHeight/ {print $2}') / 2 + 400 ))
   (( height < 6000 )) && height=6000
-  out="target/parity/strata/$slug-$scheme.png"
+  out="target/parity/gpui/$slug-$scheme.png"
   # A screenshot holds at most 16384px (8192pt at 2x); longer pages are captured in two parts and stacked
   part=8000
   if (( height > part + 100 )); then
@@ -34,5 +34,5 @@ for slug in "$@"; do
   fi
   run=$(date +%H%M%S)
   swift scripts/parity/compose.swift "target/parity/$slug-$scheme-$run.png" \
-    "target/parity/dokedu/$slug-$scheme.png" "target/parity/strata/$slug-$scheme.png" 2400
+    "target/parity/dokedu/$slug-$scheme.png" "target/parity/gpui/$slug-$scheme.png" 2400
 done

@@ -5,6 +5,7 @@ use crate::{
     Radius, Size,
     theme::{Colors, colors},
 };
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::StatefulInteractiveElement as _;
 use gpui_kit::base::ElementExt as _;
 use gpui_kit::{
@@ -12,7 +13,6 @@ use gpui_kit::{
     ScrollHandle, SharedString, Styled, Window, base, div, prelude::*, px, relative,
 };
 use std::{collections::HashSet, hash::Hash};
-use strata::{Layout, LayoutStyle};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TableSort {
@@ -201,7 +201,7 @@ impl TableColumn {
         let focused = focus.is_focused(w) && w.last_input_was_keyboard();
         base::Button::new(id)
             .track_focus(&focus)
-            .when(focused, |b| b.shadow(vec![strata::edge(2., c.ring_strong)]))
+            .when(focused, |b| b.shadow(vec![foundation::edge(2., c.ring_strong)]))
             .group(group)
             .flex()
             .items_center()
@@ -403,7 +403,7 @@ impl Grid<'_> {
             line = line.child(
                 action
                     .track_focus(&focus)
-                    .when(focused, |b| b.shadow(vec![strata::edge(2., c.ring_strong)]))
+                    .when(focused, |b| b.shadow(vec![foundation::edge(2., c.ring_strong)]))
                     .absolute()
                     .inset_0()
                     .disabled(row.disabled)

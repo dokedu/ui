@@ -2,11 +2,11 @@
 //! edge, hover, focus and invalid states, the focus handle a control draws its ring from, and the inline
 //! label row they sit in.
 
+use foundation::{halo, over};
 use gpui_kit::{
     App, BoxShadow, Div, ElementId, FocusHandle, Hsla, InteractiveElement as _, ParentElement as _, Pixels,
     SharedString, Styled, Window, div, prelude::*, px,
 };
-use strata::{halo, over};
 
 use crate::components::wrapped_text::WrappedText;
 use crate::theme::Colors;

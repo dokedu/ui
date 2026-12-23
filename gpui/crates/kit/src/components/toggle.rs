@@ -11,11 +11,11 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, halo};
 use gpui_kit::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString,
     StatefulInteractiveElement as _, Styled, Window, base, div, prelude::*, px,
 };
-use strata::{Layout, LayoutStyle, halo};
 
 use crate::components::control::focus_handle;
 use crate::components::icon::{Icon, icon_svg};

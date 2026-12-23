@@ -1,12 +1,12 @@
 //! An eight-pixel target centered on a relative parent's edge. The caller owns the panel size.
 use crate::theme::colors;
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, CursorStyle, ElementId, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent,
     MouseUpEvent, ParentElement as _, Pixels, Point, RenderOnce, SharedString, Styled, Window,
     base::TestSupportExt as _, canvas, div, prelude::*, px,
 };
 use std::rc::Rc;
-use strata::{Layout, LayoutStyle};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ResizeEdge {

@@ -10,13 +10,13 @@
 //! ```
 
 use crate::typography::BodyText as _;
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, Entity, Focusable as _, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _,
     RenderOnce, SharedString, Styled, Window,
     base::{self, TestSupportExt as _},
     div, px,
 };
-use strata::{Layout, LayoutStyle};
 
 pub use gpui_kit::base::{OtpEvent as PinInputEvent, OtpState as PinInputState};
 

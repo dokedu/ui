@@ -7,11 +7,11 @@
 
 use std::time::Duration;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
     StatefulInteractiveElement as _, Styled, Window, base, div, px, relative,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::theme::colors;
 use crate::tokens::{Easing, Radius};

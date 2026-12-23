@@ -11,11 +11,11 @@
 //!     .item(MenuItem::new("delete", "Delete").tone(Tone::Danger).on_select(|_, _| ...))
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::base::ElementExt as _;
 use gpui_kit::{
     App, ElementId, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _, Window, base, div, px,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::button::Button;
 pub use crate::components::menu::MenuItem;

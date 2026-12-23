@@ -16,6 +16,7 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, halo};
 use gpui_kit::{
     App, Context, ElementId, Entity, Focusable as _, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
     ParentElement as _, RenderOnce, SharedString, Styled, Window,
@@ -27,7 +28,6 @@ use gpui_kit::{
     prelude::*,
     px,
 };
-use strata::{Layout, LayoutStyle, halo};
 
 use crate::components::field_frame::{FieldState, blur_on_outside, editor_style, field_frame, field_size, small_icon};
 use crate::theme::colors;

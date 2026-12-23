@@ -15,12 +15,12 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ElementId, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
     SharedString, StatefulInteractiveElement as _, Styled, Window, base::TestSupportExt as _, div, px, svg,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Button, Variant};
 use crate::components::icon::{ICON_SIZE, Icon};

@@ -76,7 +76,7 @@ impl Render for Harness {
                 .child(
                     Avatar::new("Broken image")
                         .id("broken")
-                        .src(std::path::PathBuf::from("/nonexistent/strata-avatar-missing.png")),
+                        .src(std::path::PathBuf::from("/nonexistent/dokedu-avatar-missing.png")),
                 )
                 .child(Avatar::new("Ada Lovelace").id("plain-avatar"))
                 .child(

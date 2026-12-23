@@ -2,11 +2,11 @@
 
 use std::borrow::Cow;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     Animation, AnimationExt as _, App, AssetSource, Hsla, IntoElement, Pixels, RenderOnce, Result, SharedString,
     Styled, Transformation, Window, percentage, px, svg,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::layout::fg_color;
 use crate::theme::colors;

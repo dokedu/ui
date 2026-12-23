@@ -8,12 +8,12 @@
 
 use std::time::Duration;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     Animation, AnimationExt as _, App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
     Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled, Window, base, base::TestSupportExt as _,
     div, px,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::icon::spinner_sized;
 use crate::components::layout::fg_color;

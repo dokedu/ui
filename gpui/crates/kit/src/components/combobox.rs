@@ -19,6 +19,7 @@
 
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     Anchor, App, Context, ElementId, Entity, Focusable as _, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, SharedString, StatefulInteractiveElement as _, Styled, Window,
@@ -30,7 +31,6 @@ use gpui_kit::{
     prelude::*,
     px,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::field_frame::field_size;
 use crate::components::icon::{Icon, icon_svg};

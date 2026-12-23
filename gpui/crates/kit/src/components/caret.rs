@@ -5,8 +5,8 @@
 //! Caret::new(ChevronDirection::Right).color(Fg::Weak)
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{App, IntoElement, RenderOnce, Styled, Window, svg};
-use strata::{Layout, LayoutStyle};
 
 use crate::components::icon::{ChevronDirection, ICON_SIZE};
 use crate::components::layout::fg_color;

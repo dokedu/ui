@@ -1,5 +1,5 @@
 [package]
-name = "strata"
+name = "dokedu-ui-foundation"
 description = "Foundation for building consistent, agent-friendly UI kits on GPUI."
 edition.workspace = true
 publish.workspace = true

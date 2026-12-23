@@ -5,11 +5,11 @@ use super::{
     wrapped_text::{WrappedText, label},
 };
 use crate::{Material, Radius, Size, Tone, theme::colors};
+use foundation::{Layout, LayoutStyle, edge};
 use gpui_kit::{
     App, ClipboardItem, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, px,
 };
 use std::time::{Duration, Instant};
-use strata::{Layout, LayoutStyle, edge};
 
 #[derive(IntoElement)]
 pub struct Code {

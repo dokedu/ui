@@ -15,11 +15,11 @@ use std::rc::Rc;
 use super::field_frame::{FieldState, outline_surface};
 use super::wrapped_text::WrappedText;
 use crate::tokens::{Material, Radius};
+use foundation::{Layout, LayoutStyle, edge};
 use gpui_kit::{
     AnyElement, App, Axis, ElementId, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent,
     ParentElement as _, RenderOnce, SharedString, Styled, Window, base, div, prelude::*, px,
 };
-use strata::{Layout, LayoutStyle, edge};
 
 use crate::components::control::{DISABLED_OPACITY, IndicatorState, choice_indicator, dimmed, inline_label};
 use crate::components::field::FieldControl;

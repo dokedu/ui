@@ -9,11 +9,11 @@
 
 use std::time::Duration;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled, Window,
     base, base::TestSupportExt as _, div, px, relative,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::motion::pulse;
 use crate::theme::colors;

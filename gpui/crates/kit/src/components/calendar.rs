@@ -3,12 +3,12 @@ use crate::{
     theme::colors,
     tokens::{Radius, Size, TextSize},
 };
+use foundation::{Layout, LayoutStyle, halo};
 use gpui_kit::{
     App, Entity, FocusHandle, FontFeatures, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, SharedString, StatefulInteractiveElement as _, Styled, Window, base, base::TestSupportExt as _, div,
     prelude::FluentBuilder as _, px,
 };
-use strata::{Layout, LayoutStyle, halo};
 
 use super::{ChevronDirection, Date, ToSpan};
 /// A six-week grid. A range state enables two-click selection and hover preview.

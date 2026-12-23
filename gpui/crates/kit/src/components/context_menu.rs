@@ -17,12 +17,12 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     Anchor, AnyElement, App, Bounds, Context, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
     MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point, Render, RenderOnce, SharedString, Styled as _,
     Task, Window, anchored, base, deferred, div,
 };
-use strata::{Layout, LayoutStyle};
 
 use gpui_kit::base::{ElementExt as _, TestSupportExt as _};
 

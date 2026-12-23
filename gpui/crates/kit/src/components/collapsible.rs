@@ -14,12 +14,12 @@
 
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, Space};
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement, RenderOnce, Styled, Window, base,
     base::TestSupportExt as _, div,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle, Space};
 
 use crate::components::button::{Button, Slot};
 use crate::components::motion::{openness, reveal, turn};

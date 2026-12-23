@@ -15,11 +15,11 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, drop_shadow, halo};
 use gpui_kit::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled, Window,
     base, div, prelude::*, px,
 };
-use strata::{Layout, LayoutStyle, drop_shadow, halo};
 
 use crate::components::icon::{Icon, icon_svg};
 use crate::components::roving;
@@ -163,7 +163,7 @@ impl RenderOnce for Pill {
         let indicator = Indicator::new(&self.id, self.animated, self.selected, self.items.len(), 0., window, cx);
         let raised = || {
             div().absolute().rounded(Radius::Lg.px()).bg(c.layer[3]).shadow(vec![
-                strata::edge(1., c.shadow_ring),
+                foundation::edge(1., c.shadow_ring),
                 drop_shadow(1., 1., c.shadow_layer),
                 drop_shadow(0.5, 1., c.shadow_layer),
             ])

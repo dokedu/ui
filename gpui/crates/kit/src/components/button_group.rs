@@ -13,11 +13,11 @@
 //!     .dropdown(Dropdown::new("invite-more", Button::icon("invite-more-trigger", ...)).item(...))
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Styled, Window,
     div, prelude::*, px,
 };
-use strata::{Layout, LayoutStyle};
 
 use crate::components::button::{Attached, Button};
 use crate::components::dropdown::Dropdown;

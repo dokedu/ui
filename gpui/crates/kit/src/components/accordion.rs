@@ -15,13 +15,13 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, halo};
 use gpui_kit::{
     AnyElement, App, ElementId, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent,
     ParentElement, RenderOnce, SharedString, Styled, Transformation, Window, base, base::TestSupportExt as _, div,
     percentage, px, svg,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle, halo};
 
 use crate::components::icon::{Chevron, ChevronDirection, ICON_SIZE, Icon};
 use crate::components::motion::{openness, reveal, turn};

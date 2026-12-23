@@ -7,11 +7,11 @@ use crate::{
     theme::colors,
     tokens::{Material, Radius, Tone},
 };
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Styled, Window,
     base::TestSupportExt as _, div, px,
 };
-use strata::{Layout, LayoutStyle};
 
 #[derive(Clone, Copy, Default)]
 pub enum ToneIconVariant {

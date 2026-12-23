@@ -15,12 +15,12 @@ use crate::typography::BodyText as _;
 use std::rc::Rc;
 use std::time::Duration;
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, InteractiveElement as _, IntoElement, ParentElement, Pixels, RenderOnce,
     SharedString, StatefulInteractiveElement as _, Styled, Window, base, div, px,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle};
 
 use gpui_kit::base::{ElementExt as _, TestSupportExt as _};
 use gpui_kit::prelude::FluentBuilder as _;

@@ -16,12 +16,12 @@
 use crate::typography::BodyText as _;
 use std::rc::Rc;
 
+use foundation::{Layout, LayoutStyle, edge};
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement, Pixels, RenderOnce, SharedString, Styled, Window, base, div, prelude::FluentBuilder as _, px,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle, edge};
 
 use crate::theme::colors;
 use crate::tokens::Radius;

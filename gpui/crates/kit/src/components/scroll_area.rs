@@ -7,13 +7,13 @@
 //! ScrollArea::new("grid").both().always().h(px(192.)).child(grid)
 //! ```
 
+use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     AnyElement, App, Bounds, ElementId, InteractiveElement as _, IntoElement, ParentElement, Pixels, RenderOnce,
     ScrollHandle, StatefulInteractiveElement as _, Styled, Window, base, canvas, div, fill, linear_color_stop,
     linear_gradient, point, px, size,
 };
 use smallvec::SmallVec;
-use strata::{Layout, LayoutStyle};
 
 use crate::theme::colors;
 use crate::tokens::Layer;

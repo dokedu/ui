@@ -8,8 +8,8 @@
 //! Badge::new("UI").variant(BadgeVariant::Tag)    // a quiet label next to a name, like an app's "UI" tag
 //! ```
 
+use foundation::{Layout, LayoutStyle, edge};
 use gpui_kit::{App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled, Window, div, px, svg};
-use strata::{Layout, LayoutStyle, edge};
 
 use crate::components::icon::Icon;
 use crate::theme::colors;

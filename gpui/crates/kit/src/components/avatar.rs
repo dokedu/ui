@@ -12,12 +12,12 @@
 
 use std::time::Duration;
 
+use foundation::{Layout, LayoutStyle, edge, halo};
 use gpui_kit::{
     AnyElement, App, ElementId, FontWeight, ImageSource, InteractiveElement as _, IntoElement, ObjectFit,
     ParentElement as _, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled, StyledImage as _,
     Window, base::TestSupportExt as _, base::TestTextExt as _, div, img, px, svg,
 };
-use strata::{Layout, LayoutStyle, edge, halo};
 
 use crate::components::icon::Icon;
 use crate::components::wrapped_text;
