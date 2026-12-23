@@ -375,7 +375,12 @@ impl ParentElement for Surface {
 
 impl RenderOnce for Surface {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+        let scope = match self.fill {
+            SurfaceFill::Layer(l) => Some(l as usize),
+            SurfaceFill::Material(_) => Some(2),
+            _ => None,
+        };
+        let c = crate::theme::colors_at(window, cx, scope.unwrap_or_else(|| crate::scope::current(window)));
         let el = self.flow.apply(div()).rounded(self.radius.px());
         let el = match self.fill {
             SurfaceFill::Tone(crate::tokens::Tone::Neutral) => el.bg(c.neutral_fill[1]),
@@ -397,7 +402,7 @@ impl RenderOnce for Surface {
         let el = if self.outlined { el.border_1().border_color(c.border_subtle) } else { el };
         let el = if self.dashed { el.border_1().border_dashed().border_color(c.border) } else { el };
         let el = self.layout.apply(el).children(self.children);
-        match self.id {
+        let root = match self.id {
             Some(id) => {
                 let el = el.id(id).test_support();
                 if self.flow.scroll {
@@ -411,7 +416,8 @@ impl RenderOnce for Surface {
                 }
             }
             None => el.into_any_element(),
-        }
+        };
+        if let Some(i) = scope { crate::scope::wrap(i, root) } else { root }
     }
 }
 

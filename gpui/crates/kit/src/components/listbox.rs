@@ -22,7 +22,7 @@ use gpui_kit::{
 use crate::components::avatar::Avatar;
 use crate::components::field_frame::{FieldState, disabled_shield, outline_surface};
 use crate::components::icon::{Chevron, ChevronDirection, Icon, icon_svg};
-use crate::theme::{Colors, colors};
+use crate::theme::Colors;
 use crate::tokens::{Material, Radius, Size};
 
 /// What an option shows before its label.
@@ -191,7 +191,7 @@ impl base::Selectable for Trigger {
 
 impl RenderOnce for Trigger {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+        let c = crate::theme::colors_at(window, cx, 2);
         let (height, gap, pad) = match self.size {
             Size::Sm => (px(28.), px(6.), px(8.)),
             _ => (px(32.), px(8.), px(10.)),
@@ -294,7 +294,7 @@ pub(crate) fn action_row(
         .py(px(6.))
         .px(px(10.))
         .rounded(Radius::Lg.px())
-        .when(highlighted && !disabled, |row| row.bg(c.tint))
+        .when(highlighted && !disabled, |row| row.bg(c.surface_hover))
         .when(disabled, |row| row.opacity(0.5))
         .when_some(leading, |row, icon| row.child(icon_svg(icon.path(), c.fg_subtle)))
         .child(div().flex_1().min_w_0().truncate().child(label))
@@ -374,7 +374,7 @@ pub(crate) fn rows(
                         .pl(px(10.))
                         .pr(px(32.))
                         .rounded(Radius::Lg.px())
-                        .when(highlighted && !disabled, |row| row.bg(c.tint))
+                        .when(highlighted && !disabled, |row| row.bg(c.surface_hover))
                         .when(disabled, |row| row.opacity(0.5))
                         .when(!disabled, |row| {
                             row.on_mouse_move(move |_, _, cx| {

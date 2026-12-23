@@ -43,9 +43,14 @@ Compose kit components and choose their public props. Add missing behavior or ap
 
 ## Shared assets
 
-`mise run gpui:assets` reads `vue/assets/css/radix-colors.css` and the installed `@dokedu/icons` package
-after `pnpm install --frozen-lockfile`. Commit the generated palette and icon snapshot so Cargo builds work
-without Node. `mise run gpui:assets:check` detects drift. Semantic token mapping lives in `crates/kit/src/theme.rs`.
+- `crates/theme` generates four semantic palettes in Rust from background, accent and contrast.
+  `set_theme` assigns a light/dark pair. `set_window_theme` overrides it for one window.
+  The selected background sets brightness independently of the appearance slot.
+- Cargo tests compare the generator against frozen Vue sRGB results. To update them, run
+  `node scripts/parity/theme.mjs /path/to/ui-themes > crates/theme/tests/vue.txt` from `gpui/`
+  with Playwright installed in the Vue checkout. Only fixture updates need a browser.
+- `mise run gpui:assets` reads the installed `@dokedu/icons` package after `pnpm install --frozen-lockfile`.
+  Commit the icon snapshot for native builds. `mise run gpui:assets:check` detects drift.
 
 For side-by-side captures, start the Vue kitchen with `mise run dev`, then run
 `cd gpui && scripts/parity/compare.sh light button` on macOS with Chrome installed.

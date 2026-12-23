@@ -323,8 +323,8 @@ fn look(c: &Colors, variant: Variant, tone: Tone) -> Look {
             let tone_text = if tone == Tone::Purple { t.text_strong } else { t.text };
             Look {
                 fill: Some(surface),
-                hover: Some(over(c.tint_subtle, surface)),
-                active: Some(over(c.tint, surface)),
+                hover: Some(c.surface_hover),
+                active: Some(c.surface_pressed),
                 // Dokedu's outline button has no open fill: a trigger whose menu is open keeps its surface
                 open: None,
                 text: tone_text,
@@ -344,9 +344,9 @@ fn look(c: &Colors, variant: Variant, tone: Tone) -> Look {
         Variant::Ghost => match tone {
             Tone::Neutral => Look {
                 fill: None,
-                hover: Some(c.tint),
-                active: Some(c.tint_strong),
-                open: Some(c.tint),
+                hover: Some(c.surface_hover),
+                active: Some(c.surface_pressed),
+                open: Some(c.surface_hover),
                 text: c.fg_subtle,
                 text_hover: c.fg_strong,
                 edge: false,
@@ -396,7 +396,8 @@ impl RenderOnce for Button {
         // Structure, like Dokedu's: a transparent root holds the label and slots; the fill, edge and shadow
         // sit on a surface layer behind them. Hover recolors the surface; pressing insets it by 1px while
         // the label stays put.
-        let c = colors(window, cx);
+        let c =
+            if self.variant == Variant::Outline { crate::theme::colors_at(window, cx, 2) } else { colors(window, cx) };
         let look = look(&c, self.variant, self.tone);
         let interactive = !self.disabled && !self.loading;
         let height = self.size.height();

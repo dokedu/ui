@@ -34,7 +34,7 @@ use crate::components::icon::Icon;
 use crate::components::listbox::{
     ConfirmHandler, Entry, KeyHandler, ListState, Pick, Trigger, options, panel, rows, step, typed_char,
 };
-use crate::theme::colors;
+
 use crate::tokens::Size;
 
 type ChangeHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
@@ -135,7 +135,7 @@ impl Layout for Select {
 
 impl RenderOnce for Select {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+        let c = crate::theme::colors_at(window, cx, 2);
         let typography = crate::typography(cx);
         let default_open = self.default_open;
         let state =

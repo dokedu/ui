@@ -54,7 +54,7 @@ where
     let (edge, ring) = if state.invalid {
         (Some(c.danger.ring), Some(c.danger.ring_subtle))
     } else if state.active && !state.disabled {
-        (Some(c.accent.solid), Some(c.accent.solid.opacity(0.2)))
+        (Some(c.focus), Some(c.focus_subtle))
     } else {
         (None, None)
     };
@@ -89,13 +89,13 @@ pub(crate) fn outline_surface(
     let edge = if state.invalid {
         Some(c.danger.ring)
     } else if state.active {
-        Some(c.accent.solid)
+        Some(c.focus)
     } else {
         selected.then_some(c.ring_strong)
     };
     let stronger = c.shadow_ring_strong;
-    let hovered = foundation::over(c.tint_subtle, c.layer[2]);
-    let pressed = foundation::over(c.tint, c.layer[2]);
+    let hovered = c.surface_hover;
+    let pressed = c.surface_pressed;
     gpui_kit::div()
         .id("surface")
         .absolute()
@@ -114,12 +114,7 @@ pub(crate) fn outline_surface(
                 .when(!state.disabled && edge.is_none(), |e| e.group_hover(group, move |s| s.border_color(stronger))),
         )
         .when(state.active, |s| {
-            s.child(halo(
-                radius,
-                1.,
-                2.,
-                if state.invalid { c.danger.ring_subtle } else { c.accent.solid.opacity(0.2) },
-            ))
+            s.child(halo(radius, 1., 2., if state.invalid { c.danger.ring_subtle } else { c.focus_subtle }))
         })
 }
 

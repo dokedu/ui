@@ -23,7 +23,7 @@ pub use gpui_kit::base::input::{InputEvent, InputState};
 
 use crate::components::field_frame::{FieldState, blur_on_outside, editor_style, field_frame};
 use crate::components::icon::{Icon, icon_svg};
-use crate::theme::colors;
+
 use crate::tokens::{Radius, Size};
 
 #[derive(IntoElement)]
@@ -107,7 +107,7 @@ impl Layout for Input {
 
 impl RenderOnce for Input {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+        let c = crate::theme::colors_at(window, cx, 2);
         let focused = self.state.read(cx).focus_handle(cx).is_focused(window);
         let disabled = self.disabled;
         self.state.update(cx, |state, cx| {

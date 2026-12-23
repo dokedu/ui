@@ -116,7 +116,7 @@ impl SettingsGroup {
 }
 impl RenderOnce for SettingsGroup {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(w, cx);
+        let c = crate::theme::colors_at(w, cx, 2);
         let has_header = self.header.is_some();
         let mut card = Surface::material(Material::Small).radius(Radius::Xl).w_full().children(self.header);
 

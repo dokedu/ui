@@ -1,4 +1,4 @@
-//! Swatches for documenting the color system: a semantic token or a raw scale step, drawn by the kit.
+//! Swatches for documenting the color system: semantic tokens, drawn by the kit.
 //!
 //! Apps name a color through a typed token and the kit paints it; no API returns the color itself, so a
 //! swatch can't become a way to read raw colors. It's meant for design docs like the kitchen's colors page,
@@ -7,85 +7,20 @@
 //! ```ignore
 //! Swatch::token(ColorToken::Layer(Layer::L1))                  // a 20px dot
 //! Swatch::token(ColorToken::Tone(ToneScale::Danger, ToneRole::Border))
-//! Swatch::step(Scale::Blue, 9).flex_1()                         // a 40px tile from the Radix scale
 //! ```
 
-use std::{rc::Rc, time::Duration};
+use std::time::Duration;
 
-use foundation::{Layout, LayoutStyle, LightDark, edge, halo};
+use foundation::{Layout, LayoutStyle, edge, halo};
 use gpui_kit::{
     AnyElement, App, ElementId, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled,
     Transformation, Window, base, div, prelude::*, px, svg,
 };
 
-use crate::components::hover::Hover;
 use crate::components::icon::Icon;
-use crate::palette::*;
+
 use crate::theme::{Colors, ToneColors, colors, scheme};
 use crate::tokens::{Easing, Layer, Material, Radius};
-
-/// A raw Radix scale. Components never use these directly; the colors page shows them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Scale {
-    Gray,
-    /// The transparent version of gray, behind the tints.
-    GrayAlpha,
-    Blue,
-    Purple,
-    Red,
-    Green,
-    Amber,
-    Orange,
-    Teal,
-}
-
-impl Scale {
-    pub const ALL: [Scale; 9] = [
-        Scale::Gray,
-        Scale::GrayAlpha,
-        Scale::Blue,
-        Scale::Purple,
-        Scale::Red,
-        Scale::Green,
-        Scale::Amber,
-        Scale::Orange,
-        Scale::Teal,
-    ];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Scale::Gray => "Gray",
-            Scale::GrayAlpha => "Gray alpha",
-            Scale::Blue => "Blue",
-            Scale::Purple => "Purple",
-            Scale::Red => "Red",
-            Scale::Green => "Green",
-            Scale::Amber => "Amber",
-            Scale::Orange => "Orange",
-            Scale::Teal => "Teal",
-        }
-    }
-
-    pub fn variable(self, step: u8) -> String {
-        let scale =
-            if self == Self::GrayAlpha { "gray-a".to_owned() } else { format!("{}-", self.name().to_lowercase()) };
-        format!("--radix-{scale}{step}")
-    }
-
-    fn steps(self) -> &'static [LightDark; 12] {
-        match self {
-            Scale::Gray => &GRAY,
-            Scale::GrayAlpha => &GRAY_A,
-            Scale::Blue => &BLUE,
-            Scale::Purple => &PURPLE,
-            Scale::Red => &RED,
-            Scale::Green => &GREEN,
-            Scale::Amber => &AMBER,
-            Scale::Orange => &ORANGE,
-            Scale::Teal => &TEAL,
-        }
-    }
-}
 
 /// A color family with the full set of tone tokens. A superset of `Tone`: accent and attention have tokens
 /// but aren't component tones.
@@ -184,7 +119,7 @@ enum Kind {
 }
 
 impl ColorToken {
-    fn resolve(self, c: &Colors, scheme: foundation::Scheme) -> (Hsla, Kind) {
+    fn resolve(self, c: &Colors) -> (Hsla, Kind) {
         use ColorToken::*;
         match self {
             Layer(layer) => (c.layer[layer as usize], Kind::Fill),
@@ -194,18 +129,9 @@ impl ColorToken {
             TintSubtleSolid => (c.tint_subtle_solid, Kind::Fill),
             TintSolid => (c.tint_solid, Kind::Fill),
             TintStrongSolid => (c.tint_strong_solid, Kind::Fill),
-            TintInverseSubtle | TintInverse | TintInverseStrong => {
-                let ink = match scheme {
-                    foundation::Scheme::Light => c.accent.on_solid,
-                    foundation::Scheme::Dark => c.overlay,
-                };
-                let alpha = match self {
-                    TintInverseSubtle => 0.05,
-                    TintInverse => 0.10,
-                    _ => 0.15,
-                };
-                (ink.alpha(alpha), Kind::Fill)
-            }
+            TintInverseSubtle => (c.inverse[0], Kind::Fill),
+            TintInverse => (c.inverse[1], Kind::Fill),
+            TintInverseStrong => (c.inverse[2], Kind::Fill),
             TextStrong => (c.fg_strong, Kind::Fill),
             Text => (c.fg, Kind::Fill),
             TextSubtle => (c.fg_subtle, Kind::Fill),
@@ -216,8 +142,8 @@ impl ColorToken {
             RingSubtle => (c.ring_subtle, Kind::Ring),
             Ring => (c.ring, Kind::Ring),
             RingStrong => (c.ring_strong, Kind::Ring),
-            RingFocus => (BLUE[8].resolve(scheme), Kind::Ring),
-            RingFocusSubtle => (BLUE_A[4].resolve(scheme), Kind::Ring),
+            RingFocus => (c.focus, Kind::Ring),
+            RingFocusSubtle => (c.focus_subtle, Kind::Ring),
             RingOffset => (c.layer[1], Kind::Fill),
             NeutralSubtle => (c.neutral_fill[0], Kind::Fill),
             Neutral => (c.neutral_fill[1], Kind::Fill),
@@ -245,8 +171,7 @@ impl ColorToken {
                     ToneRole::TextStrong => (t.text_strong, Kind::Fill),
                     ToneRole::OnSolid => (t.on_solid, Kind::Fill),
                     ToneRole::Border => (t.border, Kind::Border),
-                    // Steps 8 and 9 of the scale: one above the border, and the solid fill
-                    ToneRole::BorderStrong => (t.ring, Kind::Border),
+                    ToneRole::BorderStrong => (t.border_strong, Kind::Border),
                     ToneRole::RingSubtle => (t.ring_subtle, Kind::Ring),
                     ToneRole::Ring => (t.ring, Kind::Ring),
                     ToneRole::RingStrong => (t.solid, Kind::Ring),
@@ -262,7 +187,7 @@ impl ColorToken {
 #[derive(Clone, Copy)]
 enum Source {
     Token(ColorToken),
-    Step(Scale, usize),
+
     Edge(MaterialEdge, u8),
 }
 
@@ -293,15 +218,6 @@ impl Swatch {
     /// border, rings as a 2px ring.
     pub fn token(token: ColorToken) -> Self {
         Self { source: Source::Token(token), copied: false, settling: false, layout: LayoutStyle::default() }
-    }
-    /// A 40px tall tile showing step `1..=12` of a Radix scale. Give it a width or `flex_1`.
-    pub fn step(scale: Scale, step: u8) -> Self {
-        Self {
-            source: Source::Step(scale, usize::from(step.clamp(1, 12))),
-            copied: false,
-            settling: false,
-            layout: LayoutStyle::default(),
-        }
     }
     /// Shows a check over the swatch, after a click copied its name. It scales and fades in over 150ms.
     pub fn copied(mut self, copied: bool) -> Self {
@@ -370,7 +286,7 @@ impl RenderOnce for Swatch {
                 let (line, glow) = match edge {
                     MaterialEdge::Default => (c.shadow_ring, None),
                     MaterialEdge::Strong => (c.shadow_ring_strong, None),
-                    MaterialEdge::Focus => (c.accent.solid, Some(BLUE_A[4].resolve(scheme(window, cx)))),
+                    MaterialEdge::Focus => (c.focus, Some(c.focus_subtle)),
                     MaterialEdge::Danger => (c.danger.ring, Some(c.danger.ring_subtle)),
                 };
                 div()
@@ -384,44 +300,8 @@ impl RenderOnce for Swatch {
                     .when_some(glow.filter(|_| width > 0), |d, color| d.child(halo(radius, 1., width.into(), color)))
                     .into_any_element()
             }
-            Source::Step(scale, step) => {
-                let color = scale.steps()[step - 1].resolve(scheme(window, cx));
-                let radius = Radius::Md.px();
-                let check_id = ElementId::Name(SharedString::from(format!("swatch-check-{scale:?}-{step}")));
-                // The fill grows 8% and lifts on hover, like Dokedu's `hover:scale-108 hover:shadow-lg`
-                let fill = div()
-                    .id(ElementId::Name(SharedString::from(format!("swatch-{scale:?}-{step}"))))
-                    .absolute()
-                    .inset_0()
-                    .rounded(radius)
-                    .when(scale == Scale::GrayAlpha, |d| d.bg(c.layer[2]).child(checker(radius, 4., &c)))
-                    .child(
-                        div()
-                            .absolute()
-                            .inset_0()
-                            .rounded(radius)
-                            .bg(color)
-                            .shadow(vec![edge(1., c.ring_subtle.opacity(0.6))]),
-                    )
-                    .hover(|s| s.top(px(-1.6)).bottom(px(-1.6)).left(px(-1.6)).right(px(-1.6)));
-                let lift =
-                    div().absolute().inset_0().rounded(radius).opacity(0.).shadow(c.shadows(crate::tokens::Shadow::Lg));
-                div()
-                    .id(ElementId::Name(SharedString::from(format!("swatch-step-{scale:?}-{step}"))))
-                    .group("swatch-step")
-                    .relative()
-                    .flex_1()
-                    .h(px(40.))
-                    .min_w_0()
-                    .child(lift.group_hover("swatch-step", |s| s.opacity(1.)))
-                    .child(fill)
-                    .when(self.copied || self.settling, |d| {
-                        d.child(copied_check(check_id, self.copied, true, &c, window, cx))
-                    })
-                    .into_any_element()
-            }
             Source::Token(token) => {
-                let (color, kind) = token.resolve(&c, scheme(window, cx));
+                let (color, kind) = token.resolve(&c);
                 let radius = Radius::Full.px();
                 let dot = div().size(px(20.)).rounded(radius);
                 let dot = match kind {
@@ -456,78 +336,6 @@ impl RenderOnce for Swatch {
             }
         };
         self.layout.apply(div().flex().child(el))
-    }
-}
-
-type CopyHandler = Rc<dyn Fn(&u8, &mut Window, &mut App)>;
-
-/// A Radix scale as a strip of its 12 steps, like Dokedu's colors page. Each step is a
-/// button; `on_copy` gets the step number so the app can copy its name, and `copied` shows the check.
-///
-/// ```ignore
-/// ScaleStrip::new(Scale::Blue).copied(Some(9)).on_copy(|step, window, cx| { ... })
-/// ```
-#[derive(IntoElement)]
-pub struct ScaleStrip {
-    scale: Scale,
-    copied: Option<u8>,
-    settling: Option<u8>,
-    on_copy: Option<CopyHandler>,
-    layout: LayoutStyle,
-}
-
-impl ScaleStrip {
-    pub fn new(scale: Scale) -> Self {
-        Self { scale, copied: None, settling: None, on_copy: None, layout: LayoutStyle::default() }
-    }
-    /// The step copied last, whose check keeps fading out after `copied` clears.
-    pub fn settling(mut self, step: Option<u8>) -> Self {
-        self.settling = step;
-        self
-    }
-    /// The step showing a check, after it was copied.
-    pub fn copied(mut self, step: Option<u8>) -> Self {
-        self.copied = step;
-        self
-    }
-    pub fn on_copy(mut self, handler: impl Fn(&u8, &mut Window, &mut App) + 'static) -> Self {
-        self.on_copy = Some(Rc::new(handler));
-        self
-    }
-    /// A step's button id, `scale-<name>-<step>`, for tests.
-    pub fn step_id(scale: Scale, step: u8) -> ElementId {
-        ElementId::Name(SharedString::from(format!("scale-{}-{step}", scale.name().to_lowercase().replace(' ', "-"))))
-    }
-}
-
-impl Layout for ScaleStrip {
-    fn layout_style(&mut self) -> &mut LayoutStyle {
-        &mut self.layout
-    }
-}
-
-impl RenderOnce for ScaleStrip {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let steps = (1..=12u8).map(|step| {
-            let mut button = Hover::new(Self::step_id(self.scale, step))
-                .hoverable(false)
-                .pressable(false)
-                .radius(Radius::Md)
-                .flex_1()
-                .min_w_0()
-                .child(
-                    Swatch::step(self.scale, step)
-                        .copied(self.copied == Some(step))
-                        .settling(self.settling == Some(step))
-                        .flex_1()
-                        .min_w_0(),
-                );
-            if let Some(handler) = self.on_copy.clone() {
-                button = button.on_click(move |_, window, cx| handler(&step, window, cx));
-            }
-            button
-        });
-        self.layout.apply(div().flex().gap(px(6.)).children(steps))
     }
 }
 

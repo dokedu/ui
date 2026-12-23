@@ -30,7 +30,7 @@ use gpui_kit::base::{ElementExt as _, TestSupportExt as _};
 
 use crate::components::button::Button;
 use crate::components::overlay::{COLLISION_PADDING, EntryFade, ExitFade, Flip};
-use crate::theme::colors;
+
 use crate::tokens::{Material, Radius};
 
 /// The side of its trigger a floating panel opens on.
@@ -158,7 +158,7 @@ impl ParentElement for Popover {
 
 impl RenderOnce for Popover {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+        let c = crate::theme::colors_at(window, cx, 2);
         let typography = crate::typography(cx);
         let children = self.children;
         let width = self.width;
@@ -193,7 +193,7 @@ impl RenderOnce for Popover {
                 .body_text(typography)
                 .line_height(px(20.))
                 .text_color(c.fg)
-                .children(children)
+                .children(children.into_iter().map(|child| crate::scope::wrap(2, child)))
         };
         if exit.leaving() {
             let ghost = exit.ghost(panel(children));

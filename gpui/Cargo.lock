@@ -1516,9 +1516,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokedu-theme"
+version = "0.1.0"
+
+[[package]]
 name = "dokedu-ui"
 version = "0.1.0"
 dependencies = [
+ "dokedu-theme",
  "dokedu-ui-foundation",
  "gpui-kit",
  "jiff 0.2.46",

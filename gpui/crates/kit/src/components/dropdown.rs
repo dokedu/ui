@@ -22,7 +22,6 @@ pub use crate::components::menu::MenuItem;
 use crate::components::menu::{Entry, menu_panel};
 use crate::components::overlay::{EntryFade, ExitFade, Flip};
 use crate::components::popover::{Side, SideAlign, anchor};
-use crate::theme::colors;
 
 #[derive(IntoElement)]
 pub struct Dropdown {
@@ -83,7 +82,7 @@ impl Layout for Dropdown {
 
 impl RenderOnce for Dropdown {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+        let c = crate::theme::colors_at(window, cx, 2);
         let entries = self.entries;
         let part = |name: &'static str| ElementId::NamedChild(self.id.clone().into(), name.into());
         let menu_id = part("menu");

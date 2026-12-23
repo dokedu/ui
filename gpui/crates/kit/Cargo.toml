@@ -10,6 +10,7 @@ native-host = []
 
 [dependencies]
 gpui-kit.workspace = true
+dokedu-theme.workspace = true
 foundation.workspace = true
 jiff = "0.2"
 smallvec = "1"

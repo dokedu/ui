@@ -8,7 +8,8 @@ built on it owns the look; apps compose the kit.
 
 - `crates/foundation`: the foundation. Color math (OKLCH mixing, light/dark pairs), the `Space` scale, shadow
   builders, and the `Layout` trait. No components, no colors of its own.
-- `crates/kit`: the `dokedu-ui` crate. Radix scales (`palette.rs`, generated) mapped to
+- `crates/theme`: renderer-independent CIE LCH generation for four surface palettes. No dependencies.
+- `crates/kit`: the `dokedu-ui` crate. Cached per-window
   semantic tokens (`theme.rs`), public design vocabulary (`tokens.rs`), components (`components/`), icons and
   fonts (`assets/`, embedded by `build.rs`).
 - `apps/kitchen`: every component in every variant, size and state. It's an app, so it follows app rules.
@@ -29,7 +30,7 @@ built on it owns the look; apps compose the kit.
 - `scripts/fps.sh <slug> [debug|release]`: median frame time of a kitchen page, redrawing continuously off-screen.
   About 8.3ms is the 120Hz display floor. `KITCHEN_SCROLL_Y=<px>` starts a page scrolled, for screenshots.
 - `cargo test -p dokedu-ui --test components`: headless UI tests.
-- `./scripts/assets.sh`: sync the palette and icon snapshot from the web workspace.
+- `./scripts/assets.sh`: sync the icon snapshot from the web workspace.
 
 ## Rules for apps (and the kitchen)
 

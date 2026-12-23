@@ -37,7 +37,7 @@ use crate::components::icon::{Icon, icon_svg};
 use crate::components::listbox::{
     Entry, KeyHandler, ListState, Pick, SelectOption, Trigger, action_row, options, panel, rows, step,
 };
-use crate::theme::colors;
+
 use crate::tokens::Size;
 
 type ChangeHandler = Rc<dyn Fn(&Vec<SharedString>, &mut Window, &mut App)>;
@@ -249,7 +249,7 @@ impl Layout for Combobox {
 
 impl RenderOnce for Combobox {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+        let c = crate::theme::colors_at(window, cx, 2);
         let typography = crate::typography(cx);
         let default_open = self.default_open;
         let state =

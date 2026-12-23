@@ -290,7 +290,7 @@ fn menu_item(item: MenuItem, own: FocusHandle, menu: FocusHandle, dismiss: Dismi
         _ => t.text,
     };
     let highlight = match item.tone {
-        Tone::Neutral => c.tint,
+        Tone::Neutral => c.surface_hover,
         _ => t.subtle_hover,
     };
     let icon_color = if item.tone == Tone::Neutral { c.fg_subtle } else { text };

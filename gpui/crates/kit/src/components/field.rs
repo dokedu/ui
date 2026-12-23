@@ -17,7 +17,7 @@ use gpui_kit::{
 };
 
 use crate::components::wrapped_text::WrappedText;
-use crate::theme::colors;
+
 use crate::tokens::TextSize;
 
 /// The associated control supplies the label's identity and native activation behavior.
@@ -126,7 +126,7 @@ impl Layout for Field {
 
 impl RenderOnce for Field {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+        let c = crate::theme::colors_at(window, cx, 2);
         let mut root = div().flex().flex_col().w_full().min_w_0().gap(px(6.));
         if self.label.is_some() || self.description.is_some() {
             let mut heading = div().flex().flex_col().gap(px(2.));

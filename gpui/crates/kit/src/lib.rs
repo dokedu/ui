@@ -1,4 +1,4 @@
-//! Dokedu UI for GPUI, with Radix color scales mapped to semantic tokens,
+//! Dokedu UI for GPUI, with generated semantic colors,
 //! materials for raised surfaces, and components with shared `size`, `tone` and `variant` props.
 //!
 //! Apps compose screens from the components here and position them with [`Layout`]. They never set
@@ -33,7 +33,7 @@
 //! The color palette is private to the kit; components and apps use semantic tokens:
 //!
 //! ```compile_fail
-//! let _ = dokedu_ui::palette::BLUE;
+//! let _ = dokedu_ui::theme::Colors;
 //! ```
 //!
 //! A color page names tokens and lets the kit draw them. A `Swatch` can be placed:
@@ -42,7 +42,6 @@
 //! # use dokedu_ui::prelude::*;
 //! # use gpui_kit::px;
 //! let _ = Swatch::token(ColorToken::Primary).ml(Space::S2);
-//! let _ = Swatch::step(Scale::Blue, 9).w(px(40.));
 //! ```
 //!
 //! but not restyled, and a token never turns into a color an app could use:
@@ -61,7 +60,10 @@
 
 mod components;
 mod neutral;
-mod palette;
+
+mod scope;
+pub use dokedu_theme::{PRESETS, ThemeColors, ThemePair};
+pub use theme::{appearance_slot, set_theme, set_window_theme, theme_pair};
 mod theme;
 pub use neutral::Neutral;
 mod typography;

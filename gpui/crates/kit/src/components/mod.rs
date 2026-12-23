@@ -113,7 +113,7 @@ pub use select::{Select, SelectOption};
 pub use sidebar::{Sidebar, SidebarGroup, SidebarLink};
 pub use skeleton::Skeleton;
 pub use slider::{Slider, SliderEvent, SliderState, SliderValue};
-pub use swatch::{ColorToken, MaterialEdge, Scale, ScaleStrip, Swatch, ToneRole, ToneScale};
+pub use swatch::{ColorToken, MaterialEdge, Swatch, ToneRole, ToneScale};
 pub use switch::Switch;
 pub use tabs::{TabItem, Tabs, TabsVariant};
 pub use tags_input::TagsInput;

@@ -28,7 +28,6 @@ use gpui_kit::base::{ElementExt as _, TestSupportExt as _};
 
 use crate::components::menu::{Dismiss, Entry, MenuItem, menu_panel};
 use crate::components::overlay::{POP_IN, POP_OUT, presence};
-use crate::theme::colors;
 
 #[derive(IntoElement)]
 pub struct ContextMenu {
@@ -146,7 +145,7 @@ impl Render for MenuState {
 
 impl RenderOnce for ContextMenu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+        let c = crate::theme::colors_at(window, cx, 2);
         let state =
             window.use_keyed_state(ElementId::NamedChild(self.id.clone().into(), "state".into()), cx, |_, cx| {
                 MenuState {

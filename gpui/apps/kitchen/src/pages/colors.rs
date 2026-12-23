@@ -1,4 +1,4 @@
-//! The color system: Radix scales and the semantic tokens components use, after Dokedu's colors page.
+//! Live appearance assignments and semantic colors.
 
 use std::time::Duration;
 
@@ -13,10 +13,10 @@ use crate::scaffold::{Group, PageInfo, Section, page};
 
 pub const INFO: PageInfo = PageInfo {
     slug: "colors",
-    title: "Colors",
+    title: "Colors & themes",
     group: Group::Foundations,
-    description: "Radix scales with semantic tokens on top.",
-    build: |_, cx| cx.new(|_| ColorsPage { copied: None, last_copied: None, generation: 0 }).into(),
+    description: "Surfaces, text, borders and status colors adapt to the selected theme.",
+    build: |_, cx| cx.new(|_| ColorsPage { copied: None, last_copied: None, editor: None, generation: 0 }).into(),
 };
 
 /// The last copied swatch or row shows a check for a second, like Dokedu's `useClipboard({ copiedDuring: 1000 })`.
@@ -25,8 +25,125 @@ pub struct ColorsPage {
     /// The key copied last, whose check keeps fading out after `copied` clears.
     last_copied: Option<SharedString>,
     generation: usize,
+    editor: Option<Editor>,
 }
 
+use dokedu_ui::{PRESETS, SchemeChoice, ThemeColors, ThemePair, set_scheme, set_theme, theme_pair};
+
+struct Editor {
+    dark: bool,
+    fields: [Entity<InputState>; 2],
+    contrast: Entity<SliderState>,
+}
+fn parse_hex(value: &str) -> Option<u32> {
+    let value = value.trim();
+    let value = value.strip_prefix('#').unwrap_or(value);
+    if value.len() != 6 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    u32::from_str_radix(value, 16).ok()
+}
+fn slot(pair: ThemePair, dark: bool) -> ThemeColors {
+    if dark { pair.dark } else { pair.light }
+}
+fn assign(value: ThemeColors, dark: bool, cx: &mut App) {
+    let mut pair = theme_pair(cx);
+    if dark {
+        pair.dark = value
+    } else {
+        pair.light = value
+    }
+    set_theme(pair, cx);
+}
+impl ColorsPage {
+    fn edit(&mut self, dark: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let value = slot(theme_pair(cx), dark);
+        let fields = [value.background, value.accent].map(|rgb| {
+            let input = cx.new(|cx| InputState::new(window, cx).default_value(format!("#{rgb:06X}")));
+            cx.subscribe(&input, |this, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.apply(cx);
+                }
+            })
+            .detach();
+            input
+        });
+        let contrast = cx.new(|_| SliderState::new().step(1.).default_value(f32::from(value.contrast)));
+        cx.subscribe(&contrast, |this, _, event: &SliderEvent, cx| {
+            if matches!(event, SliderEvent::Change(_)) {
+                this.apply(cx);
+            }
+        })
+        .detach();
+        self.editor = Some(Editor { dark, fields, contrast });
+        set_scheme(if dark { SchemeChoice::Dark } else { SchemeChoice::Light }, cx);
+        cx.notify()
+    }
+    fn apply(&self, cx: &mut Context<Self>) {
+        let Some(editor) = &self.editor else { return };
+        let mut value = slot(theme_pair(cx), editor.dark);
+        let [bg, accent] = editor.fields.each_ref().map(|field| parse_hex(&field.read(cx).value()));
+        value.background = bg.unwrap_or(value.background);
+        value.accent = accent.unwrap_or(value.accent);
+        if let SliderValue::Single(n) = editor.contrast.read(cx).value() {
+            value.contrast = n.round() as u8;
+        }
+        assign(value, editor.dark, cx);
+        cx.notify()
+    }
+    fn settings(&self, cx: &Context<Self>) -> SettingsGroup {
+        let pair = theme_pair(cx);
+        let mut group = SettingsGroup::new();
+        for (dark, label, id, edit_id) in
+            [(false, "Light theme", "light-theme", "edit-light"), (true, "Dark theme", "dark-theme", "edit-dark")]
+        {
+            let selected = PRESETS.iter().find(|(_, p)| slot(*p, dark) == slot(pair, dark)).map(|(name, _)| *name);
+            let picker = Select::new(id)
+                .options(PRESETS.map(|(name, _)| SelectOption::new(name, name)))
+                .placeholder("Custom")
+                .value(selected)
+                .flex_1()
+                .on_change(cx.listener(move |this, v: &SharedString, _, cx| {
+                    if let Some((_, p)) = PRESETS.iter().find(|(name, _)| *name == v.as_ref()) {
+                        this.editor = None;
+                        assign(slot(*p, dark), dark, cx);
+                        cx.notify()
+                    }
+                }));
+            let editing = self.editor.as_ref().is_some_and(|e| e.dark == dark);
+            let edit = Button::new(edit_id, if editing { "Done" } else { "Edit" }).on_click(cx.listener(
+                move |this, _, w, cx| {
+                    if editing {
+                        this.editor = None;
+                        cx.notify()
+                    } else {
+                        this.edit(dark, w, cx)
+                    }
+                },
+            ));
+            group = group.child(SettingsRow::new(label).responsive(id).child(picker).child(edit));
+        }
+        if let Some(editor) = &self.editor {
+            let value = slot(pair, editor.dark);
+            for (field, title, id) in
+                [(&editor.fields[0], "Background", "theme-background"), (&editor.fields[1], "Accent", "theme-accent")]
+            {
+                let mut row = SettingsRow::new(title).responsive(id).control(Input::new(field));
+                if parse_hex(&field.read(cx).value()).is_none() {
+                    row = row.error("Enter six hex digits.")
+                }
+                group = group.child(row);
+            }
+            group = group.child(
+                SettingsRow::new("Contrast")
+                    .responsive("theme-contrast-row")
+                    .child(Slider::new("theme-contrast", &editor.contrast).accessibility_label("Contrast").flex_1())
+                    .child(Text::new(value.contrast.to_string())),
+            );
+        }
+        group
+    }
+}
 fn copy(page: &Entity<ColorsPage>, key: SharedString, text: String, cx: &mut App) {
     cx.write_to_clipboard(ClipboardItem::new_string(text));
     page.update(cx, |this, cx| {
@@ -196,41 +313,6 @@ fn groups() -> Vec<TokenGroup> {
     ]
 }
 
-fn scale_row(scale: Scale, page: &Entity<ColorsPage>, state: &ColorsPage) -> impl IntoElement + use<> {
-    let strip = |scale: Scale| {
-        let page = page.clone();
-        let step = |key: &Option<SharedString>| {
-            let key = key.as_deref()?;
-            (1..=12).find(|&n| key == scale.variable(n))
-        };
-        ScaleStrip::new(scale).copied(step(&state.copied)).settling(step(&state.last_copied)).on_copy(
-            move |&step, _, cx| {
-                let variable = scale.variable(step);
-                copy(&page, variable.clone().into(), variable, cx)
-            },
-        )
-    };
-    Stack::row()
-        .w_full()
-        .gap(Space::S4)
-        .align(Align::Start)
-        .child(
-            Stack::row()
-                .w(px(96.))
-                .h(px(40.))
-                .flex_shrink_0()
-                .child(Text::new(scale.name()).weight(Weight::Medium).color(Fg::Strong)),
-        )
-        .child(
-            Stack::column()
-                .gap(Space::S1_5)
-                .flex_1()
-                .min_w_0()
-                .child(strip(scale))
-                .children((scale == Scale::Gray).then(|| strip(Scale::GrayAlpha))),
-        )
-}
-
 fn token_row(
     token: ColorToken,
     utility: String,
@@ -270,17 +352,7 @@ impl Render for ColorsPage {
         let page_entity = cx.entity();
         let copied = self.copied.clone();
         let last_copied = self.last_copied.clone();
-        let mut sections =
-            vec![
-                Section::new("Scales").plain().child(
-                    Stack::column().gap(Space::S3).children(
-                        Scale::ALL
-                            .into_iter()
-                            .filter(|s| *s != Scale::GrayAlpha)
-                            .map(|scale| scale_row(scale, &page_entity, self)),
-                    ),
-                ),
-            ];
+        let mut sections = vec![Section::intro().child(self.settings(cx))];
         let compact = window.viewport_size().width < px(640.);
         for g in groups() {
             let quiet = g.quiet;

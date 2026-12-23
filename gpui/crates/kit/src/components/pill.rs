@@ -161,9 +161,11 @@ impl RenderOnce for Pill {
         });
 
         let indicator = Indicator::new(&self.id, self.animated, self.selected, self.items.len(), 0., window, cx);
+        let selected_colors = crate::theme::colors_at(window, cx, 3);
         let raised = || {
+            let c = &selected_colors;
             div().absolute().rounded(Radius::Lg.px()).bg(c.layer[3]).shadow(vec![
-                foundation::edge(1., c.shadow_ring),
+                foundation::edge(c.rim_width, c.shadow_ring),
                 drop_shadow(1., 1., c.shadow_layer),
                 drop_shadow(0.5, 1., c.shadow_layer),
             ])
@@ -189,7 +191,7 @@ impl RenderOnce for Pill {
             let selected = ix == self.selected;
             let disabled = !enabled[ix];
             let group = SharedString::from(format!("pill-{}-{ix}", self.id));
-            let text = if selected { c.fg_strong } else { c.fg_subtle };
+            let text = if selected { selected_colors.fg_strong } else { c.fg_subtle };
             let hover_text = c.fg_strong;
             let handler = on_change.clone();
             let focus = &handles[ix];

@@ -298,4 +298,45 @@ mod tests {
         .unwrap();
         kitchen.read_with(cx, |k, _| assert_eq!(k.current, "button"));
     }
+    #[gpui_kit::test]
+    fn theme_selection_and_live_editing_keep_slots_independent(cx: &mut TestAppContext) {
+        use dokedu_ui::{PRESETS, theme_pair};
+        let task = cx.update(|cx| {
+            dokedu_ui::init(cx);
+            let options = WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+                    point(px(0.), px(0.)),
+                    size(px(1280.), px(880.)),
+                ))),
+                ..Default::default()
+            };
+            gpui_kit::open_window(options, cx, |w, cx| cx.new(|cx| Kitchen::new(w, cx)))
+        });
+        cx.run_until_parked();
+        let (window, kitchen) = cx.foreground_executor().block_on(task).unwrap();
+        kitchen.update(cx, |k, cx| k.go_to("colors", cx));
+        for action in ["light-theme-trigger", "down", "enter", "edit-dark", "theme-contrast", "right", "edit-dark"] {
+            cx.update_window(window, |_, w, cx| {
+                w.render_frame(cx);
+                match action {
+                    "down" | "enter" | "right" => w.press(action, cx),
+                    "theme-contrast" => w.click(
+                        gpui_kit::ElementId::NamedChild(gpui_kit::ElementId::from(action).into(), "thumb".into()),
+                        cx,
+                    ),
+                    _ => w.click(action, cx),
+                }
+                w.render_frame(cx);
+            })
+            .unwrap();
+            cx.run_until_parked();
+            cx.executor().advance_clock(std::time::Duration::from_millis(250));
+        }
+        cx.update(|cx| {
+            let pair = theme_pair(cx);
+            assert_eq!(pair.light, PRESETS[1].1.light);
+            assert_eq!(pair.dark.background, PRESETS[0].1.dark.background);
+            assert_ne!(pair.dark.contrast, 50);
+        });
+    }
 }

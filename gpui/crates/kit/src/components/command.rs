@@ -9,7 +9,7 @@ use super::{
     wrapped_text::label,
 };
 use crate::typography::BodyText as _;
-use crate::{Material, Radius, Tone, theme::colors};
+use crate::{Material, Radius, Tone};
 use foundation::{Layout, LayoutStyle};
 use gpui_kit::{
     App, Context, ElementId, Entity, Focusable as _, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -214,7 +214,7 @@ impl RenderOnce for Command {
         let Some(motion) = modal_motion(&self.id, open, stack.nested, POP_IN, POP_OUT, window, cx) else {
             return root.child(dialog.open(false));
         };
-        let c = colors(window, cx);
+        let c = crate::theme::colors_at(window, cx, 2);
         input.update(cx, |s, cx| {
             s.set_editor_style(editor_style(&c));
             if s.presentation().placeholder() != &self.placeholder {

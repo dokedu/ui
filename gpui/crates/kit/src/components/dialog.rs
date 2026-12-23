@@ -30,7 +30,7 @@ use crate::components::button::{Button, Variant};
 use crate::components::icon::Icon;
 use crate::components::overlay::{FADE_IN, FADE_OUT, POP_IN, POP_OUT, presence, toward};
 use crate::components::wrapped_text::WrappedText;
-use crate::theme::{Colors, colors};
+use crate::theme::Colors;
 use crate::tokens::{Material, Radius, Size};
 
 type OpenChange = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
@@ -375,7 +375,7 @@ pub(crate) fn close_button(id: ElementId, on_open_change: Option<OpenChange>) ->
 
 impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = colors(window, cx);
+        let c = crate::theme::colors_at(window, cx, 2);
         let stacking = modal_stack(&self.id, self.open, window, cx);
         let close_focus = super::dialog::close_focus(&self.id, window, cx);
         let initial = self.initial_focus.or_else(|| self.closable.then(|| close_focus.clone()));
@@ -445,10 +445,10 @@ impl RenderOnce for Dialog {
             .pt(top)
             .pb(px(20.))
             .when(!has_footer, |d| d.rounded_b(radius))
-            .children(self.children);
+            .children(self.children.into_iter().map(|child| crate::scope::wrap(2, child)));
         popup = popup.child(body);
         if let Some(footer) = self.footer {
-            popup = popup.child(footer_bar(&c, self.footer_leading, footer).rounded_b(radius));
+            popup = popup.child(crate::scope::wrap(2, footer_bar(&c, self.footer_leading, footer).rounded_b(radius)));
         }
 
         let mut dialog = self

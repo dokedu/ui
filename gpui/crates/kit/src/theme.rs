@@ -1,9 +1,12 @@
 //! The kit's semantic colors, resolved per scheme. Components read these; apps never see a color.
 
-use foundation::{LightDark, Scheme, drop_shadow, halo, hex, mix_oklch};
+use foundation::{Scheme, drop_shadow, halo, hex};
 use gpui_kit::{App, BoxShadow, Div, Global, Hsla, Pixels, Window};
 
-use crate::palette::*;
+use dokedu_theme::ThemePair;
+fn to_gpui(value: dokedu_theme::Rgba) -> Hsla {
+    hex(u32::from_be_bytes(value))
+}
 use crate::tokens::{Material, Shadow, Tone};
 
 /// Which scheme the app uses. `System` follows the window's appearance.
@@ -17,6 +20,8 @@ pub enum SchemeChoice {
 
 pub(crate) struct ThemeState {
     choice: SchemeChoice,
+    default: Box<Generated>,
+    custom: std::collections::HashMap<gpui_kit::WindowId, Box<Generated>>,
     typography: crate::Typography,
     windows: std::collections::HashMap<gpui_kit::WindowId, Neutral>,
 }
@@ -26,11 +31,14 @@ impl Global for ThemeState {}
 pub(crate) fn install(cx: &mut App) {
     cx.set_global(ThemeState {
         choice: SchemeChoice::System,
+        default: Box::new(Generated::new(ThemePair::default())),
+        custom: Default::default(),
         typography: crate::Typography::default(),
         windows: Default::default(),
     });
     cx.on_window_closed(|cx, id| {
         cx.global_mut::<ThemeState>().windows.remove(&id);
+        cx.global_mut::<ThemeState>().custom.remove(&id);
     })
     .detach();
 }
@@ -57,8 +65,8 @@ pub fn scheme_choice(cx: &App) -> SchemeChoice {
     cx.global::<ThemeState>().choice
 }
 
-/// The scheme in effect for a window.
-pub fn scheme(window: &Window, cx: &App) -> Scheme {
+/// The selected appearance slot. The actual ink and surface direction come from its background.
+pub fn appearance_slot(window: &Window, cx: &App) -> Scheme {
     match cx.global::<ThemeState>().choice {
         SchemeChoice::System => Scheme::from_appearance(window.appearance()),
         SchemeChoice::Light => Scheme::Light,
@@ -66,14 +74,71 @@ pub fn scheme(window: &Window, cx: &App) -> Scheme {
     }
 }
 
-/// The resolved colors for a window. Kit components call this in `render`.
-pub(crate) fn colors(window: &Window, cx: &App) -> Colors {
-    window_neutral(window, cx).resolved(scheme(window, cx)).clone()
+struct Generated {
+    pair: ThemePair,
+    slots: [[Colors; 4]; 2],
+}
+impl Generated {
+    fn new(pair: ThemePair) -> Self {
+        Self { pair, slots: [pair.light, pair.dark].map(|theme| theme.generate().map(Colors::from)) }
+    }
 }
 
+/// Set a theme for all windows without an explicit profile. Generation happens only on change.
+pub fn set_theme(pair: ThemePair, cx: &mut App) {
+    if cx.global::<ThemeState>().default.pair != pair {
+        *cx.global_mut::<ThemeState>().default = Generated::new(pair);
+        cx.refresh_windows();
+    }
+}
+pub fn theme_pair(cx: &App) -> ThemePair {
+    cx.global::<ThemeState>().default.pair
+}
+
+/// Set a profile pair, or clear the override to follow the app again.
+pub fn set_window_theme(pair: Option<ThemePair>, window: &mut Window, cx: &mut App) {
+    let id = window.window_handle().window_id();
+    let state = cx.global_mut::<ThemeState>();
+    if state.custom.get(&id).map(|p| p.pair) == pair && !state.windows.contains_key(&id) {
+        return;
+    }
+    state.windows.remove(&id);
+    if let Some(pair) = pair {
+        state.custom.insert(id, Box::new(Generated::new(pair)));
+    } else {
+        state.custom.remove(&id);
+    }
+    window.refresh();
+}
+
+fn layers<'a>(w: &Window, cx: &'a App) -> &'a [Colors; 4] {
+    let state = cx.global::<ThemeState>();
+    let id = w.window_handle().window_id();
+    let slot = appearance_slot(w, cx);
+    if let Some(n) = state.windows.get(&id) {
+        return n.resolved(slot);
+    }
+    &state.custom.get(&id).unwrap_or(&state.default).slots[slot as usize]
+}
+
+pub fn scheme(w: &Window, cx: &App) -> Scheme {
+    if layers(w, cx)[0].dark { Scheme::Dark } else { Scheme::Light }
+}
+pub(crate) fn colors(window: &Window, cx: &App) -> Colors {
+    colors_at(window, cx, crate::scope::current(window))
+}
+pub(crate) fn colors_at(window: &Window, cx: &App, index: usize) -> Colors {
+    let mut value = layers(window, cx)[index].clone();
+    if window.scale_factor() >= 2. {
+        value.rim_width = 0.5;
+        value.shadow_ring = value.shadow_ring_thin;
+    }
+    value
+}
 #[derive(Clone)]
 #[allow(dead_code, reason = "tokens stay available to components as the kit grows")]
 pub(crate) struct ToneColors {
+    pub border_strong: Hsla,
     pub subtle: Hsla,
     pub subtle_hover: Hsla,
     pub subtle_active: Hsla,
@@ -87,28 +152,35 @@ pub(crate) struct ToneColors {
     pub ring: Hsla,
 }
 
-impl ToneColors {
-    fn from_scale(scale: &[LightDark; 12], on_solid: LightDark, scheme: Scheme) -> Self {
-        let step = |n: usize| scale[n - 1].resolve(scheme);
+impl From<dokedu_theme::ToneColors> for ToneColors {
+    fn from(p: dokedu_theme::ToneColors) -> Self {
         Self {
-            subtle: step(3),
-            subtle_hover: step(4),
-            subtle_active: step(5),
-            solid: step(9),
-            solid_strong: step(10),
-            text: step(11),
-            text_strong: step(12),
-            on_solid: on_solid.resolve(scheme),
-            border: step(7),
-            ring_subtle: step(7),
-            ring: step(8),
+            subtle: to_gpui(p.subtle),
+            subtle_hover: to_gpui(p.subtle_hover),
+            subtle_active: to_gpui(p.subtle_active),
+            solid: to_gpui(p.solid),
+            solid_strong: to_gpui(p.solid_strong),
+            text: to_gpui(p.text),
+            text_strong: to_gpui(p.text_strong),
+            on_solid: to_gpui(p.on_solid),
+            border: to_gpui(p.border),
+            ring_subtle: to_gpui(p.ring_subtle),
+            ring: to_gpui(p.ring),
+            border_strong: to_gpui(p.border_strong),
         }
     }
 }
-
 #[derive(Clone)]
 #[allow(dead_code, reason = "tokens stay available to components as the kit grows")]
 pub(crate) struct Colors {
+    pub dark: bool,
+    pub rim_width: f32,
+    pub shadow_ring_thin: Hsla,
+    pub inverse: [Hsla; 3],
+    pub focus: Hsla,
+    pub focus_subtle: Hsla,
+    pub surface_hover: Hsla,
+    pub surface_pressed: Hsla,
     pub layer: [Hsla; 4],
     pub tint_subtle: Hsla,
     pub tint: Hsla,
@@ -150,64 +222,56 @@ pub(crate) struct Colors {
     pub attention: ToneColors,
 }
 
-const WHITE: LightDark = LightDark::fixed(0xffffffff);
-
-impl Colors {
-    fn resolve(scheme: Scheme, n: Neutral) -> Self {
-        let scale = n.scale(scheme == Scheme::Dark);
-        let gray = |i: usize| scale.solid[i - 1];
-        let gray_a = |i: usize| scale.alpha[i - 1];
-        let pick = |light: Hsla, dark: Hsla| match scheme {
-            Scheme::Light => light,
-            Scheme::Dark => dark,
-        };
-        let mut blue = ToneColors::from_scale(&BLUE, WHITE, scheme);
-        if matches!(scheme, Scheme::Dark) {
-            blue.text = BLUE[9].resolve(scheme);
-        }
+impl From<dokedu_theme::Palette> for Colors {
+    fn from(p: dokedu_theme::Palette) -> Self {
         Self {
-            layer: [
-                pick(gray(2), gray(1)),
-                pick(gray(1), gray(2)),
-                pick(hex(0xffffffff), gray(3)),
-                pick(hex(0xffffffff), gray(5)),
-            ],
-            tint_subtle: gray_a(2),
-            tint: gray_a(3),
-            tint_strong: gray_a(4),
-            tint_subtle_solid: gray(3),
-            tint_solid: gray(4),
-            tint_strong_solid: gray(5),
-            fg_strong: gray(12),
-            fg: gray(12),
-            fg_subtle: gray(11),
-            fg_weak: gray(9),
-            border_subtle: gray(4),
-            border: gray(6),
-            ring_subtle: gray(6),
-            ring: gray(7),
-            ring_strong: gray(8),
-            primary: gray(12),
-            primary_strong: pick(mix_oklch(gray(12), gray(11), 0.35), gray(11)),
-            on_primary: gray(1),
-            accent: blue.clone(),
-            danger: ToneColors::from_scale(&RED, WHITE, scheme),
-            success: ToneColors::from_scale(&GREEN, WHITE, scheme),
-            warning: ToneColors::from_scale(&AMBER, LightDark::fixed(0x202020ff), scheme),
-            info: blue,
-            purple: ToneColors::from_scale(&PURPLE, WHITE, scheme),
-            overlay: hex(0x00000066),
-            shadow_layer: pick(hex(0x0000000a), hex(0x0000004d)),
-            shadow_ring: pick(gray(4), gray_a(4)),
-            shadow_ring_strong: gray(7),
-            border_strong: gray(7),
-            neutral_fill: [gray(6), gray(7), gray(8)],
-            danger_muted: mix_oklch(RED[10].resolve(scheme), gray(11), 0.4),
-            warning_muted: mix_oklch(AMBER[10].resolve(scheme), gray(11), 0.45),
-            attention: ToneColors::from_scale(&ORANGE, WHITE, scheme),
+            dark: p.dark,
+            rim_width: 1.,
+            layer: p.layer.map(to_gpui),
+            tint_subtle: to_gpui(p.tint_subtle),
+            tint: to_gpui(p.tint),
+            tint_strong: to_gpui(p.tint_strong),
+            tint_subtle_solid: to_gpui(p.tint_subtle_solid),
+            tint_solid: to_gpui(p.tint_solid),
+            tint_strong_solid: to_gpui(p.tint_strong_solid),
+            fg_strong: to_gpui(p.fg_strong),
+            fg: to_gpui(p.fg),
+            fg_subtle: to_gpui(p.fg_subtle),
+            fg_weak: to_gpui(p.fg_weak),
+            border_subtle: to_gpui(p.border_subtle),
+            border: to_gpui(p.border),
+            ring_subtle: to_gpui(p.ring_subtle),
+            ring: to_gpui(p.ring),
+            ring_strong: to_gpui(p.ring_strong),
+            primary: to_gpui(p.primary),
+            primary_strong: to_gpui(p.primary_strong),
+            on_primary: to_gpui(p.on_primary),
+            accent: p.accent.into(),
+            danger: p.danger.into(),
+            success: p.success.into(),
+            warning: p.warning.into(),
+            info: p.info.into(),
+            purple: p.purple.into(),
+            overlay: to_gpui(p.overlay),
+            shadow_layer: to_gpui(p.shadow_layer),
+            shadow_ring: to_gpui(p.shadow_ring),
+            shadow_ring_strong: to_gpui(p.shadow_ring_strong),
+            border_strong: to_gpui(p.border_strong),
+            neutral_fill: p.neutral_fill.map(to_gpui),
+            danger_muted: to_gpui(p.danger_muted),
+            warning_muted: to_gpui(p.warning_muted),
+            attention: p.attention.into(),
+            inverse: p.inverse.map(to_gpui),
+            focus: to_gpui(p.focus),
+            focus_subtle: to_gpui(p.focus_subtle),
+            surface_hover: to_gpui(p.surface_hover),
+            surface_pressed: to_gpui(p.surface_pressed),
+            shadow_ring_thin: to_gpui(p.shadow_ring_thin),
         }
     }
+}
 
+impl Colors {
     /// Colors for a tone. Neutral has no scale of its own, so it is assembled from grays.
     pub fn tone(&self, tone: Tone) -> ToneColors {
         match tone {
@@ -221,6 +285,7 @@ impl Colors {
                 text_strong: self.fg_strong,
                 on_solid: self.on_primary,
                 border: self.border,
+                border_strong: self.border_strong,
                 ring_subtle: self.ring_subtle,
                 ring: self.ring_strong,
             },
@@ -242,31 +307,47 @@ impl Colors {
         shadow.layers().iter().map(|&(y, blur)| drop_shadow(y, blur, self.shadow_layer)).collect()
     }
 
-    /// A raised surface's 1px edge: a ring just outside the element, with concentric corners. Add it as a
+    /// A raised surface's density-aware edge: a ring just outside the element, with concentric corners. Add it as a
     /// child of a `relative` element with corner radius `radius`.
     pub fn material_edge(&self, radius: Pixels, color: Option<Hsla>) -> Div {
-        halo(radius, 0., 1., color.unwrap_or(self.shadow_ring))
+        halo(radius, 0., if color.is_some() { 1. } else { self.rim_width }, color.unwrap_or(self.shadow_ring))
     }
 
     /// `material_edge` for an element whose corners differ, like a button inside a button group.
     pub fn material_edge_corners(&self, radii: gpui_kit::Corners<Pixels>, color: Option<Hsla>) -> Div {
-        foundation::halo_corners(radii, 0., 1., color.unwrap_or(self.shadow_ring))
+        foundation::halo_corners(
+            radii,
+            0.,
+            if color.is_some() { 1. } else { self.rim_width },
+            color.unwrap_or(self.shadow_ring),
+        )
     }
 }
 
 use crate::Neutral;
 impl Neutral {
     pub const ALL: [Self; 6] = [Self::Gray, Self::Blue, Self::Teal, Self::Violet, Self::Terracotta, Self::Slate];
-    fn resolved(self, scheme: Scheme) -> &'static Colors {
+    fn resolved(self, scheme: Scheme) -> &'static [Colors; 4] {
         use std::sync::OnceLock;
-        static CACHE: [[OnceLock<Colors>; 2]; Neutral::COUNT] =
+        static CACHE: [[OnceLock<Box<[Colors; 4]>>; 2]; Neutral::COUNT] =
             [const { [const { OnceLock::new() }; 2] }; Neutral::COUNT];
-        CACHE[self.slot()][scheme as usize].get_or_init(|| Colors::resolve(scheme, self))
+        CACHE[self.slot()][scheme as usize]
+            .get_or_init(|| Box::new(self.theme(scheme == Scheme::Dark).generate().map(Colors::from)))
     }
     /// Semantic tokens for native window compositing.
     #[cfg(feature = "native-host")]
     pub fn native(self, dark: bool) -> NativeColors {
-        let c = self.resolved(if dark { Scheme::Dark } else { Scheme::Light });
+        let c = &self.resolved(if dark { Scheme::Dark } else { Scheme::Light })[0];
+        NativeColors::from_colors(c)
+    }
+}
+#[cfg(feature = "native-host")]
+impl NativeColors {
+    /// Resolve a standalone profile once when it changes, before drawing host chrome.
+    pub fn from_theme(theme: dokedu_theme::ThemeColors) -> Self {
+        Self::from_colors(&Colors::from(theme.generate()[0]))
+    }
+    fn from_colors(c: &Colors) -> Self {
         NativeColors {
             page: c.layer[0],
             raised: c.layer[2],
@@ -301,7 +382,7 @@ pub struct NativeColors {
 pub fn set_window_neutral(value: Neutral, w: &mut Window, cx: &mut App) {
     let id = w.window_handle().window_id();
     let state = cx.global_mut::<ThemeState>();
-    if state.windows.get(&id).copied().unwrap_or_default() != value {
+    if state.custom.remove(&id).is_some() || state.windows.get(&id).copied() != Some(value) {
         state.windows.insert(id, value);
         w.refresh();
     }
@@ -313,6 +394,37 @@ pub fn window_neutral(w: &Window, cx: &App) -> Neutral {
 #[cfg(test)]
 mod palette_tests {
     use super::*;
+    #[test]
+    fn custom_windows_use_the_slot_but_follow_the_background_for_ink() {
+        use gpui_kit::{Empty, TestAppContext, px, size};
+        let mut cx = TestAppContext::single();
+        cx.update(|cx| {
+            install(cx);
+            set_scheme(SchemeChoice::Light, cx);
+        });
+        let pair = ThemePair::new(0x190c3b, 0xdbd1f2, 0xffd060);
+        let id = cx.open_window(size(px(100.), px(100.)), move |w, cx| {
+            set_window_theme(Some(pair), w, cx);
+            Empty
+        });
+        cx.run_until_parked();
+        id.update(&mut cx, |_, w, cx| {
+            assert_eq!(appearance_slot(w, cx), Scheme::Light);
+            assert_eq!(scheme(w, cx), Scheme::Dark);
+            assert_eq!(colors(w, cx).accent.solid, hex(0xffd060ff));
+            set_scheme(SchemeChoice::Dark, cx);
+            assert_eq!(scheme(w, cx), Scheme::Light);
+            assert_eq!(colors(w, cx).layer[0], hex(0xdbd1f2ff));
+            set_window_theme(None, w, cx);
+            assert_eq!(scheme(w, cx), Scheme::Dark);
+            set_window_theme(Some(pair), w, cx);
+            w.remove_window();
+        })
+        .unwrap();
+        cx.run_until_parked();
+        cx.update(|cx| assert!(cx.global::<ThemeState>().custom.is_empty()));
+        cx.quit();
+    }
     #[test]
     fn simultaneous_windows_keep_their_own_palette() {
         use gpui_kit::{Empty, TestAppContext, px, size};
@@ -331,7 +443,7 @@ mod palette_tests {
             window
                 .update(&mut cx, |_, w, cx| {
                     assert_eq!(window_neutral(w, cx), n);
-                    assert_eq!(colors(w, cx).layer, n.resolved(scheme(w, cx)).layer);
+                    assert_eq!(colors(w, cx).layer, n.resolved(appearance_slot(w, cx))[0].layer);
                     w.remove_window();
                 })
                 .unwrap();
@@ -341,25 +453,17 @@ mod palette_tests {
         cx.quit();
     }
     #[test]
-    fn overlays_preserve_the_profile_and_status_colors_are_independent() {
+    fn profile_tints_keep_independent_status_and_accent_seeds() {
         for scheme in [Scheme::Light, Scheme::Dark] {
-            let gray = Neutral::Gray.resolved(scheme);
+            let gray = &Neutral::Gray.resolved(scheme)[0];
             for n in Neutral::ALL.into_iter().chain((0..360).map(Neutral::Hue)) {
-                let c = n.resolved(scheme);
+                let c = &n.resolved(scheme)[0];
                 assert_eq!(gray.accent.solid, c.accent.solid);
                 assert_eq!(gray.danger.text, c.danger.text);
                 if n == Neutral::Gray {
                     continue;
                 }
                 assert_ne!(gray.layer[0], c.layer[0]);
-                let s = n.scale(scheme == Scheme::Dark);
-                for (target, overlay) in s.solid.into_iter().zip(s.alpha) {
-                    let actual: gpui_kit::Rgba = foundation::over(overlay, s.solid[0]).into();
-                    let expected: gpui_kit::Rgba = target.into();
-                    for d in [actual.r - expected.r, actual.g - expected.g, actual.b - expected.b] {
-                        assert!(d.abs() < 0.004);
-                    }
-                }
             }
         }
     }

@@ -1,5 +1,5 @@
 //! Headless tests for the foundations brought to parity with Dokedu: text leading, outlined
-//! surfaces taking layout space like a CSS border, scale strips and icon tiles that report copies, rows that
+//! surfaces taking layout space like a CSS border, icon tiles that report copies, rows that
 //! report hover, and the glyph list behind the icons page.
 
 use dokedu_ui::prelude::*;
@@ -11,7 +11,6 @@ use gpui_kit::{
 
 #[derive(Default)]
 struct Harness {
-    copied_steps: Vec<u8>,
     tile_clicks: usize,
     hovered: Option<bool>,
 }
@@ -39,10 +38,6 @@ impl Render for Harness {
                         .outlined()
                         .child(Stack::column().id("panel-content").h(px(10.))),
                 )
-                .child(ScaleStrip::new(Scale::Blue).w(px(480.)).on_copy(cx.listener(|this, step: &u8, _, cx| {
-                    this.copied_steps.push(*step);
-                    cx.notify();
-                })))
                 .child(Stack::row().child(
                     IconTile::new("tile-bell", Glyph::Icon(Icon::Bell)).selected(self.tile_clicks > 0).on_click(
                         cx.listener(|this, _, _, cx| {
@@ -121,24 +116,6 @@ fn outlined_surface_insets_content_like_a_border(cx: &mut TestAppContext) {
         assert_eq!(panel.size.height, px(12.), "10px of content plus a border on each side");
     })
     .unwrap();
-}
-
-#[gpui_kit::test]
-fn scale_strip_reports_the_clicked_step(cx: &mut TestAppContext) {
-    let (window, harness) = open(cx);
-    cx.update_window(window, |_, window, cx| {
-        window.render_frame(cx);
-        for step in 1..=12 {
-            assert!(window.try_find(ScaleStrip::step_id(Scale::Blue, step)).is_some(), "step {step} is a button");
-        }
-        let one = window.find(ScaleStrip::step_id(Scale::Blue, 1)).bounds();
-        let twelve = window.find(ScaleStrip::step_id(Scale::Blue, 12)).bounds();
-        assert_eq!(one.size.height, px(40.), "swatches are 40px tall");
-        assert_eq!(one.size.width, twelve.size.width, "steps share the width");
-        window.click(ScaleStrip::step_id(Scale::Blue, 9), cx);
-    })
-    .unwrap();
-    harness.read_with(cx, |h, _| assert_eq!(h.copied_steps, vec![9]));
 }
 
 #[gpui_kit::test]
@@ -224,10 +201,4 @@ fn gallery_search_ranks_names_aliases_and_normalized_keywords() {
     assert!(GalleryIcon::search("magnifying glass").iter().any(|i| i.name == "search"));
     assert!(GalleryIcon::search("no-such-icon-zzz").is_empty());
     assert_eq!(GalleryIcon::search("  ").len(), 2078);
-}
-
-#[test]
-fn scale_variables_use_dokedu_names() {
-    assert_eq!(Scale::GrayAlpha.variable(12), "--radix-gray-a12");
-    assert_eq!(Scale::Blue.variable(9), "--radix-blue-9");
 }
