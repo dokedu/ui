@@ -1,5 +1,9 @@
 <script setup lang="ts">
 const appearance = useKitchenTheme()
+const { preview, selected, quickOptions } = appearance
+function highlight(value?: string) {
+  preview.value = quickOptions.value.find((option) => `theme:${option.value}` === value)?.colors
+}
 const route = useRoute()
 const mobileOpen = ref(false)
 const searchOpen = ref(false)
@@ -37,7 +41,13 @@ useEventListener(
           <span class="hidden rounded-md bg-tint px-1.5 py-0.5 min-[380px]:block text-xs text-neutral-subtle">UI</span>
         </NuxtLink>
         <div class="flex items-center gap-2 sm:gap-4">
-          <d-command v-model:open="searchOpen" shortcut="mod+k" title="Search documentation">
+          <d-command
+            v-model:open="searchOpen"
+            shortcut="mod+k"
+            title="Search documentation and themes"
+            :dim="!preview"
+            @highlight="highlight"
+          >
             <template #trigger>
               <d-button spread aria-label="Search documentation" class="max-sm:size-8! max-sm:justify-center! sm:w-56">
                 <template #leading><d-icon-search /></template>
@@ -45,7 +55,7 @@ useEventListener(
                 <template #trailing><d-kbd :keys="['mod', 'k']" size="sm" class="max-sm:hidden!" /></template>
               </d-button>
             </template>
-            <d-command-input placeholder="Search components…" />
+            <d-command-input placeholder="Search components and themes…" />
             <d-command-list>
               <d-command-group v-for="group in groups" :key="group.title" :heading="group.title">
                 <d-command-item
@@ -56,8 +66,25 @@ useEventListener(
                   >{{ page.title }}</d-command-item
                 >
               </d-command-group>
+              <d-command-group heading="Change interface theme">
+                <d-command-item
+                  v-for="option in quickOptions"
+                  :key="option.value"
+                  :value="`theme:${option.value}`"
+                  :keywords="['themes', 'change interface theme', option.label]"
+                  @select="appearance.choose(option.value)"
+                >
+                  <span class="flex items-center gap-2.5">
+                    <k-theme-sample :colors="option.colors" />
+                    <span class="truncate">{{ option.label }}</span>
+                  </span>
+                  <template v-if="selected === option.value" #trailing
+                    ><d-icon-check class="size-4 text-neutral"
+                  /></template>
+                </d-command-item>
+              </d-command-group>
             </d-command-list>
-            <d-command-empty>No pages found.</d-command-empty>
+            <d-command-empty>No results found.</d-command-empty>
           </d-command>
           <k-theme-editor :appearance="appearance" />
           <d-drawer v-model:open="mobileOpen">

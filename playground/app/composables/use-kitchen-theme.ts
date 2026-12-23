@@ -81,7 +81,16 @@ export function useKitchenTheme() {
         ? (custom.value ?? defaultTheme.light)
         : resolve(prefs.value.choice, "light"),
   )
+  const preview = ref<ThemeColors>()
+  const selected = computed(() =>
+    prefs.value.choice === "custom" ? `saved:${prefs.value.selected}` : prefs.value.choice,
+  )
   watchEffect(() => {
+    // Previews change the rendered pair only. Keep both preference cookies intact.
+    if (preview.value) {
+      colors.value = { light: preview.value, dark: preview.value }
+      return
+    }
     const next = prefs.value.choice === "auto" ? "auto" : prefs.value.choice.startsWith("dark:") ? "dark" : "light"
     if (mode.value !== next) mode.value = next
     colors.value = prefs.value.choice === "auto" ? pair.value : { light: current.value, dark: current.value }
@@ -139,5 +148,19 @@ export function useKitchenTheme() {
     { value: "custom", label: "Custom", colors: custom.value ?? current.value },
   ])
   const systemOptions = (slot: Mode) => [...presets.filter((p) => p.mode === slot), ...customOptions.value]
-  return { prefs, custom, editing, choose, add, remove, canAdd, options, quickOptions, customOptions, systemOptions }
+  return {
+    preview,
+    selected,
+    prefs,
+    custom,
+    editing,
+    choose,
+    add,
+    remove,
+    canAdd,
+    options,
+    quickOptions,
+    customOptions,
+    systemOptions,
+  }
 }

@@ -22,12 +22,19 @@ import { commandKey } from "#/utils/command"
 
 defineOptions({ inheritAttrs: false })
 
-const { title = "Command palette", shortcut } = defineProps<{
+const {
+  title = "Command palette",
+  shortcut,
+  dim = true,
+} = defineProps<{
   /** Read by screen readers when the palette opens */
   title?: string
   /** Toggles the palette, e.g. "mod+k" or "/". Without a modifier it doesn't fire while typing in a field. */
   shortcut?: string
+  /** Disable dimming while previewing changes on the page. */
+  dim?: boolean
 }>()
+const emit = defineEmits<{ highlight: [value: string | undefined] }>()
 const open = defineModel<boolean>("open", { default: false })
 defineSlots<{ default?: () => unknown; trigger?: () => unknown }>()
 
@@ -43,7 +50,7 @@ let opener: HTMLElement | null = null
 watch(
   open,
   (isOpen) => {
-    if (!isOpen) return
+    if (!isOpen) return emit("highlight", undefined)
     search.value = ""
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
   },
@@ -85,8 +92,15 @@ onKeyStroke(
 
 const anyMatch = computed(() => [...matches.values()].some(Boolean))
 watch(anyMatch, (any) => {
-  if (!any && listbox.value) listbox.value.highlightedElement = null
+  if (!any && listbox.value) {
+    listbox.value.highlightedElement = null
+    emit("highlight", undefined)
+  }
 })
+function onHighlight(item: { ref: HTMLElement; value: unknown } | undefined) {
+  highlighted = item?.ref ?? null
+  if (open.value) emit("highlight", typeof item?.value === "string" ? item.value : undefined)
+}
 function keepHighlight() {
   if (listbox.value && highlighted?.isConnected && !highlighted.hasAttribute("data-disabled"))
     listbox.value.highlightedElement = highlighted
@@ -109,7 +123,8 @@ function onOpenAutoFocus() {
     </Slot>
     <DialogPortal>
       <DialogOverlay
-        class="fixed inset-0 z-60 bg-overlay motion-safe:data-[state=closed]:animate-fade-out motion-safe:data-[state=open]:animate-fade-in"
+        :class="dim && 'bg-overlay'"
+        class="fixed inset-0 z-60 motion-safe:data-[state=closed]:animate-fade-out motion-safe:data-[state=open]:animate-fade-in"
       />
       <DialogContent
         v-bind="{ ...$attrs, 'aria-describedby': undefined, 'data-nested': nested || undefined, 'data-command': '' }"
@@ -122,7 +137,7 @@ function onOpenAutoFocus() {
           ref="listbox"
           highlight-on-hover
           class="flex min-h-0 flex-1 flex-col"
-          @highlight="highlighted = $event?.ref ?? null"
+          @highlight="onHighlight"
           @leave="keepHighlight"
         >
           <slot />

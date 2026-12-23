@@ -1,8 +1,20 @@
 <script setup lang="ts">
 import { PopoverAnchor } from "reka-ui"
 const { appearance } = defineProps<{ appearance: ReturnType<typeof useKitchenTheme> }>()
-const { prefs, custom, editing, choose, add, remove, canAdd, options, quickOptions, customOptions, systemOptions } =
-  appearance
+const {
+  selected,
+  prefs,
+  custom,
+  editing,
+  choose,
+  add,
+  remove,
+  canAdd,
+  options,
+  quickOptions,
+  customOptions,
+  systemOptions,
+} = appearance
 const managing = ref(false)
 const triggerId = useId()
 function restoreFocus(event: Event) {
@@ -11,9 +23,6 @@ function restoreFocus(event: Event) {
     document.getElementById(triggerId)?.focus()
   }
 }
-const selected = computed(() =>
-  prefs.value.choice === "custom" ? `saved:${prefs.value.selected}` : prefs.value.choice,
-)
 // Reka caches the selected text. Refresh on rename, keeping focus when selection changes.
 const names = computed(() => JSON.stringify(prefs.value.custom.map((t) => t.name)))
 const confirming = ref(false)
