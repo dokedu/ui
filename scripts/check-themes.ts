@@ -150,6 +150,31 @@ async function midtoneOutline(page: Page) {
       outside - edge >= 6 && outside - edge <= 18 && inside - outside >= 3 && inside - outside <= 9,
       `midtone outline: panel ${outside}, edge ${edge}, fill ${inside}`,
     )
+    // Same lavender as the live comparison. Read the actual material and
+    // panel, so a change to utility bindings also fails the test.
+    for (const contrast of [42, 100]) {
+      const lavender = { ...colors, background: "#DBD1F2", contrast }
+      await style.evaluate((el, css) => {
+        el.textContent = ":root:root:root{" + css + "}"
+      }, themeStyles(lavender))
+      const [panel, control, selection] = await button.evaluate((el) => {
+        const material = getComputedStyle(el.querySelector(".material-default")!)
+        return [
+          getComputedStyle(el.closest(".bg-layer-1")!).backgroundColor,
+          material.backgroundColor,
+          material.getPropertyValue("--background-color-layer-3"),
+        ].map((value) => parseFloat(value.split("(")[1]!))
+      })
+      check(
+        panel! >= 94 && control! >= 96 && control! - panel! > 1.8 && selection! > control!,
+        `lavender at ${contrast}: ${panel}, ${control}, ${selection}`,
+      )
+      if (contrast === 42)
+        check(
+          Math.abs(panel! - 94.229) < 0.01 && Math.abs(control! - 96.492) < 0.01,
+          "lavender elevation at matched contrast",
+        )
+    }
   } finally {
     await style.evaluate((el) => el.remove())
     await original.evaluate((el: HTMLStyleElement) => {

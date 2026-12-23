@@ -120,13 +120,20 @@ function statusTokens(surface: Tone, white: boolean, depth: number, direction: n
 function surfaces(base: Tone, contrast: number) {
   const depth = surfaceDepth(contrast)
   const dark = base.l <= 50
-  const lift = clamp((92 - base.l) / 24, 1)
+  // Apply the full elevation until white is close enough to compress the
+  // stack. Reserve space above the panel for controls and selected items.
+  const room = 100 - base.l
   const linearDepth = (Math.min(contrast, 30) + Math.max(contrast - 30, 0) / 4) / 30
-  const panel = 1.04 * depth + lift * (8 * Math.max(0.45, linearDepth) - 1.04 * depth)
-  const control = panel + depth * (2.16 + 0.13 * lift)
+  const panel = Math.min(8 * Math.max(0.45, linearDepth), room * 0.62 * depth)
+  const control = Math.min(panel + depth * 2.29, room * 0.79)
+  // The neutral default already sits within three L* of white. Its
+  // controls can reach pure white without clipping any tint.
+  const neutral = !base.c && room < 3
   const offsets = dark
     ? [3.7 * depth, 8.17 * depth, 15.27 * depth]
-    : [panel, control, control + depth * (1.8 + 2 * lift)]
+    : neutral
+      ? [1.04 * depth, 3.2 * depth, 5 * depth]
+      : [panel, control, control + depth * 3.8]
   return [base, ...offsets.map((offset) => shift(base, offset, dark ? 0.5 * depth : 0))]
 }
 
