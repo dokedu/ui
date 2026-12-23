@@ -19,7 +19,10 @@ function walk(dir: string) {
     if (skip.has(name)) continue
     const path = join(dir, name)
     const file = relative(root, path)
-    if (name !== name.toLowerCase() && !allowedNames.has(name)) problems.push(`${file}: file names are lowercase`)
+    if (file === "gpui/target") continue
+    const cargoFile = file.startsWith("gpui/") && (name === "Cargo.toml" || name === "Cargo.lock")
+    if (!cargoFile && name !== name.toLowerCase() && !allowedNames.has(name))
+      problems.push(`${file}: file names are lowercase`)
     if (statSync(path).isDirectory()) {
       walk(path)
       continue

@@ -27,3 +27,32 @@ run = ["pnpm exec oxlint", "node scripts/lint-custom.ts"]
 
 [tasks."lint:fix"]
 run = "pnpm exec oxlint --fix"
+
+[tasks."gpui:dev"]
+description = "Open the native Dokedu UI kitchen"
+dir = "gpui"
+run = "cargo run --locked -p kitchen"
+
+[tasks."gpui:check"]
+description = "Check the GPUI workspace, behavior and design guardrails"
+dir = "gpui"
+run = "./scripts/check.sh"
+
+[tasks."gpui:build"]
+description = "Build the native kitchen"
+dir = "gpui"
+run = "cargo build --locked -p kitchen"
+
+[tasks."gpui:assets"]
+description = "Sync native colors and icons from the web workspace"
+dir = "gpui"
+run = "./scripts/assets.sh"
+
+[tasks."gpui:assets:check"]
+description = "Verify native colors and icons match the web workspace"
+dir = "gpui"
+run = "./scripts/assets.sh --check"
+
+[tasks."gpui:fmt"]
+dir = "gpui"
+run = "cargo fmt --all"

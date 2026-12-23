@@ -1,0 +1,58 @@
+use dokedu_ui::prelude::*;
+use gpui_kit::{AppContext as _, Context, IntoElement, ParentElement as _, Render, SharedString, Window, px};
+
+use crate::scaffold::{Group, PageInfo, Section, page};
+
+pub const INFO: PageInfo = PageInfo {
+    slug: "hover",
+    title: "Hover",
+    group: Group::Actions,
+    description: "A hover surface for custom rows and tiles.",
+    build: |_, cx| cx.new(|_| HoverPage { selected: "design" }).into(),
+};
+
+pub struct HoverPage {
+    selected: &'static str,
+}
+
+const TEAMS: [(&str, &str, usize); 3] =
+    [("design", "Design", 6), ("research", "Research", 3), ("support", "Support", 12)];
+
+impl Render for HoverPage {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let rows = Stack::column().w(px(288.)).children(TEAMS.map(|(key, name, members)| {
+            Hover::new(SharedString::from(format!("hover-{key}")))
+                .full_width()
+                .active(self.selected == key)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.selected = key;
+                    cx.notify();
+                }))
+                .child(
+                    Stack::row()
+                        .w_full()
+                        .gap(Space::S2)
+                        .px(Space::S2_5)
+                        .py(Space::S1_5)
+                        .child(Text::new(name).color(Fg::Strong).flex_1())
+                        .child(Text::new(members.to_string()).size(TextSize::Xs).color(Fg::Weak)),
+                )
+        }));
+        let sections = vec![
+            Section::example().child(rows),
+            Section::new("Radius").children([Icon::Inbox, Icon::Users, Icon::Settings].into_iter().enumerate().map(
+                |(ix, icon)| {
+                    Hover::new(SharedString::from(format!("hover-tile-{ix}"))).radius(Radius::Xl).child(
+                        Stack::row().w(px(64.)).h(px(64.)).justify(Justify::Center).child(icon.color(Fg::Subtle)),
+                    )
+                },
+            )),
+            Section::new("Backgrounds")
+                .child(Hover::new("hover-accent").tone(Tone::Info).label("Accent"))
+                .child(Hover::new("hover-danger").tone(Tone::Danger).label("Danger"))
+                .child(Hover::new("hover-inverse").on_primary().label("On primary"))
+                .child(Hover::new("hover-flat").pressable(false).label("Not pressable")),
+        ];
+        page(&INFO, sections, window, cx)
+    }
+}
