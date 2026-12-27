@@ -62,6 +62,7 @@ impl PillItem {
     }
 }
 
+pub(super) type MeasureItem = Rc<dyn Fn(usize, gpui_kit::Bounds<gpui_kit::Pixels>)>;
 pub(crate) type ChangeHandler = Rc<dyn Fn(&usize, &mut Window, &mut App)>;
 
 #[derive(IntoElement)]
@@ -70,6 +71,8 @@ pub struct Pill {
     items: Vec<PillItem>,
     selected: usize,
     animated: bool,
+    motion: Option<std::rc::Rc<dyn Fn()>>,
+    measure: Option<super::pill::MeasureItem>,
     size: Size,
     disabled: bool,
     select_on_focus: bool,
@@ -78,12 +81,19 @@ pub struct Pill {
 }
 
 impl Pill {
+    pub(super) fn host_callbacks(mut self, motion: Option<Rc<dyn Fn()>>, measure: Option<MeasureItem>) -> Self {
+        self.motion = motion;
+        self.measure = measure;
+        self
+    }
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             items: Vec::new(),
             selected: 0,
             animated: true,
+            motion: None,
+            measure: None,
             size: Size::Md,
             disabled: false,
             select_on_focus: false,
@@ -161,6 +171,11 @@ impl RenderOnce for Pill {
         });
 
         let indicator = Indicator::new(&self.id, self.animated, self.selected, self.items.len(), 0., window, cx);
+        if indicator.running
+            && let Some(request) = &self.motion
+        {
+            request();
+        }
         let selected_colors = crate::theme::colors_at(window, cx, 3);
         let raised = || {
             let c = &selected_colors;
@@ -247,6 +262,10 @@ impl RenderOnce for Pill {
             if show_ring {
                 button = button.child(halo(Radius::Lg.px(), 0., 2., c.ring_strong));
             }
+            if let Some(measure) = self.measure.clone() {
+                use gpui_kit::base::ElementExt as _;
+                button = button.on_prepaint(move |bounds, _, _| measure(ix, bounds));
+            }
             track = track.child(indicator.measure(ix, button));
         }
         self.layout.apply(track)
@@ -256,6 +275,7 @@ impl RenderOnce for Pill {
 /// Measure actual laid-out widths, including custom labels and icons. Keep the indicator
 /// behind the entire row so it never covers a label while moving to the left.
 pub(super) struct Indicator {
+    running: bool,
     widths: Option<Rc<std::cell::RefCell<Vec<f32>>>>,
     pub bounds: Option<(gpui_kit::Pixels, gpui_kit::Pixels)>,
 }
@@ -271,7 +291,7 @@ impl Indicator {
         cx: &mut App,
     ) -> Self {
         if !animated || cx.reduce_motion() || selected >= count {
-            return Self { widths: None, bounds: None };
+            return Self { widths: None, bounds: None, running: false };
         }
         let key = |key: &'static str| ElementId::NamedChild(id.clone().into(), key.into());
         let widths = window
@@ -279,21 +299,24 @@ impl Indicator {
             .read(cx)
             .clone();
         widths.borrow_mut().resize(count, 0.);
+        let mut running = false;
         let bounds = indicator_bounds(&widths.borrow(), selected, gap).map(|(left, width)| {
-            let mut slide =
-                |name, value| {
-                    px(base::transition(
+            let mut slide = |name, value| {
+                let sample =
+                    base::transition_with_status(
                         key(name),
                         value,
                         base::Transition::new(std::time::Duration::from_millis(200))
                             .easing(base::Easing::CubicBezier { x1: 0.23, y1: 1., x2: 0.32, y2: 1. }),
                         window,
                         cx,
-                    ))
-                };
+                    );
+                running |= matches!(sample.status, base::MotionStatus::Running | base::MotionStatus::Delayed);
+                px(sample.value)
+            };
             (slide("indicator-left", left), slide("indicator-width", width))
         });
-        Self { widths: Some(widths), bounds }
+        Self { widths: Some(widths), bounds, running }
     }
 
     pub fn measure(&self, index: usize, item: impl IntoElement + ParentElement + 'static) -> gpui_kit::AnyElement {

@@ -25,6 +25,8 @@ pub struct Segmented {
     items: Vec<SegmentedItem>,
     selected: usize,
     animated: bool,
+    motion: Option<std::rc::Rc<dyn Fn()>>,
+    measure: Option<super::pill::MeasureItem>,
     size: Size,
     disabled: bool,
     on_change: Option<ChangeHandler>,
@@ -38,6 +40,8 @@ impl Segmented {
             items: Vec::new(),
             selected: 0,
             animated: true,
+            motion: None,
+            measure: None,
             size: Size::Md,
             disabled: false,
             on_change: None,
@@ -51,6 +55,16 @@ impl Segmented {
     /// Slide the selection between items. Reduced motion always switches immediately.
     pub fn animated(mut self, animated: bool) -> Self {
         self.animated = animated;
+        self
+    }
+    /// Request another frame from the native host only while the indicator moves.
+    pub fn on_animation_frame(mut self, request: impl Fn() + 'static) -> Self {
+        self.motion = Some(std::rc::Rc::new(request));
+        self
+    }
+    /// Mirror the actual button bounds for native input and accessibility.
+    pub fn on_item_bounds(mut self, measure: impl Fn(usize, gpui_kit::Bounds<gpui_kit::Pixels>) + 'static) -> Self {
+        self.measure = Some(std::rc::Rc::new(measure));
         self
     }
     pub fn selected(mut self, index: usize) -> Self {
@@ -85,6 +99,7 @@ impl RenderOnce for Segmented {
             .items(self.items)
             .selected(self.selected)
             .animated(self.animated)
+            .host_callbacks(self.motion, self.measure)
             .size(self.size)
             .disabled(self.disabled)
             .on_change_rc(self.on_change);
