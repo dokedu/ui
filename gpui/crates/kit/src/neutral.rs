@@ -41,15 +41,51 @@ impl Neutral {
         let gray = foundation::hex(if dark { 0x909090ff } else { 0x828282ff });
         self.tint().map_or(gray, |(h, c)| foundation::retint(gray, h, c * 1.24))
     }
+    pub const DEFAULT_STRENGTH: u8 = 20;
     // Preserve Fold's existing hue choices as background seeds only.
     pub fn theme(self, dark: bool) -> dokedu_theme::ThemeColors {
+        self.tinted_theme(dark, Self::DEFAULT_STRENGTH)
+    }
+    /// Scale only the background seed. Near white and black, make room for
+    /// stronger chroma before gamut mapping or the upper range looks identical.
+    pub fn tinted_theme(self, dark: bool, strength: u8) -> dokedu_theme::ThemeColors {
         let defaults = dokedu_theme::ThemePair::default();
         let mut theme = if dark { defaults.dark } else { defaults.light };
+        if strength == 0 {
+            return theme;
+        }
         if let Some((h, c)) = self.tint() {
-            let base = foundation::hex(theme.background << 8 | 255);
-            let rgb: gpui_kit::Rgba = foundation::retint(base, h, c * if dark { 0.08 } else { 0.1 }).into();
+            let mut base = foundation::hex(theme.background << 8 | 255);
+            let amount = f32::from(strength.min(100)) / 100.;
+            let extra = ((amount - 0.2) / 0.8).max(0.);
+            base.l += extra * if dark { 0.095 } else { -0.135 };
+            let rgb: gpui_kit::Rgba =
+                foundation::retint(base, h, c * if dark { 0.08 } else { 0.1 } * (amount / 0.2)).into();
             theme.background = u32::from_be_bytes([0., rgb.r, rgb.g, rgb.b].map(|v| (v * 255.).round() as u8));
         }
         theme
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn strength_preserves_hue_family_and_brightness() {
+        for dark in [false, true] {
+            let gray = Neutral::Gray.theme(dark);
+            for n in Neutral::ALL.into_iter().skip(1).chain((0..360).map(Neutral::Hue)) {
+                assert_eq!(n.tinted_theme(dark, 0), gray);
+                assert_eq!(n.tinted_theme(dark, 20), n.theme(dark));
+                let strong = n.tinted_theme(dark, 100);
+                assert_eq!(strong.accent, gray.accent);
+                assert_eq!(strong.generate()[0].dark, dark);
+                let spread = |color: u32| {
+                    let [_, r, g, b] = color.to_be_bytes();
+                    r.max(g).max(b) - r.min(g).min(b)
+                };
+                assert!(spread(strong.background) > spread(n.theme(dark).background), "{n:?} {dark}");
+            }
+        }
     }
 }

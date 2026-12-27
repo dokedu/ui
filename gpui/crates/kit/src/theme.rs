@@ -23,7 +23,7 @@ pub(crate) struct ThemeState {
     default: Box<Generated>,
     custom: std::collections::HashMap<gpui_kit::WindowId, Box<Generated>>,
     typography: crate::Typography,
-    windows: std::collections::HashMap<gpui_kit::WindowId, Neutral>,
+    windows: std::collections::HashMap<gpui_kit::WindowId, (Neutral, u8)>,
 }
 
 impl Global for ThemeState {}
@@ -115,7 +115,7 @@ fn layers<'a>(w: &Window, cx: &'a App) -> &'a [Colors; 4] {
     let state = cx.global::<ThemeState>();
     let id = w.window_handle().window_id();
     let slot = appearance_slot(w, cx);
-    if let Some(n) = state.windows.get(&id) {
+    if let Some(&(n, Neutral::DEFAULT_STRENGTH)) = state.windows.get(&id) {
         return n.resolved(slot);
     }
     &state.custom.get(&id).unwrap_or(&state.default).slots[slot as usize]
@@ -382,15 +382,27 @@ pub struct NativeColors {
 }
 
 pub fn set_window_neutral(value: Neutral, w: &mut Window, cx: &mut App) {
+    set_window_tint(value, Neutral::DEFAULT_STRENGTH, w, cx)
+}
+/// Cache non-default strengths only for the lifetime of the window.
+pub fn set_window_tint(value: Neutral, strength: u8, w: &mut Window, cx: &mut App) {
     let id = w.window_handle().window_id();
     let state = cx.global_mut::<ThemeState>();
-    if state.custom.remove(&id).is_some() || state.windows.get(&id).copied() != Some(value) {
-        state.windows.insert(id, value);
-        w.refresh();
+    let strength = strength.min(100);
+    if state.windows.get(&id) == Some(&(value, strength)) {
+        return;
     }
+    state.windows.insert(id, (value, strength));
+    if strength == Neutral::DEFAULT_STRENGTH {
+        state.custom.remove(&id);
+    } else {
+        let pair = ThemePair { light: value.tinted_theme(false, strength), dark: value.tinted_theme(true, strength) };
+        state.custom.insert(id, Box::new(Generated::new(pair)));
+    }
+    w.refresh();
 }
 pub fn window_neutral(w: &Window, cx: &App) -> Neutral {
-    cx.global::<ThemeState>().windows.get(&w.window_handle().window_id()).copied().unwrap_or_default()
+    cx.global::<ThemeState>().windows.get(&w.window_handle().window_id()).map(|v| v.0).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -445,7 +457,13 @@ mod palette_tests {
             window
                 .update(&mut cx, |_, w, cx| {
                     assert_eq!(window_neutral(w, cx), n);
-                    assert_eq!(colors(w, cx).layer, n.resolved(appearance_slot(w, cx))[0].layer);
+                    let base = colors(w, cx).layer;
+                    assert_eq!(base, n.resolved(appearance_slot(w, cx))[0].layer);
+                    set_window_tint(n, 85, w, cx);
+                    assert_ne!(base, colors(w, cx).layer);
+                    assert_eq!(window_neutral(w, cx), n);
+                    set_window_neutral(n, w, cx);
+                    assert_eq!(base, colors(w, cx).layer);
                     w.remove_window();
                 })
                 .unwrap();

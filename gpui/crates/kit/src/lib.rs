@@ -69,7 +69,7 @@ pub use neutral::Neutral;
 mod typography;
 #[cfg(feature = "native-host")]
 pub use theme::NativeColors;
-pub use theme::{set_typography, set_window_neutral, typography, window_neutral};
+pub use theme::{set_typography, set_window_neutral, set_window_tint, typography, window_neutral};
 pub use typography::{BodySize, Typography, UiFont};
 pub mod tokens;
 

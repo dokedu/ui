@@ -376,17 +376,28 @@ impl Swatch {
     /// Hue spectrum for hosts that supply native slider input. The thumb
     /// spans the full measured width, with 0° at the left and 359° at right.
     pub fn spectrum(hue: Option<u16>, focused: bool) -> impl IntoElement {
-        Spectrum(hue, focused)
+        Spectrum(hue, focused, None)
+    }
+    /// A preview gradient from neutral to the full family color, sharing the hue slider thumb.
+    pub fn tint_strength(n: crate::Neutral, strength: u8, focused: bool) -> impl IntoElement {
+        Spectrum(n.hue(), focused, Some((n, strength.min(100))))
     }
 }
 #[derive(IntoElement)]
-struct Spectrum(Option<u16>, bool);
+struct Spectrum(Option<u16>, bool, Option<(crate::Neutral, u8)>);
 impl RenderOnce for Spectrum {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         use gpui_kit::{linear_color_stop, linear_gradient, relative};
         let c = colors(w, cx);
         let dark = scheme(w, cx) == foundation::Scheme::Dark;
-        let at = |h| crate::Neutral::Hue(h).preview(dark);
+        let at = |h| match self.2 {
+            Some((n, _)) => {
+                foundation::mix_oklch(crate::Neutral::Gray.preview(dark), n.preview(dark), f32::from(h) / 360.)
+            }
+            None => crate::Neutral::Hue(h).preview(dark),
+        };
+        let position =
+            self.0.map(|h| self.2.map_or(f32::from(h % 360) / 359., |(_, strength)| f32::from(strength) / 100.));
         let track = div().flex().w_full().h(px(8.)).children((0..12).map(|i| {
             div()
                 .flex_1()
@@ -395,18 +406,18 @@ impl RenderOnce for Spectrum {
                 .when(i == 11, |el| el.rounded_r(px(4.)))
                 .bg(linear_gradient(90., linear_color_stop(at(i * 30), 0.), linear_color_stop(at((i + 1) * 30), 1.)))
         }));
-        div().relative().flex().items_center().w_full().h(px(32.)).child(track).when_some(self.0, |el, h| {
+        div().relative().flex().items_center().w_full().h(px(32.)).child(track).when_some(position, |el, fraction| {
             el.child(
                 div()
                     .absolute()
-                    .left(relative(f32::from(h % 360) / 359.))
+                    .left(relative(fraction))
                     .ml(px(-8.))
                     .top(px(8.))
                     .size(px(16.))
                     .rounded_full()
                     .shadow(c.material_shadows(Material::Small))
                     .bg(c.preview_ink)
-                    .child(div().absolute().inset(px(2.)).rounded_full().bg(at(h)))
+                    .child(div().absolute().inset(px(2.)).rounded_full().bg(at((fraction * 359.).round() as u16)))
                     .when(self.1, |el| el.child(halo(px(8.), 2., 1.5, c.focus))),
             )
         })
