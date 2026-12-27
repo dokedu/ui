@@ -1,0 +1,13 @@
+[package]
+name = "violations"
+description = "Deliberate guardrail violations. `scripts/check-guardrails.sh` asserts that Clippy rejects each one."
+edition.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[dependencies]
+gpui-kit.workspace = true
+dokedu-ui.workspace = true
+
+[lints]
+workspace = true

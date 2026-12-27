@@ -37,6 +37,9 @@ jobs:
       - name: Check the version is 2.0.0 or above
         run: node scripts/check-version.ts
 
+      - name: Verify native palette and icons
+        run: mise run gpui:assets:check
+
       - name: Format
         run: mise run fmt:check
 
