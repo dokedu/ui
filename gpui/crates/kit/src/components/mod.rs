@@ -59,6 +59,7 @@ pub(crate) mod switch;
 pub(crate) mod tabs;
 pub(crate) mod tags_input;
 pub(crate) mod textarea;
+pub(crate) mod tint_dial;
 pub(crate) mod toast;
 pub(crate) mod toggle;
 pub(crate) mod tone_icon;
