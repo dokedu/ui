@@ -329,12 +329,26 @@ impl Colors {
 use crate::Neutral;
 impl Neutral {
     pub const ALL: [Self; 6] = [Self::Gray, Self::Blue, Self::Teal, Self::Violet, Self::Terracotta, Self::Slate];
+    fn tint_layers(self, dark: bool, strength: u8) -> [Colors; 4] {
+        let (theme, seed) = self.tint_seed(dark, strength);
+        let Some(rgb) = seed else { return theme.generate().map(Colors::from) };
+        let (tokens, layers) = theme.generate_srgb([rgb.r, rgb.g, rgb.b]);
+        let layer = layers.map(|[r, g, b]| gpui_kit::Rgba { r, g, b, a: 1. }.into());
+        tokens.map(|p| Colors { layer, ..Colors::from(p) })
+    }
+    #[cfg(feature = "native-host")]
+    pub fn native_tint(self, dark: bool, strength: u8) -> NativeColors {
+        if strength == Self::DEFAULT_STRENGTH {
+            return self.native(dark);
+        }
+        NativeColors::from_colors(&self.tint_layers(dark, strength)[0])
+    }
     fn resolved(self, scheme: Scheme) -> &'static [Colors; 4] {
         use std::sync::OnceLock;
         static CACHE: [[OnceLock<Box<[Colors; 4]>>; 2]; Neutral::COUNT] =
             [const { [const { OnceLock::new() }; 2] }; Neutral::COUNT];
         CACHE[self.slot()][scheme as usize]
-            .get_or_init(|| Box::new(self.theme(scheme == Scheme::Dark).generate().map(Colors::from)))
+            .get_or_init(|| Box::new(self.tint_layers(scheme == Scheme::Dark, Self::DEFAULT_STRENGTH)))
     }
     /// Semantic tokens for native window compositing.
     #[cfg(feature = "native-host")]
@@ -397,7 +411,10 @@ pub fn set_window_tint(value: Neutral, strength: u8, w: &mut Window, cx: &mut Ap
         state.custom.remove(&id);
     } else {
         let pair = ThemePair { light: value.tinted_theme(false, strength), dark: value.tinted_theme(true, strength) };
-        state.custom.insert(id, Box::new(Generated::new(pair)));
+        state.custom.insert(
+            id,
+            Box::new(Generated { pair, slots: [false, true].map(|dark| value.tint_layers(dark, strength)) }),
+        );
     }
     w.refresh();
 }
@@ -408,6 +425,27 @@ pub fn window_neutral(w: &Window, cx: &App) -> Neutral {
 #[cfg(test)]
 mod palette_tests {
     use super::*;
+    #[test]
+    fn hue_sweep_keeps_sub_byte_layer_changes() {
+        for dark in [false, true] {
+            let mut last = Neutral::Hue(359).tint_layers(dark, 48)[0].layer[0];
+            let mut previous: gpui_kit::Rgba = Neutral::Hue(359).preview(dark).into();
+            for h in 0..360 {
+                let n = Neutral::Hue(h);
+                let current = n.tint_layers(dark, 48)[0].layer[0];
+                assert_ne!(last, current, "stalled at {h} dark={dark}");
+                let rgb: gpui_kit::Rgba = current.into();
+                let packed = u32::from_be_bytes([0., rgb.r, rgb.g, rgb.b].map(|v| (v * 255.).round() as u8));
+                assert_eq!(packed, n.tinted_theme(dark, 48).background);
+                let next: gpui_kit::Rgba = n.preview(dark).into();
+                for d in [next.r - previous.r, next.g - previous.g, next.b - previous.b] {
+                    assert!(d.abs() * 255. < 6., "{h} {d}");
+                }
+                last = current;
+                previous = next;
+            }
+        }
+    }
     #[test]
     fn custom_windows_use_the_slot_but_follow_the_background_for_ink() {
         use gpui_kit::{Empty, TestAppContext, px, size};

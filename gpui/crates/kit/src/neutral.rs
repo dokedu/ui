@@ -39,6 +39,13 @@ impl Neutral {
     // Show the seed at full strength, independently of subdued text tokens.
     pub(crate) fn preview(self, dark: bool) -> Color {
         let gray = foundation::hex(if dark { 0x909090ff } else { 0x828282ff });
+        if let Self::Hue(h) = self {
+            // Interpolate the same display colors as the spectrum. Near the
+            // sRGB boundary hard gamut clipping makes individual channels race.
+            let stop = |a: u16| foundation::retint(gray, f32::from(a % 360), 0.120 * 1.24);
+            let start = (h % 360) / 15 * 15;
+            return stop(start).blend(stop((start + 15) % 360).opacity(f32::from(h % 15) / 15.));
+        }
         self.tint().map_or(gray, |(h, c)| foundation::retint(gray, h, c * 1.24))
     }
     pub const DEFAULT_STRENGTH: u8 = 20;
@@ -49,10 +56,17 @@ impl Neutral {
     /// Scale only the background seed. Near white and black, make room for
     /// stronger chroma before gamut mapping or the upper range looks identical.
     pub fn tinted_theme(self, dark: bool, strength: u8) -> dokedu_theme::ThemeColors {
+        let (mut theme, rgb) = self.tint_seed(dark, strength);
+        if let Some(rgb) = rgb {
+            theme.background = u32::from_be_bytes([0., rgb.r, rgb.g, rgb.b].map(|v| (v * 255.).round() as u8));
+        }
+        theme
+    }
+    pub(crate) fn tint_seed(self, dark: bool, strength: u8) -> (dokedu_theme::ThemeColors, Option<gpui_kit::Rgba>) {
         let defaults = dokedu_theme::ThemePair::default();
-        let mut theme = if dark { defaults.dark } else { defaults.light };
+        let theme = if dark { defaults.dark } else { defaults.light };
         if strength == 0 {
-            return theme;
+            return (theme, None);
         }
         if let Some((h, c)) = self.tint() {
             let mut base = foundation::hex(theme.background << 8 | 255);
@@ -61,9 +75,9 @@ impl Neutral {
             base.l += extra * if dark { 0.095 } else { -0.135 };
             let rgb: gpui_kit::Rgba =
                 foundation::retint(base, h, c * if dark { 0.08 } else { 0.1 } * (amount / 0.2)).into();
-            theme.background = u32::from_be_bytes([0., rgb.r, rgb.g, rgb.b].map(|v| (v * 255.).round() as u8));
+            return (theme, Some(rgb));
         }
-        theme
+        (theme, None)
     }
 }
 

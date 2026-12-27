@@ -41,7 +41,14 @@ impl ThemeColors {
         Self { background, accent, contrast }
     }
     pub fn generate(self) -> [Palette; 4] {
-        let base = Lch::rgb(self.background);
+        self.resolve(Lch::rgb(self.background)).0
+    }
+    /// Continuous sRGB seed for interactive editors. Retain the four surface
+    /// fills at renderer precision, even between adjacent 8-bit values.
+    pub fn generate_srgb(self, background: [f32; 3]) -> ([Palette; 4], [[f32; 3]; 4]) {
+        self.resolve(Lch::srgb(background.map(|v| f64::from(v.clamp(0., 1.)))))
+    }
+    fn resolve(self, base: Lch) -> ([Palette; 4], [[f32; 3]; 4]) {
         let accent = Lch::rgb(self.accent);
         let contrast = f64::from(self.contrast.min(100));
         let extra = (contrast - 30.).max(0.);
@@ -62,7 +69,10 @@ impl ThemeColors {
         let [panel, control, selected] = offsets.map(|x| base.shift(x, if dark { 0.5 * depth } else { 0. }));
         let surfaces = [base, panel, control, selected];
         let layer = surfaces.map(paint);
-        surfaces.map(|s| palette(s, layer, accent, contrast, depth))
+        (
+            surfaces.map(|s| palette(s, layer, accent, contrast, depth)),
+            surfaces.map(|s| s.srgb_channels().map(|v| v as f32)),
+        )
     }
 }
 

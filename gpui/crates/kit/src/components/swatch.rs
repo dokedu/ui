@@ -446,13 +446,13 @@ impl RenderOnce for Spectrum {
         };
         let position =
             self.0.map(|h| self.2.map_or(f32::from(h % 360) / 359., |(_, strength)| f32::from(strength) / 100.));
-        let track = div().flex().w_full().h(px(8.)).children((0..12).map(|i| {
+        let track = div().flex().w_full().h(px(8.)).children((0..24).map(|i| {
             div()
                 .flex_1()
                 .h_full()
                 .when(i == 0, |el| el.rounded_l(px(4.)))
-                .when(i == 11, |el| el.rounded_r(px(4.)))
-                .bg(linear_gradient(90., linear_color_stop(at(i * 30), 0.), linear_color_stop(at((i + 1) * 30), 1.)))
+                .when(i == 23, |el| el.rounded_r(px(4.)))
+                .bg(linear_gradient(90., linear_color_stop(at(i * 15), 0.), linear_color_stop(at((i + 1) * 15), 1.)))
         }));
         div().relative().flex().items_center().w_full().h(px(32.)).child(track).when_some(position, |el, fraction| {
             el.child(
