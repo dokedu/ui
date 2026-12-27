@@ -342,11 +342,15 @@ impl RenderOnce for Swatch {
 impl Swatch {
     /// A neutral family picker with a selection check and keyboard focus ring.
     pub fn neutral(n: crate::Neutral, selected: bool, state: crate::Interaction) -> impl IntoElement {
-        NeutralChoice(n, selected, state)
+        NeutralChoice(n, selected, state, false)
+    }
+    /// A selected color opens an editor. An unselected custom hue is a color wheel.
+    pub fn editable(n: crate::Neutral, selected: bool, state: crate::Interaction) -> impl IntoElement {
+        NeutralChoice(n, selected, state, true)
     }
 }
 #[derive(IntoElement)]
-struct NeutralChoice(crate::Neutral, bool, crate::Interaction);
+struct NeutralChoice(crate::Neutral, bool, crate::Interaction, bool);
 impl RenderOnce for NeutralChoice {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = colors(w, cx);
@@ -355,6 +359,43 @@ impl RenderOnce for NeutralChoice {
             crate::Interaction::Pressed => 23.,
             _ => 24.,
         };
+        let editing = matches!(self.2, crate::Interaction::Hover | crate::Interaction::Pressed);
+        if self.3 && !self.1 && matches!(self.0, crate::Neutral::Hue(_)) {
+            let r = size / 2.;
+            let wheel = div()
+                .relative()
+                .size(px(size))
+                .rounded_full()
+                .children((0..72).map(|i| {
+                    let a = i as f32 * std::f32::consts::TAU / 72.;
+                    div()
+                        .absolute()
+                        .left(px((r - 2.) * (1. + a.sin())))
+                        .top(px((r - 2.) * (1. - a.cos())))
+                        .size(px(4.))
+                        .rounded_full()
+                        .bg(crate::Neutral::Hue(i * 5).preview(c.dark))
+                }))
+                .child(
+                    div()
+                        .absolute()
+                        .inset(px(3.))
+                        .rounded_full()
+                        .bg(c.layer[2])
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(
+                            svg()
+                                .path(if editing { Icon::Pencil } else { Icon::Plus }.path())
+                                .size(px(12.))
+                                .text_color(c.fg_strong),
+                        ),
+                )
+                .when(self.2 == crate::Interaction::Focus, |el| el.child(halo(px(r), 2., 1.5, c.focus)));
+            return div().size(px(34.)).flex().items_center().justify_center().child(wheel);
+        }
+        let pencil = editing && self.3 && self.0.hue().is_some();
         let fill = self.0.preview(scheme(w, cx) == foundation::Scheme::Dark);
         div().size(px(34.)).flex().items_center().justify_center().child(
             div()
@@ -366,7 +407,14 @@ impl RenderOnce for NeutralChoice {
                 .justify_center()
                 .bg(fill)
                 .shadow(vec![edge(c.rim_width, c.preview_ink.opacity(0.18))])
-                .when(self.1, |el| el.child(svg().path(Icon::Check.path()).size(px(16.)).text_color(c.preview_ink)))
+                .when(self.1, |el| {
+                    el.child(
+                        svg()
+                            .path(if pencil { Icon::Pencil } else { Icon::Check }.path())
+                            .size(px(if pencil { 14. } else { 16. }))
+                            .text_color(c.preview_ink),
+                    )
+                })
                 .when(self.2 == crate::Interaction::Focus, |el| el.child(halo(px(size / 2.), 2., 1.5, c.focus))),
         )
     }

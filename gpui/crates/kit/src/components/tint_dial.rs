@@ -11,12 +11,17 @@ use gpui_kit::{
 impl Swatch {
     pub const DIAL_SIZE: f32 = 176.;
     pub const DIAL_CENTER_Y: f32 = 81.;
-    pub fn tint_dial(family: Neutral, strength: u8, pressed: bool, pulse: f32) -> impl IntoElement {
-        TintDial { family, strength: strength.min(100), pressed, pulse: pulse.clamp(0., 1.) }
+    pub const HUE_INSET: f32 = 22.;
+    pub const HUE_TOP: f32 = 164.;
+    pub const HUE_HEIGHT: f32 = 32.;
+    pub const CUSTOM_DIAL_HEIGHT: f32 = Self::HUE_TOP + Self::HUE_HEIGHT + 12.;
+    pub fn tint_dial(family: Neutral, strength: u8, pressed: bool, pulse: f32, hue_focus: bool) -> impl IntoElement {
+        TintDial { hue_focus, family, strength: strength.min(100), pressed, pulse: pulse.clamp(0., 1.) }
     }
 }
 #[derive(IntoElement)]
 struct TintDial {
+    hue_focus: bool,
     family: Neutral,
     strength: u8,
     pressed: bool,
@@ -46,7 +51,7 @@ impl RenderOnce for TintDial {
         let lit = if c.dark { Hsla { l: 0.84, ..tint } } else { Hsla { l: 0.41, ..tint } };
         let mut face = div()
             .relative()
-            .size(px(Swatch::DIAL_SIZE))
+            .size_full()
             .rounded(Radius::X2l.px())
             .bg(wash(tint.opacity(0.10 + level * 0.52), tint.opacity(level * 0.12)));
         for i in 0..=40 {
@@ -115,6 +120,17 @@ impl RenderOnce for TintDial {
                     lit
                 }));
             }
+        }
+        if let Neutral::Hue(hue) = self.family {
+            face = face.child(
+                div()
+                    .absolute()
+                    .left(px(Swatch::HUE_INSET))
+                    .right(px(Swatch::HUE_INSET))
+                    .top(px(Swatch::HUE_TOP))
+                    .h(px(Swatch::HUE_HEIGHT))
+                    .child(Swatch::spectrum(Some(hue), self.hue_focus)),
+            );
         }
         Surface::material(Material::Menu).radius(Radius::X2l).w_full().h_full().child(face)
     }
