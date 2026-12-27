@@ -38,8 +38,8 @@ impl Neutral {
     }
     // Show the seed at full strength, independently of subdued text tokens.
     pub(crate) fn preview(self, dark: bool) -> Color {
-        let gray = foundation::hex(if dark { 0x6e6e6eff } else { 0x8d8d8dff });
-        self.tint().map_or(gray, |(h, c)| foundation::retint(gray, h, c))
+        let gray = foundation::hex(if dark { 0x909090ff } else { 0x828282ff });
+        self.tint().map_or(gray, |(h, c)| foundation::retint(gray, h, c * 1.24))
     }
     // Preserve Fold's existing hue choices as background seeds only.
     pub fn theme(self, dark: bool) -> dokedu_theme::ThemeColors {

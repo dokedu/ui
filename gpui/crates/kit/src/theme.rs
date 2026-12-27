@@ -173,6 +173,7 @@ impl From<dokedu_theme::ToneColors> for ToneColors {
 #[derive(Clone)]
 #[allow(dead_code, reason = "tokens stay available to components as the kit grows")]
 pub(crate) struct Colors {
+    pub preview_ink: Hsla,
     pub dark: bool,
     pub rim_width: f32,
     pub shadow_ring_thin: Hsla,
@@ -225,6 +226,7 @@ pub(crate) struct Colors {
 impl From<dokedu_theme::Palette> for Colors {
     fn from(p: dokedu_theme::Palette) -> Self {
         Self {
+            preview_ink: to_gpui(p.preview_ink),
             dark: p.dark,
             rim_width: 1.,
             layer: p.layer.map(to_gpui),

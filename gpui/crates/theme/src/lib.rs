@@ -164,6 +164,7 @@ fn palette(base: Lch, layer: [Rgba; 4], accent: Lch, contrast: f64, depth: f64) 
     let mut focus_subtle = accent_fill;
     focus_subtle[3] = 61;
     Palette {
+        preview_ink: mono(true, 1.),
         dark,
         layer,
         inverse,
@@ -225,6 +226,8 @@ pub struct ToneColors {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Palette {
+    /// Fixed ink for medium-lightness preview swatches and spectrum handles.
+    pub preview_ink: Rgba,
     pub dark: bool,
     pub layer: [Rgba; 4],
     pub tint_subtle: Rgba,
