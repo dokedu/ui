@@ -151,6 +151,8 @@ pub struct SettingsRow {
 }
 container!(SettingsRow);
 impl SettingsRow {
+    /// Only for rows that perform an action as a whole. Fields and switches
+    /// provide their own interaction feedback.
     pub fn navigation(mut self, state: crate::Interaction) -> Self {
         self.navigation = Some(state);
         self
@@ -205,12 +207,16 @@ impl RenderOnce for SettingsRow {
         let mut root = div().flex().min_w_0().gap(px(12.)).px(px(16.)).py(px(12.));
         if let Some(state) = self.navigation {
             let c = colors(w, cx);
-            root = root.rounded(Radius::Lg.px());
-            root = match state {
-                crate::Interaction::Hover => root.bg(c.tint),
-                crate::Interaction::Pressed | crate::Interaction::Focus => root.bg(c.tint_strong),
-                _ => root,
+            let fill = match state {
+                crate::Interaction::Hover => Some(c.surface_hover),
+                crate::Interaction::Pressed | crate::Interaction::Focus => Some(c.surface_pressed),
+                _ => None,
             };
+            // Keep the full hit target. Inset the fill from the card edge and
+            // separators, with concentric corners inside the 12px card.
+            if let Some(fill) = fill {
+                root = root.relative().child(div().absolute().inset(px(4.)).rounded(Radius::Lg.px()).bg(fill));
+            }
         }
         let mut controls = div().flex().flex_none().items_center().justify_end().gap(px(8.));
         let mut narrow = false;
