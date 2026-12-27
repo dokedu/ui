@@ -4,6 +4,7 @@ use crate::components::overlay::{ENTER_CURVE, POP_IN};
 use objc2_foundation::{NSNumber, NSValue, ns_string};
 use objc2_quartz_core::{
     CABasicAnimation, CALayer, CAMediaTiming, CAMediaTimingFunction, CATransform3D, NSValueCATransform3DAdditions,
+    kCAFillModeBackwards,
 };
 
 /// Present a menu without mutating its model layer or native hit regions.
@@ -32,6 +33,10 @@ pub fn pop_in(layer: &CALayer, origin: [f64; 2], reduce_motion: bool) {
         fade.setFromValue(Some(&NSNumber::numberWithFloat(0.)));
     }
     for (animation, key) in [(grow, grow_key), (fade, fade_key)] {
+        // Core Animation can sample a newly attached layer just before the
+        // animation starts. Hold the entrance pose instead of its final state.
+        // SAFETY: this is QuartzCore's immutable, process-lifetime constant.
+        animation.setFillMode(unsafe { kCAFillModeBackwards });
         animation.setDuration(POP_IN.as_secs_f64());
         animation.setTimingFunction(Some(&ease));
         layer.addAnimation_forKey(&animation, Some(key));
@@ -47,6 +52,7 @@ fn pop_in_preserves_layout_and_honors_reduced_motion() {
     for key in [ns_string!("dokedu.pop.scale"), ns_string!("dokedu.pop.opacity")] {
         // SAFETY: inspection only; a layer's installed animation must not be mutated.
         let animation = unsafe { layer.animationForKey(key) }.unwrap();
+        assert_eq!(&*animation.fillMode(), unsafe { kCAFillModeBackwards });
         assert_eq!(animation.duration(), POP_IN.as_secs_f64());
     }
     assert_eq!(bounds, layer.bounds());
