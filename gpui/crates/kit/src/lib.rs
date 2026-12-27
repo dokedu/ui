@@ -66,6 +66,8 @@ pub use dokedu_theme::{PRESETS, ThemeColors, ThemePair};
 pub use theme::{appearance_slot, set_theme, set_window_theme, theme_pair};
 mod theme;
 pub use neutral::Neutral;
+#[cfg(all(feature = "native-host", target_os = "macos"))]
+pub mod native_motion;
 mod typography;
 #[cfg(feature = "native-host")]
 pub use theme::NativeColors;

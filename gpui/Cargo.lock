@@ -1527,6 +1527,8 @@ dependencies = [
  "dokedu-ui-foundation",
  "gpui-kit",
  "jiff 0.2.46",
+ "objc2-foundation 0.3.2",
+ "objc2-quartz-core 0.3.2",
  "serde",
  "serde_json",
  "smallvec",

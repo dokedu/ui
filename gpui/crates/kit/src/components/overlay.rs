@@ -31,9 +31,12 @@ pub(crate) const SLIDE_OUT: Duration = Duration::from_millis(150);
 /// The distance kept between a floating surface and the window edge (Dokedu's `collision-padding`).
 pub(crate) const COLLISION_PADDING: f32 = 8.;
 
+pub(crate) const ENTER_CURVE: [f32; 4] = [0., 0., 0.2, 1.];
+
 /// Tailwind's `--ease-out`, which the entering animations use.
 pub(crate) fn ease_out() -> base::Easing {
-    base::Easing::CubicBezier { x1: 0., y1: 0., x2: 0.2, y2: 1. }
+    let [x1, y1, x2, y2] = ENTER_CURVE;
+    base::Easing::CubicBezier { x1, y1, x2, y2 }
 }
 
 /// Tailwind's `--ease-in`, which the leaving animations use.
